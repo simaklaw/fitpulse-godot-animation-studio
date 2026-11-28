@@ -19,6 +19,14 @@ on:
         description: "Catalog exercise id (for artifact naming)"
         required: true
         default: "bodyweight_squat"
+      profile:
+        description: "gate profile: squat|push_up|twists|leg_raises"
+        required: true
+        default: "squat"
+      anim_substr:
+        description: "substring of clip name; empty = single clip"
+        required: true
+        default: ""
       loop_seconds:
         description: "One-cycle loop duration (s); 0 = full clip trial"
         required: true
@@ -59,12 +67,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          SCN="$(find "assets sport" -maxdepth 1 -name "AS_Calisthenics_001_Squats*.scn" | head -n1)"
-          test -n "$SCN"
+          SCN="${{ inputs.scn_path }}"
+          test -f "$SCN"
           echo "PACK_SCN=$SCN"
           godot --version
           godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
-            --pack "res://$SCN" --anim-name "Unreal Take" \
+            --pack "res://$SCN" --anim-name "${{ inputs.anim_substr }}" \
+            --profile ${{ inputs.profile }} --exercise ${{ inputs.exercise_id }} \
             --target characters/meshy/meshy_rigged.glb \
             --map animation-pipeline/reports/meshy_bone_map.json \
             --out out/bodyweight_squat_meshy.glb \

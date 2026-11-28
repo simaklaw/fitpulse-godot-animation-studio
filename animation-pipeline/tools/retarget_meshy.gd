@@ -18,6 +18,8 @@ func _retarget(a: Dictionary) -> void:
 		if not a.has(k): push_error("missing --%s"%k); quit(2); return
 	var rep: Dictionary = {"task":"T3.1","pack":a["pack"],"target":a["target"]}
 	var loop_s: float = float(a.get("loop-seconds","0"))
+	var exercise: String = str(a.get("exercise","bodyweight_squat"))
+	var prof: String = str(a.get("profile","squat"))
 	var packed: PackedScene = load(a["pack"]) as PackedScene
 	if packed == null: _fail(rep,a["report"],"load(.scn) failed"); return
 	var src: Node = packed.instantiate(); get_root().add_child(src)
@@ -148,13 +150,23 @@ func _retarget(a: Dictionary) -> void:
 		hmin=minf(hmin,w.y); hmax=maxf(hmax,w.y)
 		if f>0: step=maxf(step, w.distance_to(prev))
 		prev=w
+	var min_lo: float = 0.25; var min_hi: float = 0.95
+	var max_lo: float = 0.7; var max_hi: float = 1.25
+	var amp_lo: float = 0.10; var amp_hi: float = 0.70
+	if prof == "push_up":
+		min_lo=0.15; min_hi=0.65; max_lo=0.30; max_hi=0.85; amp_lo=0.05; amp_hi=0.45
+	elif prof == "twists":
+		min_lo=0.70; min_hi=1.10; max_lo=0.80; max_hi=1.25; amp_lo=0.0; amp_hi=0.15
+	elif prof == "leg_raises":
+		min_lo=0.70; min_hi=1.50; max_lo=0.90; max_hi=1.70; amp_lo=0.0; amp_hi=0.30
+	rep["profile"]=prof
 	var gates: Array = [
 		{"name":"mapped_complete","pass":missing.is_empty(),"value":missing.size()},
 		{"name":"k_world in [0.5,2]","pass":k_world>=0.5 and k_world<=2.0,"value":k_world},
 		{"name":"rest hips y [0.6,1.2]m","pass":rest_y>=0.6 and rest_y<=1.2,"value":rest_y},
-		{"name":"hips min y [0.25,0.95]m","pass":hmin>=0.25 and hmin<=0.95,"value":hmin},
-		{"name":"hips max y [0.7,1.25]m","pass":hmax>=0.7 and hmax<=1.25,"value":hmax},
-		{"name":"amplitude [0.10,0.70]m","pass":(hmax-hmin)>=0.10 and (hmax-hmin)<=0.70,"value":hmax-hmin},
+		{"name":"hips min y band","pass":hmin>=min_lo and hmin<=min_hi,"value":hmin},
+		{"name":"hips max y band","pass":hmax>=max_lo and hmax<=max_hi,"value":hmax},
+		{"name":"amplitude band","pass":(hmax-hmin)>=amp_lo and (hmax-hmin)<=amp_hi,"value":hmax-hmin},
 		{"name":"max step <0.30m","pass":step<0.30,"value":step},
 		{"name":"quats finite","pass":finite,"value":finite}]
 	if loop_s > 0.0:
@@ -170,7 +182,7 @@ func _retarget(a: Dictionary) -> void:
 	rep["gates"]=gates; rep["verdict"]="PASS" if ok else "FAIL"
 	rep["loop_note"]="T3.4: один цикл из mocap (minima hips), ретайм в loop-seconds; пороги не ослаблены"
 	for ln in pl_d.get_animation_library_list(): pl_d.remove_animation_library(ln)
-	var lib := AnimationLibrary.new(); lib.add_animation("bodyweight_squat", out)
+	var lib := AnimationLibrary.new(); lib.add_animation(exercise, out)
 	pl_d.add_animation_library("", lib)
 	if ok:
 		var d2 := GLTFDocument.new(); var s2 := GLTFState.new()
