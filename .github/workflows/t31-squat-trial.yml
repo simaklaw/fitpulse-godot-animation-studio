@@ -1,0 +1,72 @@
+name: T3.1 Squat Retarget Trial (Meshy)
+
+# T3.1 — черновик. Godot image: barichello/godot-ci:4.7.2 (совпадает с редактором владельца).
+# Конвейер: .scn → Godot headless (GLB в R2 НЕ пишем) → retarget_meshy.gd → QC gates
+# Владелец: Агент A (pipeline).
+
+on:
+  workflow_dispatch:
+    inputs:
+      scn_path:
+        description: "Path to .scn under assets sport/"
+        required: true
+        default: "assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn"
+      exercise_id:
+        description: "Catalog exercise id (for artifact naming)"
+        required: true
+        default: "bodyweight_squat"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t31-squat-${{ github.ref }}-${{ inputs.exercise_id }}
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2   # тот же образ, что в extract-pack-anims.yml
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Restore import-cache layout (.scn зависит от tex_*.ctex)
+        # .scn ссылается на текстуры по путям res://.godot/imported/ — восстанавливаем раскладку.
+        # Паковые FBX/GLB не создаются и не коммитятся (AGENTS.md §5, решение владельца: без R2).
+        run: |
+          mkdir -p .godot/imported
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+
+      - name: Retarget squat -> Meshy (headless, ЖЁСТКИЕ gates)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          SCN="$(find 'assets sport' -maxdepth 1 -name 'AS_Calisthenics_001_Squats*.scn' | head -n1)"
+          test -n "$SCN"
+          echo "PACK_SCN=$SCN"
+          godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
+            --pack "res://$SCN" --anim-name Squats \
+            --target characters/meshy/meshy_rigged.glb \
+            --map animation-pipeline/reports/meshy_bone_map.json \
+            --out out/bodyweight_squat_meshy.glb \
+            --report out/bodyweight_squat_meshy_report.json
+
+      - name: Upload report + GLB (только Meshy-персонаж, паковых файлов нет)
+        uses: actions/upload-artifact@v4
+        with:
+          name: t31-squat-trial
+          path: |
+            out/bodyweight_squat_meshy.glb
+            out/bodyweight_squat_meshy_report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish summary
+        run: |
+          echo '## T3.1 retarget report' >> "$GITHUB_STEP_SUMMARY"
+          cat out/bodyweight_squat_meshy_report.json 2>/dev/null || echo 'report missing'
