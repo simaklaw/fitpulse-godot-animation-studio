@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/t31-squat-trial.yml"
       - "animation-pipeline/tools/retarget_meshy.gd"
+      - "animation-pipeline/tools/qc_glb_retarget.py"
   workflow_dispatch:
     inputs:
       scn_path:
