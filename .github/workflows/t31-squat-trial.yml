@@ -19,6 +19,10 @@ on:
         description: "Catalog exercise id (for artifact naming)"
         required: true
         default: "bodyweight_squat"
+      loop_seconds:
+        description: "One-cycle loop duration (s); 0 = full clip trial"
+        required: true
+        default: "3.2"
 
 permissions:
   contents: read
@@ -64,7 +68,8 @@ jobs:
             --target characters/meshy/meshy_rigged.glb \
             --map animation-pipeline/reports/meshy_bone_map.json \
             --out out/bodyweight_squat_meshy.glb \
-            --report out/bodyweight_squat_meshy_report.json 2>&1 | tee out/godot_retarget.log
+            --report out/bodyweight_squat_meshy_report.json \
+            --loop-seconds ${{ inputs.loop_seconds }} 2>&1 | tee out/godot_retarget.log
           test "${PIPESTATUS[0]}" -eq 0
 
       - name: Independent QC (hard gate, distrusts retarget report)
