@@ -2,6 +2,12 @@ name: T3.1 Squat Retarget Trial (Meshy)
 
 # Godot image = версия редактора владельца. Конвейер: .scn -> память -> Meshy GLB (без R2, без паковых файлов).
 on:
+  push:
+    branches:
+      - agent-b/T3.1-fix-retarget
+    paths:
+      - ".github/workflows/t31-squat-trial.yml"
+      - "animation-pipeline/tools/retarget_meshy.gd"
   workflow_dispatch:
     inputs:
       scn_path:
@@ -17,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: t31-squat-${{ github.ref }}-${{ inputs.exercise_id }}
+  group: t31-squat-${{ github.ref }}-${{ inputs.exercise_id || 'bodyweight_squat' }}
   cancel-in-progress: false
 
 jobs:
@@ -53,7 +59,7 @@ jobs:
           echo "PACK_SCN=$SCN"
           godot --version
           godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
-            --pack "res://$SCN" --anim-name Squats \
+            --pack "res://$SCN" --anim-name "Unreal Take" \
             --target characters/meshy/meshy_rigged.glb \
             --map animation-pipeline/reports/meshy_bone_map.json \
             --out out/bodyweight_squat_meshy.glb \
@@ -64,7 +70,7 @@ jobs:
         run: |
           python3 animation-pipeline/tools/qc_glb_retarget.py \
             out/bodyweight_squat_meshy.glb animation-pipeline/reports/meshy_bone_map.json \
-            --exercise ${{ inputs.exercise_id }} --json out/qc_glb_report.json
+            --exercise "${{ inputs.exercise_id || 'bodyweight_squat' }}" --json out/qc_glb_report.json
 
       - name: Preview render (review material, NOT a gate)
         continue-on-error: true
@@ -91,7 +97,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: t31-${{ inputs.exercise_id }}-trial
+          name: t31-${{ inputs.exercise_id || 'bodyweight_squat' }}-trial
           path: out/**
           if-no-files-found: warn
           retention-days: 14
