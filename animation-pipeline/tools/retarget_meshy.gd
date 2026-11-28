@@ -11,7 +11,7 @@ const FPS := 30.0
 func _initialize() -> void:
 	var a := _args(OS.get_cmdline_user_args())
 	if a.has("render"): await _render(a)
-	else: _retarget(a)
+	else: await _retarget(a)
 
 func _retarget(a: Dictionary) -> void:
 	for k in ["pack","target","map","out","report"]:
@@ -40,6 +40,13 @@ func _retarget(a: Dictionary) -> void:
 	var dst: Node = doc.generate_scene(st); get_root().add_child(dst)
 	var sk_d := _skel(dst); var pl_d := _player(dst)
 	if sk_d == null or pl_d == null: _fail(rep,a["report"],"no skeleton/player in target"); return
+	# Nodes added during SceneTree._initialize are not guaranteed to have entered the tree yet.
+	# Wait one frame before reading global_transform; otherwise Godot returns identity and loses Armature scale.
+	await process_frame
+	if not sk_s.is_inside_tree() or not sk_d.is_inside_tree():
+		_fail(rep,a["report"],"source/target Skeleton3D did not enter SceneTree")
+		return
+	rep["scene_tree_ready"] = true
 	var pairs: Array = []; var missing: Array = []
 	for e in JSON.parse_string(FileAccess.get_file_as_string(a["map"]))["bone_map"]:
 		if e["ue"] == null: continue
