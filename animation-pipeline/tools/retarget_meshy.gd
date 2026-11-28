@@ -146,34 +146,69 @@ func _render(a: Dictionary) -> void:
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
 	if doc.append_from_file(ProjectSettings.globalize_path(a["render"]), st) != OK: push_error("render load fail"); quit(1); return
 	var sc: Node = doc.generate_scene(st)
-	var vp := SubViewport.new(); vp.size=Vector2i(512,768); vp.transparent_bg=true; vp.own_world_3d=true
-	get_root().add_child(vp); vp.add_child(sc)
-	var env := Environment.new(); env.background_mode=Environment.BG_CLEAR_COLOR
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color(0.6,0.6,0.6)
-	var we := WorldEnvironment.new(); we.environment=env; vp.add_child(we)
-	var sun := DirectionalLight3D.new(); sun.rotation_degrees=Vector3(-45,-30,0); sun.light_energy=1.5; vp.add_child(sun)
-	var cam := Camera3D.new(); cam.fov=40; vp.add_child(cam); cam.current=true
+	var vp := SubViewport.new()
+	vp.size = Vector2i(512,768)
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	# This viewport is captured offline and is not embedded in a visible UI texture.
+	# UPDATE_WHEN_VISIBLE (the default) therefore leaves the render target transparent.
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	get_root().add_child(vp)
+	vp.add_child(sc)
+	var env := Environment.new(); env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.6,0.6,0.6)
+	var we := WorldEnvironment.new(); we.environment = env; vp.add_child(we)
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-45,-30,0); sun.light_energy = 1.5; vp.add_child(sun)
+	var cam := Camera3D.new(); cam.fov = 40
+	cam.position = Vector3(0,1.0,3.6); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
+	vp.add_child(cam); cam.current = true
 	var pl := _player(sc)
 	if pl == null: push_error("no player"); quit(1); return
 	var an := ""
 	for ln in pl.get_animation_library_list():
 		var l := pl.get_animation_library(ln)
-		if l.get_animation_list().size()>0: an=str(l.get_animation_list()[0]); break
+		if l.get_animation_list().size() > 0: an = str(l.get_animation_list()[0]); break
+	if an == "": push_error("no animation for preview"); quit(1); return
 	pl.play(an); var length: float = pl.get_animation(an).length
 	var pfps := float(a.get("preview-fps","15")); var n := maxi(2,int(ceil(length*pfps)))
+	await process_frame
+	await RenderingServer.frame_post_draw
 	for f in n:
-		pl.seek(float(f)/pfps, true); await process_frame; await RenderingServer.frame_post_draw
-		vp.get_texture().get_image().save_png(dir+"/front_%03d.png"%f)
+		pl.seek(float(f)/pfps, true)
+		await process_frame; await RenderingServer.frame_post_draw
+		if not _save_visible_frame(vp, dir+"/front_%03d.png"%f, "front_%03d"%f):
+			quit(1); return
 	for s in 4:
 		pl.seek(length*float(s)/4.0, true)
-		cam.position=Vector3(0,1.0,3.6); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
-		await RenderingServer.frame_post_draw
-		vp.get_texture().get_image().save_png(dir+"/still_%d.png"%s)
-		cam.position=Vector3(3.6,1.0,0); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
-		await RenderingServer.frame_post_draw
-		vp.get_texture().get_image().save_png(dir+"/still_%d.png"%(s+4))
+		cam.position = Vector3(0,1.0,3.6); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
+		await process_frame; await RenderingServer.frame_post_draw
+		if not _save_visible_frame(vp, dir+"/still_%d.png"%s, "still_%d"%s):
+			quit(1); return
+		cam.position = Vector3(3.6,1.0,0); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
+		await process_frame; await RenderingServer.frame_post_draw
+		if not _save_visible_frame(vp, dir+"/still_%d.png"%(s+4), "still_%d"%(s+4)):
+			quit(1); return
 	print("RENDER OK frames=%d"%n); quit(0)
 
+func _save_visible_frame(vp: SubViewport, path: String, label: String) -> bool:
+	var img: Image = vp.get_texture().get_image()
+	if img.is_empty():
+		push_error("RENDER GATE %s: image is empty"%label)
+		return false
+	var visible := 0
+	# Sample every second pixel; a real full-body subject should occupy far more than 16 samples.
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width(), 2):
+			if img.get_pixel(x,y).a > 0.05: visible += 1
+	if visible < 16:
+		push_error("RENDER GATE %s: transparent/empty frame (alpha samples=%d)"%[label,visible])
+		return false
+	var err := img.save_png(path)
+	if err != OK:
+		push_error("RENDER GATE %s: save_png failed (%s)"%[label,error_string(err)])
+		return false
+	print("RENDER FRAME %s alpha_samples=%d"%[label,visible])
+	return true
 func _fail(rep: Dictionary, path: String, msg: String) -> void:
 	rep["verdict"]="FAIL"; rep["error"]=msg; _write(rep,path); push_error(msg); quit(1)
 func _write(rep: Dictionary, path: String) -> void:
