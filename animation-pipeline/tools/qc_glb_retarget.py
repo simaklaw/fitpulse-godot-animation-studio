@@ -38,7 +38,8 @@ def main():
         pos=(0.,0.,0.); rot=(0.,0.,0.,1.); scl=(1.,1.,1.)
         for j in reversed(chain):
             n=nodes[j]; lp=n.get("translation",[0,0,0]); lr=n.get("rotation",[0,0,0,1]); ls=n.get("scale",[1,1,1])
-            sv=qrot(rot,[ls[k]*lp[k] for k in range(3)])
+            # A node translation is transformed by its accumulated parent scale.
+            sv=qrot(rot,[scl[k]*lp[k] for k in range(3)])
             pos=tuple(pos[k]+sv[k] for k in range(3)); rot=qmul(rot,lr); scl=tuple(scl[k]*ls[k] for k in range(3))
         return pos,rot,scl
     hips=next((i for i,n in name.items() if n=="Hips"),None); assert hips is not None
