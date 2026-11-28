@@ -1,9 +1,6 @@
 name: T3.1 Squat Retarget Trial (Meshy)
 
-# T3.1 — черновик. Godot image: barichello/godot-ci:4.7.2 (совпадает с редактором владельца).
-# Конвейер: .scn → Godot headless (GLB в R2 НЕ пишем) → retarget_meshy.gd → QC gates
-# Владелец: Агент A (pipeline).
-
+# Godot image = версия редактора владельца. Конвейер: .scn -> память -> Meshy GLB (без R2, без паковых файлов).
 on:
   workflow_dispatch:
     inputs:
@@ -27,26 +24,28 @@ jobs:
   trial:
     runs-on: ubuntu-latest
     container:
-      image: barichello/godot-ci:4.7.2   # тот же образ, что в extract-pack-anims.yml
+      image: barichello/godot-ci:4.7.2
     timeout-minutes: 30
-
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Restore import-cache layout (.scn зависит от tex_*.ctex)
-        # .scn ссылается на текстуры по путям res://.godot/imported/ — восстанавливаем раскладку.
-        # Паковые FBX/GLB не создаются и не коммитятся (AGENTS.md §5, решение владельца: без R2).
+      - name: Runtime libs (container = root)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends xvfb ffmpeg python3-pil
+
+      - name: Restore import-cache layout (на случай зависимостей .scn)
         run: |
           mkdir -p .godot/imported
           cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
 
-      - name: Retarget squat -> Meshy (headless, ЖЁСТКИЕ gates)
+      - name: Retarget squat -> Meshy (headless, HARD gates)
         run: |
           set -euo pipefail
           mkdir -p out
-          SCN="$(find 'assets sport' -maxdepth 1 -name 'AS_Calisthenics_001_Squats*.scn' | head -n1)"
+          SCN="$(find "assets sport" -maxdepth 1 -name "AS_Calisthenics_001_Squats*.scn" | head -n1)"
           test -n "$SCN"
           echo "PACK_SCN=$SCN"
           godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
@@ -56,17 +55,44 @@ jobs:
             --out out/bodyweight_squat_meshy.glb \
             --report out/bodyweight_squat_meshy_report.json
 
-      - name: Upload report + GLB (только Meshy-персонаж, паковых файлов нет)
+      - name: Independent QC (hard gate, distrusts retarget report)
+        run: |
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/bodyweight_squat_meshy.glb animation-pipeline/reports/meshy_bone_map.json \
+            --exercise ${{ inputs.exercise_id }} --json out/qc_glb_report.json
+
+      - name: Preview render (review material, NOT a gate)
+        continue-on-error: true
+        run: |
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/retarget_meshy.gd -- \
+            --render out/bodyweight_squat_meshy.glb --render-dir out/frames --preview-fps 15
+
+      - name: ffmpeg WebM(alpha) + contact sheet + poster + SHA
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -f out/frames/front_000.png ]; then
+            ffmpeg -y -v error -framerate 15 -i out/frames/front_%03d.png \
+              -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 out/preview.webm
+            ffmpeg -y -v error -i out/frames/still_%d.png -filter_complex "scale=256:384,tile=4x2" -frames:v 1 out/contact_sheet.png
+            cp out/frames/still_0.png out/poster.png
+          else
+            echo "preview frames absent - review via GLB (gltf-viewer). Gates unaffected."
+          fi
+          (cd out && sha256sum *.glb *.webm *.png *.json 2>/dev/null > SHA256SUMS.txt || true)
+
+      - name: Upload artifact (Meshy character only, no pack files)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: t31-squat-trial
-          path: |
-            out/bodyweight_squat_meshy.glb
-            out/bodyweight_squat_meshy_report.json
+          name: t31-${{ inputs.exercise_id }}-trial
+          path: out/**
           if-no-files-found: warn
           retention-days: 14
 
       - name: Publish summary
+        if: always()
         run: |
-          echo '## T3.1 retarget report' >> "$GITHUB_STEP_SUMMARY"
-          cat out/bodyweight_squat_meshy_report.json 2>/dev/null || echo 'report missing'
+          { echo "## T3.1 retarget report"; echo '```json'; cat out/bodyweight_squat_meshy_report.json 2>/dev/null || echo missing; echo '```';
+            echo "## Independent QC"; echo '```json'; cat out/qc_glb_report.json 2>/dev/null || echo missing; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -1,336 +1,191 @@
 #!/usr/bin/env -S godot --headless --script
-## retarget_meshy.gd — T3.1: Retarget SportDemoAnimPack animation onto Meshy character.
-##
-## Алгоритм (per AGENT_PLAN §4, Фаза 3):
-##   * Дельта кватерниона: q_delta = q_anim_frame * q_rest^{-1} (пространство пака)
-##   * Применяем дельту к rest-позе целевого скелета: q_target = q_delta * q_target_rest
-##   * Трансляция таза: масштабируется по отношению высот бедер rest-позы
-##   * Один цикл только (трим до loop seam)
-##   * Игнорируем twist/scapula/пальцы/jaw (не в bone_map)
-##
-## НЕ генерирует движение — только перенос существующих треков AnimStack.
-## Правило AGENTS.md §1: procedural animation запрещена.
-##
-## Запуск в CI (Godot 4.7.2 headless):
-##   godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd \
-##     -- --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-*.scn" \
-##     --target characters/meshy/meshy_rigged.glb \
-##     --map animation-pipeline/reports/meshy_bone_map.json \
-##     --out out/bodyweight_squat_meshy.glb \
-##     --report out/bodyweight_squat_meshy_report.json
-
+## retarget_meshy.gd — T3.1 (версия архитектора). НЕ генерирует движение.
+## quaternion-delta в GLOBAL-rest пространстве + translation Hips с нормализацией единиц.
+## Retarget: godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd --
+##   --pack "res://assets sport/AS_...scn" --anim-name Squats --target characters/meshy/meshy_rigged.glb
+##   --map animation-pipeline/reports/meshy_bone_map.json --out out/squat.glb --report out/report.json
+## Preview:  ... --render out/squat.glb --render-dir out/frames [--preview-fps 15]
 extends SceneTree
-
-const USAGE := "Usage: retarget_meshy.gd -- --pack <path.scn> --target <path.glb> --map <path.json> --out <path.glb> --report <path.json>"
-
-var _failures := PackedStringArray()
+const FPS := 30.0
 
 func _initialize() -> void:
-	var args := _parse_args(OS.get_cmdline_user_args())
-	if not args.has("pack") or not args.has("target") or not args.has("map") or not args.has("out") or not args.has("report"):
-		push_error(USAGE)
-		quit(2)
-		return
+	var a := _args(OS.get_cmdline_user_args())
+	if a.has("render"): await _render(a)
+	else: _retarget(a)
 
-	var pack_path := args["pack"]
-	var target_path := args["target"]
-	var map_path := args["map"]
-	var out_path := args["out"]
-	var report_path := args["report"]
+func _retarget(a: Dictionary) -> void:
+	for k in ["pack","target","map","out","report"]:
+		if not a.has(k): push_error("missing --%s"%k); quit(2); return
+	var rep: Dictionary = {"task":"T3.1","pack":a["pack"],"target":a["target"]}
+	var packed: PackedScene = load(a["pack"]) as PackedScene
+	if packed == null: _fail(rep,a["report"],"load(.scn) failed"); return
+	var src: Node = packed.instantiate(); get_root().add_child(src)
+	var sk_s := _skel(src); var pl_s := _player(src)
+	if sk_s == null or pl_s == null: _fail(rep,a["report"],"no skeleton/player in pack"); return
+	var filter := str(a.get("anim-name","")).to_lower()
+	var anim: Animation = null; var aname := ""; var cand: Array = []
+	for ln in pl_s.get_animation_library_list():
+		var lib := pl_s.get_animation_library(ln)
+		for an in lib.get_animation_list():
+			cand.append("%s/%s"%[ln,an])
+			if filter == "" or str(an).to_lower().contains(filter):
+				if anim != null: rep["available"]=cand; _fail(rep,a["report"],"ambiguous clip"); return
+				anim = lib.get_animation(an); aname = str(an)
+	if anim == null: rep["available"]=cand; _fail(rep,a["report"],"clip not found"); return
+	rep["clip"]={"name":aname,"length_s":anim.length}
+	print("CLIP %s len=%.3f"%[aname,anim.length])
+	var doc := GLTFDocument.new(); var st := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(a["target"]), st) != OK:
+		_fail(rep,a["report"],"GLTF load target failed"); return
+	var dst: Node = doc.generate_scene(st); get_root().add_child(dst)
+	var sk_d := _skel(dst); var pl_d := _player(dst)
+	if sk_d == null or pl_d == null: _fail(rep,a["report"],"no skeleton/player in target"); return
+	var pairs: Array = []; var missing: Array = []
+	for e in JSON.parse_string(FileAccess.get_file_as_string(a["map"]))["bone_map"]:
+		if e["ue"] == null: continue
+		var si := sk_s.find_bone(str(e["ue"])); var di := sk_d.find_bone(str(e["meshy"]))
+		if si < 0 or di < 0: missing.append(e)
+		else: pairs.append({"si":si,"di":di,"name":str(e["meshy"])})
+	rep["mapped"]=pairs.size(); rep["missing"]=missing
+	var hs := sk_s.find_bone("pelvis"); var hd := sk_d.find_bone("Hips")
+	if hs < 0 or hd < 0: _fail(rep,a["report"],"pelvis/Hips missing"); return
+	var rot_t: Dictionary={}; var pos_t: Dictionary={}; var scl_t: Dictionary={}
+	for i in anim.get_track_count():
+		var p := anim.track_get_path(i)
+		if p.get_subname_count() < 1: continue
+		var bn := String(p.get_subname(0))
+		match anim.track_get_type(i):
+			Animation.TYPE_ROTATION_3D: rot_t[bn]=i
+			Animation.TYPE_POSITION_3D: pos_t[bn]=i
+			Animation.TYPE_SCALE_3D: scl_t[bn]=i
+	var sr: Array[Transform3D]=[]; var dr: Array[Transform3D]=[]
+	for i in sk_s.get_bone_count(): sr.append(sk_s.get_bone_global_rest(i))
+	for i in sk_d.get_bone_count(): dr.append(sk_d.get_bone_global_rest(i))
+	var order := _order(sk_s)
+	var k: float = dr[hd].origin.y / maxf(sr[hs].origin.y, 0.0001)
+	rep["unit_scale_k"]=k
+	var out := Animation.new(); out.length = anim.length; out.loop_mode = Animation.LOOP_NONE
+	pl_d.root_node = pl_d.get_path_to(dst)
+	var sp := str(dst.get_path_to(sk_d)); var trk: Dictionary={}
+	for pr in pairs:
+		var ti := out.add_track(Animation.TYPE_ROTATION_3D)
+		out.track_set_path(ti, NodePath(sp+":"+pr["name"])); trk[pr["di"]]=ti
+	var hpt := out.add_track(Animation.TYPE_POSITION_3D)
+	out.track_set_path(hpt, NodePath(sp+":Hips"))
+	var n := maxi(2, int(round(anim.length*FPS)))
+	var hmin := INF; var hmax := -INF; var prev := Vector3.ZERO; var step := 0.0; var finite := true
+	var rest_y: float = (sk_d.global_transform * dr[hd].origin).y
+	for f in n:
+		var t := float(f)/FPS
+		var g: Array[Transform3D]=[]; g.resize(sk_s.get_bone_count())
+		for i in order:
+			var bn := sk_s.get_bone_name(i); var r := sk_s.get_bone_rest(i)
+			var rq: Quaternion = anim.rotation_track_interpolate(rot_t[bn],t) if rot_t.has(bn) else r.basis.get_rotation_quaternion()
+			var pv: Vector3 = anim.position_track_interpolate(pos_t[bn],t) if pos_t.has(bn) else r.origin
+			var sv: Vector3 = anim.scale_track_interpolate(scl_t[bn],t) if scl_t.has(bn) else r.basis.get_scale()
+			var loc := Transform3D(Basis(rq)*Basis.from_scale(sv), pv)
+			var par := sk_s.get_bone_parent(i)
+			g[i] = loc if par < 0 else g[par]*loc
+		var dg: Dictionary={}
+		for pr in pairs:
+			var si:int=pr["si"]; var di:int=pr["di"]
+			var delta: Quaternion = g[si].basis.get_rotation_quaternion() * sr[si].basis.get_rotation_quaternion().inverse()
+			var want: Quaternion = delta * dr[di].basis.get_rotation_quaternion()
+			var dp := sk_d.get_bone_parent(di)
+			var pq: Quaternion = Quaternion.IDENTITY if dp < 0 else dg.get(dp, dr[dp].basis.get_rotation_quaternion())
+			var ql: Quaternion = (pq.inverse()*want).normalized(); dg[di]=want
+			if not (is_finite(ql.x) and is_finite(ql.y) and is_finite(ql.z) and is_finite(ql.w)): finite=false
+			out.track_insert_key(trk[di], t, ql)
+		var dsrc: Vector3 = g[hs].origin - sr[hs].origin
+		var hl: Vector3 = sk_d.get_bone_rest(hd).origin + dsrc*k
+		out.track_insert_key(hpt, t, hl)
+		var w: Vector3 = sk_d.global_transform * hl
+		hmin=minf(hmin,w.y); hmax=maxf(hmax,w.y)
+		if f>0: step=maxf(step, w.distance_to(prev))
+		prev=w
+	var gates: Array = [
+		{"name":"mapped_complete","pass":missing.is_empty(),"value":missing.size()},
+		{"name":"k in [0.5,2]","pass":k>=0.5 and k<=2.0,"value":k},
+		{"name":"rest hips y [0.6,1.2]m","pass":rest_y>=0.6 and rest_y<=1.2,"value":rest_y},
+		{"name":"hips min y [0.25,0.95]m","pass":hmin>=0.25 and hmin<=0.95,"value":hmin},
+		{"name":"hips max y [0.7,1.25]m","pass":hmax>=0.7 and hmax<=1.25,"value":hmax},
+		{"name":"amplitude [0.10,0.70]m","pass":(hmax-hmin)>=0.10 and (hmax-hmin)<=0.70,"value":hmax-hmin},
+		{"name":"max step <0.30m","pass":step<0.30,"value":step},
+		{"name":"quats finite","pass":finite,"value":finite}]
+	var ok := true
+	for gt in gates:
+		ok = ok and gt["pass"]; print("GATE %s %s %s"%[gt["name"],"PASS" if gt["pass"] else "FAIL",gt["value"]])
+	rep["gates"]=gates; rep["verdict"]="PASS" if ok else "FAIL"
+	rep["loop_note"]="трим/ретайм 3.2s = T3.4 после ревью владельца"
+	for ln in pl_d.get_animation_library_list(): pl_d.remove_animation_library(ln)
+	var lib := AnimationLibrary.new(); lib.add_animation("bodyweight_squat", out)
+	pl_d.add_animation_library("", lib)
+	if ok:
+		var d2 := GLTFDocument.new(); var s2 := GLTFState.new()
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(str(a["out"]).get_base_dir()))
+		var e2 := d2.append_from_scene(dst, s2)
+		if e2 == OK: e2 = d2.write_to_filesystem(s2, ProjectSettings.globalize_path(a["out"]))
+		if e2 != OK: rep["verdict"]="FAIL"; rep["export_error"]=error_string(e2); ok=false
+	_write(rep, a["report"]); print("VERDICT %s"%rep["verdict"]); quit(0 if ok else 1)
 
-	if not FileAccess.file_exists(pack_path):
-		push_error("Pack not found: %s" % pack_path)
-		quit(1)
-		return
-	if not FileAccess.file_exists(target_path):
-		push_error("Target not found: %s" % target_path)
-		quit(1)
-		return
-	if not FileAccess.file_exists(map_path):
-		push_error("Bone map not found: %s" % map_path)
-		quit(1)
-		return
+func _render(a: Dictionary) -> void:
+	var dir: String = a.get("render-dir","out/frames")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var doc := GLTFDocument.new(); var st := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(a["render"]), st) != OK: push_error("render load fail"); quit(1); return
+	var sc: Node = doc.generate_scene(st)
+	var vp := SubViewport.new(); vp.size=Vector2i(512,768); vp.transparent_bg=true; vp.own_world_3d=true
+	get_root().add_child(vp); vp.add_child(sc)
+	var env := Environment.new(); env.background_mode=Environment.BG_CLEAR_COLOR
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color(0.6,0.6,0.6)
+	var we := WorldEnvironment.new(); we.environment=env; vp.add_child(we)
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees=Vector3(-45,-30,0); sun.light_energy=1.5; vp.add_child(sun)
+	var cam := Camera3D.new(); cam.fov=40; vp.add_child(cam); cam.current=true
+	var pl := _player(sc)
+	if pl == null: push_error("no player"); quit(1); return
+	var an := ""
+	for ln in pl.get_animation_library_list():
+		var l := pl.get_animation_library(ln)
+		if l.get_animation_list().size()>0: an=str(l.get_animation_list()[0]); break
+	pl.play(an); var length: float = pl.get_animation(an).length
+	var pfps := float(a.get("preview-fps","15")); var n := maxi(2,int(ceil(length*pfps)))
+	for f in n:
+		pl.seek(float(f)/pfps, true); await process_frame; await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png(dir+"/front_%03d.png"%f)
+	for s in 4:
+		pl.seek(length*float(s)/4.0, true)
+		cam.position=Vector3(0,1.0,3.6); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png(dir+"/still_%d.png"%s)
+		cam.position=Vector3(3.6,1.0,0); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png(dir+"/still_%d.png"%(s+4))
+	print("RENDER OK frames=%d"%n); quit(0)
 
-	# --- 1. Загружаем карту костей -------------------------------------------
-	var map_file := FileAccess.open(map_path, FileAccess.READ)
-	var map_json := JSON.parse(map_file.get_as_text())
-	map_file.close()
-	if map_json.error != OK:
-		push_error("Bone map JSON parse error: %s" % map_json.error_string)
-		quit(1)
-		return
-	var bone_map_doc := map_json.result
-	var bone_map := {}
-	for e in bone_map_doc["bone_map"]:
-		bone_map[String(e["meshy"])] = e["ue"]
-
-	print("Bone map entries: %d" % bone_map.size())
-
-	# --- 2. Загружаем пак (.scn) -------------------------------------------
-	var packed := load(pack_path) as PackedScene
-	if packed == null:
-		push_error("Failed to load PackedScene: %s" % pack_path)
-		quit(1)
-		return
-	var pack_root := packed.instantiate()
-	if pack_root == null:
-		push_error("instantiate() returned null for pack")
-		quit(1)
-		return
-	get_root().add_child(pack_root)
-
-	var pack_skel := _find_skeleton(pack_root)
-	var pack_player := _find_animation_player(pack_root)
-	if pack_skel == null:
-		push_error("No Skeleton3D in pack scene")
-		quit(1)
-		return
-	if pack_player == null:
-		push_error("No AnimationPlayer in pack scene")
-		quit(1)
-		return
-
-	# --- 3. Загружаем цель (Meshy GLB) -------------------------------------
-	var target_packed := load(target_path) as PackedScene
-	if target_packed == null:
-		push_error("Failed to load PackedScene: %s" % target_path)
-		quit(1)
-		return
-	var target_root := target_packed.instantiate()
-	if target_root == null:
-		push_error("instantiate() returned null for target")
-		quit(1)
-		return
-	get_root().add_child(target_root)
-
-	var target_skel := _find_skeleton(target_root)
-	var target_player := _find_animation_player(target_root)
-	if target_skel == null:
-		push_error("No Skeleton3D in target scene")
-		quit(1)
-		return
-
-	# --- 4. Выбираем анимацию ----------------------------------------------
-	var anim_filter := args.get("anim_name", "")
-	var anim_name := ""
-	var anim := null
-	var candidates := PackedStringArray()
-	for lib_name in pack_player.get_animation_library_list():
-		var lib := pack_player.get_animation_library(lib_name)
-		for a_name in lib.get_animation_list():
-			var full := lib_name + "/" + str(a_name) if str(lib_name) != "" else str(a_name)
-			candidates.append(full)
-			if anim_filter != "" and str(a_name).find(anim_filter) < 0:
-				continue
-			if anim != null:
-				push_error("Ambiguous clip: %s" % str(candidates))
-				quit(1)
-				return
-			anim = lib.get_animation(a_name)
-			anim_name = str(a_name)
-	if anim == null:
-		push_error("Clip not found. Available: %s" % str(candidates))
-		quit(1)
-		return
-	print("CLIP %s length=%.3fs tracks=%d" % [anim_name, anim.length, anim.get_track_count()])
-
-	# --- 5. Строим целевую анимацию ----------------------------------------
-	var out_anim := Animation.new()
-	out_anim.name = anim_name
-	out_anim.length = anim.length
-	out_anim.loop_mode = Animation.LOOP_LINEAR
-
-	# Индексы костей в целевом скелете
-	var target_bone_idx := {}
-	for i in target_skel.get_bone_count():
-		target_bone_idx[target_skel.get_bone_name(i)] = i
-
-	# Для каждой маппированной кости: считаем q_delta из пака, применяем к цели
-	var mapped := 0
-	var unmapped := PackedStringArray()
-	var hips_src := ""
-	var hips_dst := ""
-
-	for e in bone_map_doc["bone_map"]:
-		var meshy := String(e["meshy"])
-		var ue := e["ue"]
-		if ue == null:
-			continue
-		var src_idx := pack_skel.find_bone(ue)
-		var dst_idx := target_skel.find_bone(meshy)
-		if src_idx < 0 or dst_idx < 0:
-			unmapped.append(ue + " -> " + meshy + " (not found)")
-			continue
-
-		# Находим rotation трек для этой кости в паке
-		var src_track := -1
-		for t in anim.get_track_count():
-			if anim.track_get_type(t) == Animation.TYPE_ROTATION_3D:
-				var path := anim.track_get_path(t)
-				if path.get_subname_count() >= 1 and path.get_subname(0) == ue:
-					src_track = t
-					break
-		if src_track < 0:
-			# Кость в паке не анимирована — пропускаем
-			continue
-
-		var dst_track := out_anim.add_track(Animation.TYPE_ROTATION_3D)
-		out_anim.track_set_path(dst_track, NodePath("Skeleton3D:" + meshy))
-		out_anim.track_set_interpolation_type(dst_track, Animation.INTERPOLATION_LINEAR)
-
-		# Rest旋转
-		var src_rest := pack_skel.get_bone_rest(src_idx).basis.get_rotation_quaternion()
-		var dst_rest := target_skel.get_bone_rest(dst_idx).basis.get_rotation_quaternion()
-
-		var keys := anim.rotation_track_get_key_count(src_track)
-		for k in keys:
-			var t := anim.rotation_track_get_key_time(src_track, k)
-			var q_anim := anim.rotation_track_get_key_value(src_track, k)
-			var q_delta := q_anim * src_rest.inverse()
-			var q_target := (q_delta * dst_rest).normalized()
-			out_anim.rotation_track_insert_key(dst_track, t, q_target)
-
-		mapped += 1
-		if ue == "pelvis" or meshy == "Hips":
-			hips_src = ue
-			hips_dst = meshy
-
-	# --- 6. Translation трек таза ------------------------------------------
-	var hips_track := -1
-	if hips_dst != "":
-		hips_track = out_anim.add_track(Animation.TYPE_POSITION_3D)
-		out_anim.track_set_path(hips_track, NodePath("Skeleton3D:" + hips_dst))
-		out_anim.track_set_interpolation_type(hips_track, Animation.INTERPOLATION_LINEAR)
-
-		# Scale ratio цель/пакет по высоте таза
-		var src_rest_world := pack_skel.get_bone_global_rest(pack_skel.find_bone(hips_src)).origin
-		var dst_rest_world := target_skel.get_bone_global_rest(target_skel.find_bone(hips_dst)).origin
-		var k := dst_rest_world.y / maxf(src_rest_world.y, 0.0001)
-
-		# Находим translation трек таза в паке
-		var src_hip_track := -1
-		for t in anim.get_track_count():
-			if anim.track_get_type(t) == Animation.TYPE_POSITION_3D:
-				var path := anim.track_get_path(t)
-				if path.get_subname_count() >= 1 and path.get_subname(0) == hips_src:
-					src_hip_track = t
-					break
-		if src_hip_track >= 0:
-			var keys := anim.position_track_get_key_count(src_hip_track)
-			for kk in keys:
-				var t := anim.position_track_get_key_time(src_hip_track, kk)
-				var pos_src := anim.position_track_get_key_value(src_hip_track, kk)
-				var pos_dst := pos_src * k
-				out_anim.position_track_insert_key(hips_track, t, pos_dst)
-
-	# --- 7. Сохраняем результат --------------------------------------------
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-
-	# Копируем сцену цели в GLTFDocument
-	var err := doc.append_from_scene(target_root, state)
-	if err != OK:
-		push_error("GLTFDocument.append_from_scene failed: %s" % error_string(err))
-		quit(1)
-		return
-
-	# Добавляем анимацию
-	# Нужно добавить анимацию в scene через GLTFState
-	# Godot 4.x: GLTFDocument.generate_scene создает сцену, мы модифицируем и сохраняем
-	var gen_scene := doc.generate_scene(state)
-	var gen_skel := _find_skeleton(gen_scene)
-	if gen_skel == null:
-		push_error("No Skeleton3D in generated scene")
-		quit(1)
-		return
-
-	var gen_player := _find_animation_player(gen_scene)
-	if gen_player == null:
-		gen_player = AnimationPlayer.new()
-		gen_player.name = "AnimationPlayer"
-		gen_skel.add_child(gen_player)
-
-	var lib := AnimationLibrary.new()
-	lib.add_animation(anim_name, out_anim)
-	gen_player.add_animation_library("", lib)
-
-	# Пересобираем GLTFDocument из сгенерированной сцены
-	doc = GLTFDocument.new()
-	state = GLTFState.new()
-	err = doc.append_from_scene(gen_scene, state)
-	if err != OK:
-		push_error("Second append_from_scene failed: %s" % error_string(err))
-		quit(1)
-		return
-
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_path.get_base_dir()))
-	err = doc.write_to_filesystem(state, ProjectSettings.globalize_path(out_path))
-	if err != OK:
-		push_error("write_to_filesystem failed: %s" % error_string(err))
-		quit(1)
-		return
-
-	# --- 8. Отчёт ----------------------------------------------------------
-	var report := {
-		"task": "T3.1-squat-retarget-trial",
-		"pack": pack_path,
-		"target": target_path,
-		"animation": anim_name,
-		"frames": 0,  # заполнится при рендере
-		"mapped_bones": mapped,
-		"unmapped": unmapped,
-		"gates": [],
-		"verdict": "PENDING"
-	}
-
-	var gates := []
-	gates.append({"name": "mapped_bones", "pass": mapped > 0, "value": mapped})
-	gates.append({"name": "hips_track", "pass": hips_track >= 0, "value": hips_track >= 0})
-	gates.append({"name": "unmapped_empty", "pass": unmapped.size() == 0, "value": unmapped.size()})
-
-	var all_pass := true
-	for g in gates:
-		all_pass = all_pass and g["pass"]
-	report["gates"] = gates
-	report["verdict"] = "PASS" if all_pass else "FAIL"
-
-	var report_file := FileAccess.open(report_path, FileAccess.WRITE)
-	report_file.store_string(JSON.stringify(report, "\t"))
-	report_file.close()
-
-	print("Report: %s" % report_path)
-	print("Verdict: %s" % report["verdict"])
-	quit(0 if all_pass else 1)
-
-
-func _find_skeleton(n: Node) -> Skeleton3D:
-	if n is Skeleton3D:
-		return n as Skeleton3D
-	for c in n.get_children():
-		var found := _find_skeleton(c)
-		if found:
-			return found
+func _fail(rep: Dictionary, path: String, msg: String) -> void:
+	rep["verdict"]="FAIL"; rep["error"]=msg; _write(rep,path); push_error(msg); quit(1)
+func _write(rep: Dictionary, path: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(rep,"\t")); f.close()
+func _order(sk: Skeleton3D) -> Array:
+	var o: Array=[]; for i in sk.get_bone_count(): o.append(i)
+	o.sort_custom(func(x,y): return _depth(sk,x)<_depth(sk,y)); return o
+func _depth(sk: Skeleton3D, i: int) -> int:
+	var d:=0; var p:=sk.get_bone_parent(i)
+	while p>=0: d+=1; p=sk.get_bone_parent(p)
+	return d
+func _skel(n: Node) -> Skeleton3D:
+	if n is Skeleton3D: return n
+	for c in n.get_children(): var r:=_skel(c); if r: return r
 	return null
-
-
-func _find_animation_player(n: Node) -> AnimationPlayer:
-	if n is AnimationPlayer:
-		return n as AnimationPlayer
-	for c in n.get_children():
-		var found := _find_animation_player(c)
-		if found:
-			return found
+func _player(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer: return n
+	for c in n.get_children(): var r:=_player(c); if r: return r
 	return null
-
-
-func _parse_args(user_args: PackedStringArray) -> Dictionary:
-	var out := Dictionary{}
-	var i := 0
-	while i < user_args.size():
-		var a := String(user_args[i])
-		if a.begins_with("--") and i + 1 < user_args.size():
-			out[a.substr(2)] = user_args[i + 1]
-			i += 2
-		else:
-			i += 1
-	return out
+func _args(u: PackedStringArray) -> Dictionary:
+	var o: Dictionary={}; var i:=0
+	while i<u.size():
+		if u[i].begins_with("--") and i+1<u.size(): o[u[i].substr(2)]=u[i+1]; i+=2
+		else: i+=1
+	return o
