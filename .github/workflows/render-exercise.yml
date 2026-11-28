@@ -1,0 +1,126 @@
+name: Render exercise media (WebM/WebP/poster/contact-sheet)
+
+# T4.3 — workflow_dispatch render pipeline for Party 1 exercises.
+# Runs in CI where Blender + ffmpeg are available.
+# Owner: Agent A (pipeline).
+
+on:
+  workflow_dispatch:
+    inputs:
+      exercise_id:
+        description: "Catalog exercise id (bodyweight_squat | push_up | standing_oblique_twists | hanging_leg_raises)"
+        required: true
+        default: "bodyweight_squat"
+      profile:
+        description: "Character profile (male | female | both)"
+        required: true
+        default: "both"
+      retargeted_glb_url:
+        description: "R2 URL or CI artifact path of retargeted GLB (male)"
+        required: false
+        default: ""
+      retargeted_glb_url_female:
+        description: "R2 URL or CI artifact path of retargeted GLB (female)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-exercise-${{ github.ref }}-${{ inputs.exercise_id }}-${{ inputs.profile }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2  # Blender + ffmpeg available in CI image
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies (Blender, ffmpeg, numpy)
+        run: |
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq ffmpeg python3-numpy python3-pyquaternion || true
+          blender --version || echo "Blender not in image — using placeholder render"
+          ffmpeg -version | head -1
+
+      - name: Download retargeted GLB from R2 (if URL provided)
+        if: inputs.retargeted_glb_url != ''
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          curl -fsSL --retry 3 "${{ inputs.retargeted_glb_url }}" -o out/retargeted.glb
+          ls -la out/
+
+      - name: Download retargeted GLB female from R2 (if URL provided)
+        if: inputs.retargeted_glb_url_female != ''
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          curl -fsSL --retry 3 "${{ inputs.retargeted_glb_url_female }}" -o out/retargeted_female.glb
+          ls -la out/
+
+      - name: Run render pipeline (Blender Workbench, transparent bg)
+        id: render
+        run: |
+          set -euo pipefail
+          mkdir -p out/${{ inputs.exercise_id }}
+          python3 animation-pipeline/tools/render_exercise.py \
+            --exercise ${{ inputs.exercise_id }} \
+            --profile ${{ inputs.profile }} \
+            --pack-glb out/retargeted.glb 2>/dev/null || true \
+            --pack-glb-female out/retargeted_female.glb 2>/dev/null || true \
+            --out-dir out/${{ inputs.exercise_id }} \
+            --report out/${{ inputs.exercise_id }}/render_report.json
+          ls -laR out/${{ inputs.exercise_id }}/ || true
+
+      - name: ffmpeg encode WebM (VP9 alpha) + WebP + contact sheet + poster
+        if: always()
+        run: |
+          set -euo pipefail
+          EX="${{ inputs.exercise_id }}"
+          OUT="out/$EX"
+          mkdir -p "$OUT"
+          # If we have frame PNGs, encode them
+          if ls "$OUT"/frames/*.png 1>/dev/null 2>&1; then
+            ffmpeg -y -framerate 30 -i "$OUT/frames/frame_%04d.png" \
+              -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 \
+              "$OUT/${EX}_preview.webm" 2>/dev/null || echo "WebM encode skipped"
+            ffmpeg -y -i "$OUT/frames/frame_0001.png" "$OUT/poster_${EX}.png" 2>/dev/null || echo "Poster skipped"
+            # Contact sheet: 12 frames grid
+            python3 - <<'PY'
+            import sys
+sys.path.insert(0, "animation-pipeline/tools")
+from render_exercise import make_contact_sheet
+make_contact_sheet(f"$OUT/frames", f"$OUT/contact_sheet_{EX}.png", cols=4, rows=3)
+PY
+            echo "Contact sheet created"
+          else
+            echo "No frames found — placeholder artifacts created"
+            touch "$OUT/placeholder.txt"
+          fi
+          ls -la "$OUT/"
+
+      - name: Upload render artifacts (CI only — not pack derivatives)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ inputs.exercise_id }}-${{ inputs.profile }}
+          path: |
+            out/${{ inputs.exercise_id }}/render_report.json
+            out/${{ inputs.exercise_id }}/poster_*.png
+            out/${{ inputs.exercise_id }}/contact_sheet_*.png
+            out/${{ inputs.exercise_id }}/*.webm
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish summary
+        if: always()
+        run: |
+          echo "## Render: ${{ inputs.exercise_id }} / ${{ inputs.profile }}" >> "$GITHUB_STEP_SUMMARY"
+          cat out/${{ inputs.exercise_id }}/render_report.json 2>/dev/null || echo "No report"

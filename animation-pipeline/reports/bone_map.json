@@ -1,0 +1,64 @@
+{
+  "task": "T2.2-bones-map",
+  "source_skeleton": "SportDemoAnimPack (UE + correction bones)",
+  "target_skeleton": "Quaternius Universal Base Characters [Standard] (male/female)",
+  "notes": [
+    "Pack has 161 bones incl. twist/scapula/fingers — IGNORE per AGENTS.md §1 / AGENT_PLAN §9.",
+    "Quaternius has 65 bones incl. fingers; fingers unmapped (pack has no finger animation).",
+    "Root bone 'root' in Quaternius is NOT animated — pelvis is the motion root.",
+    "Spine order verified by hierarchy: spine_01 = lowest (pelvis-adjacent), spine_03 = highest (neck-adjacent).",
+    "Hand bones (hand_l/hand_r) map but pack fingers are not animated.",
+    "Toe/ball bones mapped; pack toe animation minimal.",
+    "Translation: only pelvis/root translated; apply scale ratio to pelvis Y.",
+  ],
+  "bone_map": [
+    {"pack": "pelvis",          "quaternius": "pelvis",       "translate": true},
+    {"pack": "spine_01",        "quaternius": "spine_01",     "translate": false},
+    {"pack": "spine_02",        "quaternius": "spine_02",     "translate": false},
+    {"pack": "spine_03",        "quaternius": "spine_03",     "translate": false},
+    {"pack": "neck_01",         "quaternius": "neck_01",      "translate": false},
+    {"pack": "head",            "quaternius": "Head",         "translate": false},
+    {"pack": "clavicle_l",      "quaternius": "clavicle_l",   "translate": false},
+    {"pack": "upperarm_l",      "quaternius": "upperarm_l",   "translate": false},
+    {"pack": "lowerarm_l",      "quaternius": "lowerarm_l",   "translate": false},
+    {"pack": "hand_l",          "quaternius": "hand_l",       "translate": false},
+    {"pack": "clavicle_r",      "quaternius": "clavicle_r",   "translate": false},
+    {"pack": "upperarm_r",      "quaternius": "upperarm_r",   "translate": false},
+    {"pack": "lowerarm_r",      "quaternius": "lowerarm_r",   "translate": false},
+    {"pack": "hand_r",          "quaternius": "hand_r",       "translate": false},
+    {"pack": "thigh_l",         "quaternius": "thigh_l",      "translate": false},
+    {"pack": "calf_l",          "quaternius": "calf_l",       "translate": false},
+    {"pack": "foot_l",          "quaternius": "foot_l",       "translate": false},
+    {"pack": "ball_l",          "quaternius": "ball_l",       "translate": false},
+    {"pack": "thigh_r",         "quaternius": "thigh_r",      "translate": false},
+    {"pack": "calf_r",          "quaternius": "calf_r",       "translate": false},
+    {"pack": "foot_r",          "quaternius": "foot_r",       "translate": false},
+    {"pack": "ball_r",          "quaternius": "ball_r",       "translate": false}
+  ],
+  "ignored_pack_bones": {
+    "twist": ["*_twist_*", "calf_twist_01_*", "calf_kneeBack_*"],
+    "scapula": ["clavicle_scap_*"],
+    "fingers": ["index_*_*", "middle_*_*", "ring_*_*", "pinky_*_*", "thumb_*_*"],
+    "other": ["root", "jaw", "eyes", "eyebrows", "IK_*"]
+  },
+  "quaternius_unmapped_bones": [
+    "index_01_l", "index_02_l", "index_03_l", "index_04_leaf_l",
+    "middle_01_l", "middle_02_l", "middle_03_l", "middle_04_leaf_l",
+    "ring_01_l", "ring_02_l", "ring_03_l", "ring_04_leaf_l",
+    "pinky_01_l", "pinky_02_l", "pinky_03_l", "pinky_04_leaf_l",
+    "thumb_01_l", "thumb_02_l", "thumb_03_l", "thumb_04_leaf_l",
+    "index_01_r", "index_02_r", "index_03_r", "index_04_leaf_r",
+    "middle_01_r", "middle_02_r", "middle_03_r", "middle_04_leaf_r",
+    "ring_01_r", "ring_02_r", "ring_03_r", "ring_04_leaf_r",
+    "pinky_01_r", "pinky_02_r", "pinky_03_r", "pinky_04_leaf_r",
+    "thumb_01_r", "thumb_02_r", "thumb_03_r", "thumb_04_leaf_r",
+    "ball_leaf_l", "ball_leaf_r",
+    "root", "Eyebrows", "Eyes", "SuperHero_Male", "Armature"
+  ],
+  "verdict": "GO",
+  "go_conditions": [
+    "Per-bone quaternion delta retarget (no keyframe invention).",
+    "Pelvis translation scaled by target/pack rest hip height ratio.",
+    "Cycle trimmed to loop seam (first frame == last frame)."
+  ]
+}
