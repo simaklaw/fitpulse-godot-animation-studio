@@ -92,14 +92,22 @@ jobs:
           else
             echo "preview frames absent - review via GLB (gltf-viewer). Gates unaffected."
           fi
-          (cd out && sha256sum *.glb *.webm *.png *.json 2>/dev/null > SHA256SUMS.txt || true)
+          (cd out && sha256sum *.webm *.png *.json 2>/dev/null > SHA256SUMS.txt || true)
 
       - name: Upload artifact (Meshy character only, no pack files)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: t31-${{ inputs.exercise_id || 'bodyweight_squat' }}-trial
-          path: out/**
+          path: |
+            out/bodyweight_squat_meshy_report.json
+            out/qc_glb_report.json
+            out/godot_retarget.log
+            out/preview.webm
+            out/contact_sheet.png
+            out/poster.png
+            out/frames/*.png
+            out/SHA256SUMS.txt
           if-no-files-found: warn
           retention-days: 14
 
