@@ -63,7 +63,12 @@ func _retarget(a: Dictionary) -> void:
 	for i in sk_d.get_bone_count(): dr.append(sk_d.get_bone_global_rest(i))
 	var order := _order(sk_s)
 	var k: float = dr[hd].origin.y / maxf(sr[hs].origin.y, 0.0001)
+	var src_ws: float = sk_s.global_transform.basis.get_scale().x
+	var dst_ws: float = sk_d.global_transform.basis.get_scale().x
+	var k_world: float = k * (dst_ws / maxf(src_ws, 0.000001))
 	rep["unit_scale_k"]=k
+	rep["unit_scale_k_world"]=k_world
+	rep["skeleton_world_scales"]={"src":src_ws,"dst":dst_ws}
 	var out := Animation.new(); out.length = anim.length; out.loop_mode = Animation.LOOP_NONE
 	pl_d.root_node = pl_d.get_path_to(dst)
 	var sp := str(dst.get_path_to(sk_d)); var trk: Dictionary={}
@@ -105,7 +110,7 @@ func _retarget(a: Dictionary) -> void:
 		prev=w
 	var gates: Array = [
 		{"name":"mapped_complete","pass":missing.is_empty(),"value":missing.size()},
-		{"name":"k in [0.5,2]","pass":k>=0.5 and k<=2.0,"value":k},
+		{"name":"k_world in [0.5,2]","pass":k_world>=0.5 and k_world<=2.0,"value":k_world},
 		{"name":"rest hips y [0.6,1.2]m","pass":rest_y>=0.6 and rest_y<=1.2,"value":rest_y},
 		{"name":"hips min y [0.25,0.95]m","pass":hmin>=0.25 and hmin<=0.95,"value":hmin},
 		{"name":"hips max y [0.7,1.25]m","pass":hmax>=0.7 and hmax<=1.25,"value":hmax},
