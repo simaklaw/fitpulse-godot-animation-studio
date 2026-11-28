@@ -48,12 +48,14 @@ jobs:
           SCN="$(find "assets sport" -maxdepth 1 -name "AS_Calisthenics_001_Squats*.scn" | head -n1)"
           test -n "$SCN"
           echo "PACK_SCN=$SCN"
+          godot --version
           godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
             --pack "res://$SCN" --anim-name Squats \
             --target characters/meshy/meshy_rigged.glb \
             --map animation-pipeline/reports/meshy_bone_map.json \
             --out out/bodyweight_squat_meshy.glb \
-            --report out/bodyweight_squat_meshy_report.json
+            --report out/bodyweight_squat_meshy_report.json 2>&1 | tee out/godot_retarget.log
+          test "${PIPESTATUS[0]}" -eq 0
 
       - name: Independent QC (hard gate, distrusts retarget report)
         run: |
