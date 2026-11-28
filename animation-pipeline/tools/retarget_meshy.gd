@@ -17,6 +17,7 @@ func _retarget(a: Dictionary) -> void:
 	for k in ["pack","target","map","out","report"]:
 		if not a.has(k): push_error("missing --%s"%k); quit(2); return
 	var rep: Dictionary = {"task":"T3.1","pack":a["pack"],"target":a["target"]}
+	var loop_s: float = float(a.get("loop-seconds","0"))
 	var packed: PackedScene = load(a["pack"]) as PackedScene
 	if packed == null: _fail(rep,a["report"],"load(.scn) failed"); return
 	var src: Node = packed.instantiate(); get_root().add_child(src)
@@ -76,7 +77,7 @@ func _retarget(a: Dictionary) -> void:
 	rep["unit_scale_k"]=k
 	rep["unit_scale_k_world"]=k_world
 	rep["skeleton_world_scales"]={"src":src_ws,"dst":dst_ws}
-	var out := Animation.new(); out.length = anim.length; out.loop_mode = Animation.LOOP_NONE
+	var out := Animation.new(); out.length = loop_s if loop_s > 0.0 else anim.length; out.loop_mode = Animation.LOOP_LINEAR if loop_s > 0.0 else Animation.LOOP_NONE
 	pl_d.root_node = pl_d.get_path_to(dst)
 	var sp := str(dst.get_path_to(sk_d)); var trk: Dictionary={}
 	for pr in pairs:
@@ -84,11 +85,38 @@ func _retarget(a: Dictionary) -> void:
 		out.track_set_path(ti, NodePath(sp+":"+pr["name"])); trk[pr["di"]]=ti
 	var hpt := out.add_track(Animation.TYPE_POSITION_3D)
 	out.track_set_path(hpt, NodePath(sp+":Hips"))
-	var n := maxi(2, int(round(anim.length*FPS)))
+	var t0: float = 0.0
+	var t1: float = anim.length
+	if loop_s > 0.0:
+		var m: int = maxi(8, int(round(anim.length*FPS)))
+		var ys: Array[float] = []
+		for q in m:
+			var tq: float = float(q)/FPS
+			var gg: Array[Transform3D] = []; gg.resize(sk_s.get_bone_count())
+			for i in order:
+				var bn2 := sk_s.get_bone_name(i); var rr := sk_s.get_bone_rest(i)
+				var rq2: Quaternion = anim.rotation_track_interpolate(rot_t[bn2],tq) if rot_t.has(bn2) else rr.basis.get_rotation_quaternion()
+				var pv2: Vector3 = anim.position_track_interpolate(pos_t[bn2],tq) if pos_t.has(bn2) else rr.origin
+				var sv2: Vector3 = anim.scale_track_interpolate(scl_t[bn2],tq) if scl_t.has(bn2) else rr.basis.get_scale()
+				var ll := Transform3D(Basis(rq2)*Basis.from_scale(sv2), pv2)
+				var pp := sk_s.get_bone_parent(i)
+				gg[i] = ll if pp < 0 else gg[pp]*ll
+			ys.append((sk_s.global_transform * gg[hs].origin).y)
+		var mins: Array[int] = []
+		for q in range(2, m-2):
+			if ys[q] <= ys[q-1] and ys[q] <= ys[q+1] and ys[q] < ys[q-2] and ys[q] < ys[q+2]:
+				mins.append(q)
+		if mins.size() >= 2:
+			t0 = float(mins[0])/FPS; t1 = float(mins[1])/FPS
+		rep["cycle"] = {"t0":t0,"t1":t1,"minima":mins.size(),"source_length":anim.length}
+	var n: int = int(round(loop_s*FPS)) if loop_s > 0.0 else maxi(2, int(round(anim.length*FPS)))
+	var q0 := Quaternion.IDENTITY; var qN := Quaternion.IDENTITY
+	var p0 := Vector3.ZERO; var pN := Vector3.ZERO
 	var hmin := INF; var hmax := -INF; var prev := Vector3.ZERO; var step := 0.0; var finite := true
 	var rest_y: float = (sk_d.global_transform * dr[hd].origin).y
-	for f in n:
-		var t := float(f)/FPS
+	for f in (n+1 if loop_s > 0.0 else n):
+		var t: float = (t0 + (float(f)/float(n))*(t1-t0)) if loop_s > 0.0 else float(f)/FPS
+		var kt: float = float(f)/FPS
 		var g: Array[Transform3D]=[]; g.resize(sk_s.get_bone_count())
 		for i in order:
 			var bn := sk_s.get_bone_name(i); var r := sk_s.get_bone_rest(i)
@@ -107,10 +135,15 @@ func _retarget(a: Dictionary) -> void:
 			var pq: Quaternion = Quaternion.IDENTITY if dp < 0 else dg.get(dp, dr[dp].basis.get_rotation_quaternion())
 			var ql: Quaternion = (pq.inverse()*want).normalized(); dg[di]=want
 			if not (is_finite(ql.x) and is_finite(ql.y) and is_finite(ql.z) and is_finite(ql.w)): finite=false
-			out.track_insert_key(trk[di], t, ql)
+			out.track_insert_key(trk[di], kt, ql)
+			if di == hd:
+				if f == 0: q0 = ql
+				if f == n: qN = ql
 		var dsrc: Vector3 = g[hs].origin - sr[hs].origin
 		var hl: Vector3 = sk_d.get_bone_rest(hd).origin + dsrc*k
-		out.track_insert_key(hpt, t, hl)
+		out.track_insert_key(hpt, kt, hl)
+		if f == 0: p0 = hl
+		if f == n: pN = hl
 		var w: Vector3 = sk_d.global_transform * hl
 		hmin=minf(hmin,w.y); hmax=maxf(hmax,w.y)
 		if f>0: step=maxf(step, w.distance_to(prev))
@@ -124,11 +157,18 @@ func _retarget(a: Dictionary) -> void:
 		{"name":"amplitude [0.10,0.70]m","pass":(hmax-hmin)>=0.10 and (hmax-hmin)<=0.70,"value":hmax-hmin},
 		{"name":"max step <0.30m","pass":step<0.30,"value":step},
 		{"name":"quats finite","pass":finite,"value":finite}]
+	if loop_s > 0.0:
+		var seam_rot: float = rad_to_deg(2.0*acos(minf(1.0, absf(q0.dot(qN)))))
+		var seam_pos: float = (sk_d.global_transform*p0).distance_to(sk_d.global_transform*pN)
+		gates.append({"name":"loop duration == target","pass":absf(out.length-loop_s)<0.001,"value":out.length})
+		gates.append({"name":"loop seam rot <= 2deg","pass":seam_rot<=2.0,"value":seam_rot})
+		gates.append({"name":"loop seam pos <= 0.02m","pass":seam_pos<=0.02,"value":seam_pos})
+		rep["loop_seam"]={"rot_deg":seam_rot,"pos_m":seam_pos}
 	var ok := true
 	for gt in gates:
 		ok = ok and gt["pass"]; print("GATE %s %s %s"%[gt["name"],"PASS" if gt["pass"] else "FAIL",gt["value"]])
 	rep["gates"]=gates; rep["verdict"]="PASS" if ok else "FAIL"
-	rep["loop_note"]="трим/ретайм 3.2s = T3.4 после ревью владельца"
+	rep["loop_note"]="T3.4: один цикл из mocap (minima hips), ретайм в loop-seconds; пороги не ослаблены"
 	for ln in pl_d.get_animation_library_list(): pl_d.remove_animation_library(ln)
 	var lib := AnimationLibrary.new(); lib.add_animation("bodyweight_squat", out)
 	pl_d.add_animation_library("", lib)
