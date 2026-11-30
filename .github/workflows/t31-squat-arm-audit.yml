@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           apt-get update
-          apt-get install -y --no-install-recommends xvfb
+          apt-get install -y --no-install-recommends xvfb libxcursor1 libfontconfig1
 
       - name: Restore Godot import-cache dependencies
         run: |
