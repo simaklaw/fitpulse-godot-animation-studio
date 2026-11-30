@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/t31-squat-arm-audit.yml"
       - "animation-pipeline/tools/preview_source_squat.gd"
+      - "animation-pipeline/tools/audit_retargeted_squat_arms.gd"
   workflow_dispatch:
 
 permissions:
@@ -58,7 +59,38 @@ jobs:
           test -s out/source/source_side_contact.png
           test -s out/source_pose_report.json
 
-      - name: Upload source-pose review artifact
+      - name: Retarget squat to Meshy using current production gates
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          SCN="$(find "assets sport" -maxdepth 1 -name "AS_Calisthenics_001_Squats*.scn" | head -n1)"
+          test -n "$SCN"
+          godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
+            --pack "res://$SCN" --anim-name "Unreal Take" \
+            --target characters/meshy/meshy_rigged.glb \
+            --map animation-pipeline/reports/meshy_bone_map.json \
+            --out out/bodyweight_squat_meshy.glb \
+            --report out/bodyweight_squat_meshy_report.json \
+            --loop-seconds 3.2 2>&1 | tee out/godot_retarget.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Independent QC on temporary retargeted GLB
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/bodyweight_squat_meshy.glb animation-pipeline/reports/meshy_bone_map.json \
+            --exercise bodyweight_squat --json out/qc_glb_report.json
+
+      - name: Measure Meshy arms after retargeting (GLB stays private to this job)
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script animation-pipeline/tools/audit_retargeted_squat_arms.gd -- \
+            --glb out/bodyweight_squat_meshy.glb \
+            --source-report out/source_pose_report.json \
+            --report out/retargeted_arm_pose_report.json
+          test -s out/retargeted_arm_pose_report.json
+
+      - name: Upload source and arm-pose reports (no GLB)
         uses: actions/upload-artifact@v4
         with:
           name: t31-source-squat-arm-audit
@@ -66,6 +98,10 @@ jobs:
             out/source/source_front_contact.png
             out/source/source_side_contact.png
             out/source_pose_report.json
+            out/bodyweight_squat_meshy_report.json
+            out/qc_glb_report.json
+            out/retargeted_arm_pose_report.json
+            out/godot_retarget.log
           if-no-files-found: error
           retention-days: 14
 
@@ -75,4 +111,8 @@ jobs:
           {
             echo "## T3.1 source squat arm audit"
             cat out/source_pose_report.json 2>/dev/null || echo "report missing"
+            echo "## Retargeted arm pose audit"
+            cat out/retargeted_arm_pose_report.json 2>/dev/null || echo "report missing"
+            echo "## Independent QC"
+            cat out/qc_glb_report.json 2>/dev/null || echo "report missing"
           } >> "$GITHUB_STEP_SUMMARY"
