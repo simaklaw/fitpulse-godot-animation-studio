@@ -1,0 +1,77 @@
+name: T3.1 Source Squat Arm Audit
+
+on:
+  push:
+    branches:
+      - agent-a/T3.1-squat-arm-audit
+    paths:
+      - ".github/workflows/t31-squat-arm-audit.yml"
+      - "animation-pipeline/tools/preview_source_squat.gd"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t31-source-arm-audit-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install preview runtime
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends xvfb
+
+      - name: Restore Godot import-cache dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p .godot/imported out/source
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+          godot --version
+
+      - name: Render original source mocap without retargeting
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/preview_source_squat.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --out-dir out/source \
+            --report out/source_pose_report.json
+
+          test -s out/source/source_front_contact.png
+          test -s out/source/source_side_contact.png
+          test -s out/source_pose_report.json
+
+      - name: Upload source-pose review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: t31-source-squat-arm-audit
+          path: |
+            out/source/source_front_contact.png
+            out/source/source_side_contact.png
+            out/source_pose_report.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish audit summary
+        if: always()
+        run: |
+          {
+            echo "## T3.1 source squat arm audit"
+            cat out/source_pose_report.json 2>/dev/null || echo "report missing"
+          } >> "$GITHUB_STEP_SUMMARY"
