@@ -70,6 +70,41 @@ func _retarget(a: Dictionary) -> void:
 	for i in sk_s.get_bone_count(): sr.append(sk_s.get_bone_global_rest(i))
 	for i in sk_d.get_bone_count(): dr.append(sk_d.get_bone_global_rest(i))
 	var order := _order(sk_s)
+
+	# These four mapped bones control the two visible limb segments on each arm.
+	# Their source and target rest vectors differ, so a shared global quaternion delta
+	# does not preserve the anatomical segment direction. Align each target rest vector
+	# to the current source mocap vector while retaining the target bone length.
+	var arm_segment_names := ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]
+	var arm_segment_children: Dictionary = {}
+	var missing_arm_segments: Array[String] = []
+	for arm_name in arm_segment_names:
+		var parent_pair_found := false
+		for pr in pairs:
+			if String(pr["name"]) != arm_name:
+				continue
+			parent_pair_found = true
+			var source_parent: int = int(pr["si"])
+			var target_parent: int = int(pr["di"])
+			var child_found := false
+			for child_pr in pairs:
+				if sk_s.get_bone_parent(int(child_pr["si"])) == source_parent and sk_d.get_bone_parent(int(child_pr["di"])) == target_parent:
+					arm_segment_children[target_parent] = {
+						"source_child": int(child_pr["si"]),
+						"target_child": int(child_pr["di"])
+					}
+					child_found = true
+					break
+			if not child_found:
+				missing_arm_segments.append(arm_name)
+			break
+		if not parent_pair_found:
+			missing_arm_segments.append(arm_name)
+	if not missing_arm_segments.is_empty():
+		rep["missing_arm_segments"] = missing_arm_segments
+		_fail(rep, a["report"], "arm segment parent/child map incomplete")
+		return
+	rep["arm_segment_alignment_bones"] = arm_segment_names
 	var k: float = dr[hd].origin.y / maxf(sr[hs].origin.y, 0.0001)
 	var src_ws: float = sk_s.global_transform.basis.get_scale().x
 	var dst_ws: float = sk_d.global_transform.basis.get_scale().x
@@ -113,6 +148,8 @@ func _retarget(a: Dictionary) -> void:
 	var q0 := Quaternion.IDENTITY; var qN := Quaternion.IDENTITY
 	var p0 := Vector3.ZERO; var pN := Vector3.ZERO
 	var hmin := INF; var hmax := -INF; var prev := Vector3.ZERO; var step := 0.0; var finite := true
+	var arm_segment_vectors_finite := true
+	var arm_segment_alignments := 0
 	var rest_y: float = (sk_d.global_transform * dr[hd].origin).y
 	for f in (n+1 if loop_s > 0.0 else n):
 		var t: float = (t0 + (float(f)/float(n))*(t1-t0)) if loop_s > 0.0 else float(f)/FPS
@@ -131,6 +168,16 @@ func _retarget(a: Dictionary) -> void:
 			var si:int=pr["si"]; var di:int=pr["di"]
 			var delta: Quaternion = g[si].basis.get_rotation_quaternion() * sr[si].basis.get_rotation_quaternion().inverse()
 			var want: Quaternion = delta * dr[di].basis.get_rotation_quaternion()
+			if arm_segment_children.has(di):
+				var child_info: Dictionary = arm_segment_children[di]
+				var source_segment: Vector3 = g[int(child_info["source_child"])].origin - g[si].origin
+				var target_rest_segment: Vector3 = dr[int(child_info["target_child"])].origin - dr[di].origin
+				if source_segment.length() <= 0.0001 or target_rest_segment.length() <= 0.0001:
+					arm_segment_vectors_finite = false
+				else:
+					var segment_swing := Quaternion(target_rest_segment.normalized(), source_segment.normalized())
+					want = (segment_swing * dr[di].basis.get_rotation_quaternion()).normalized()
+					arm_segment_alignments += 1
 			var dp := sk_d.get_bone_parent(di)
 			var pq: Quaternion = Quaternion.IDENTITY if dp < 0 else dg.get(dp, dr[dp].basis.get_rotation_quaternion())
 			var ql: Quaternion = (pq.inverse()*want).normalized(); dg[di]=want
@@ -156,7 +203,11 @@ func _retarget(a: Dictionary) -> void:
 		{"name":"hips max y [0.7,1.25]m","pass":hmax>=0.7 and hmax<=1.25,"value":hmax},
 		{"name":"amplitude [0.10,0.70]m","pass":(hmax-hmin)>=0.10 and (hmax-hmin)<=0.70,"value":hmax-hmin},
 		{"name":"max step <0.30m","pass":step<0.30,"value":step},
-		{"name":"quats finite","pass":finite,"value":finite}]
+		{"name":"quats finite","pass":finite,"value":finite},
+		{"name":"arm segment vectors finite","pass":arm_segment_vectors_finite,"value":arm_segment_vectors_finite}]
+	var expected_arm_alignments: int = arm_segment_children.size() * (n + 1 if loop_s > 0.0 else n)
+	gates.append({"name":"arm segment alignment keys complete","pass":arm_segment_alignments == expected_arm_alignments,"value":{"actual":arm_segment_alignments,"expected":expected_arm_alignments}})
+	rep["arm_segment_alignment"] = {"bones":arm_segment_names,"key_count":arm_segment_alignments}
 	if loop_s > 0.0:
 		var seam_rot: float = rad_to_deg(2.0*acos(minf(1.0, absf(q0.dot(qN)))))
 		var seam_pos: float = (sk_d.global_transform*p0).distance_to(sk_d.global_transform*pN)
