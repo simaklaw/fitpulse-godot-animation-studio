@@ -86,7 +86,7 @@ jobs:
           set -euo pipefail
           godot --headless --path . --script animation-pipeline/tools/audit_retargeted_squat_arms.gd -- \
             --glb out/bodyweight_squat_meshy.glb \
-            --pack "res://$SCN" \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
             --map animation-pipeline/reports/meshy_bone_map.json \
             --source-report out/source_pose_report.json \
             --report out/retargeted_arm_pose_report.json
