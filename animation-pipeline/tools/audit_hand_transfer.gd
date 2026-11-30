@@ -65,6 +65,8 @@ func _run(a: Dictionary) -> void:
 		"target_length_s": target_clip.length,
 		"source_bones": _arm_bone_indices(source_skeleton),
 		"target_bones": _arm_bone_indices(target_skeleton),
+		"source_skeleton_frame": _frame_info(source_skeleton.global_transform),
+		"target_skeleton_frame": _frame_info(target_skeleton.global_transform),
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
 		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
@@ -151,6 +153,15 @@ func _one_hand(sk: Skeleton3D, torso_inverse: Transform3D, indices: Array, shoul
 
 func _bone_transform(sk: Skeleton3D, index: int, rest_pose: bool) -> Transform3D:
 	return sk.get_bone_global_rest(index) if rest_pose else sk.get_bone_global_pose(index)
+
+func _frame_info(transform: Transform3D) -> Dictionary:
+	var q := transform.basis.get_rotation_quaternion()
+	var scale := transform.basis.get_scale()
+	return {
+		"rotation_xyzw": [q.x, q.y, q.z, q.w],
+		"scale": [scale.x, scale.y, scale.z],
+		"origin": _vec3(transform.origin)
+	}
 
 func _hand_skin_weights(root: Node, sk: Skeleton3D) -> Dictionary:
 	var result := {"mesh_instances": 0, "surfaces": 0, "left_hand_weighted_vertices": 0, "right_hand_weighted_vertices": 0, "left_forearm_weighted_vertices": 0, "right_forearm_weighted_vertices": 0}
