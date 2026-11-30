@@ -67,6 +67,8 @@ func _run(a: Dictionary) -> void:
 		"target_bones": _arm_bone_indices(target_skeleton),
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
+		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
+		"target_rest_pose": _measure_hands(target_skeleton, ["Spine"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"], true),
 		"samples": []
 	}
 
@@ -80,8 +82,8 @@ func _run(a: Dictionary) -> void:
 		target_player.pause()
 		await process_frame
 
-		var source_pose := _measure_hands(source_skeleton, ["spine_03", "clavicle_l", "clavicle_r"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"])
-		var target_pose := _measure_hands(target_skeleton, ["Spine", "LeftShoulder", "RightShoulder"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"])
+		var source_pose := _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], false)
+		var target_pose := _measure_hands(target_skeleton, ["Spine"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"], false)
 		report["samples"].append({
 			"ratio": ratio,
 			"source_time_s": source_clip.length * ratio,
@@ -102,23 +104,22 @@ func _run(a: Dictionary) -> void:
 	print("HAND TRANSFER DIAGNOSTIC OK")
 	quit(0)
 
-func _measure_hands(sk: Skeleton3D, torso_names: Array, left_names: Array, right_names: Array) -> Dictionary:
+func _measure_hands(sk: Skeleton3D, torso_names: Array, left_names: Array, right_names: Array, rest_pose: bool) -> Dictionary:
 	var torso_i := sk.find_bone(str(torso_names[0]))
-	var l_shoulder := sk.find_bone(str(torso_names[1]))
-	var r_shoulder := sk.find_bone(str(torso_names[2]))
 	var li := _indices(sk, left_names)
 	var ri := _indices(sk, right_names)
-	if torso_i < 0 or l_shoulder < 0 or r_shoulder < 0 or li.has(-1) or ri.has(-1):
+	if torso_i < 0 or li.has(-1) or ri.has(-1):
 		return {"available": false}
 
-	var torso := sk.get_bone_global_pose(torso_i)
+	var torso := _bone_transform(sk, torso_i, rest_pose)
 	var torso_inverse := torso.affine_inverse()
-	var shoulder_width := sk.get_bone_global_pose(l_shoulder).origin.distance_to(sk.get_bone_global_pose(r_shoulder).origin)
-	shoulder_width = maxf(shoulder_width, 0.0001)
-	var left := _one_hand(sk, torso_inverse, li, shoulder_width)
-	var right := _one_hand(sk, torso_inverse, ri, shoulder_width)
-	var left_hand := sk.get_bone_global_pose(li[2])
-	var right_hand := sk.get_bone_global_pose(ri[2])
+	var left_shoulder := _bone_transform(sk, li[0], rest_pose).origin
+	var right_shoulder := _bone_transform(sk, ri[0], rest_pose).origin
+	var shoulder_width := maxf(left_shoulder.distance_to(right_shoulder), 0.0001)
+	var left := _one_hand(sk, torso_inverse, li, shoulder_width, rest_pose)
+	var right := _one_hand(sk, torso_inverse, ri, shoulder_width, rest_pose)
+	var left_hand := _bone_transform(sk, li[2], rest_pose)
+	var right_hand := _bone_transform(sk, ri[2], rest_pose)
 	var gap := left_hand.origin.distance_to(right_hand.origin) / shoulder_width
 	var midpoint := torso_inverse * ((left_hand.origin + right_hand.origin) * 0.5)
 	return {
@@ -130,20 +131,26 @@ func _measure_hands(sk: Skeleton3D, torso_names: Array, left_names: Array, right
 		"hands_midpoint_torso_normalized": _vec3(midpoint / shoulder_width)
 	}
 
-func _one_hand(sk: Skeleton3D, torso_inverse: Transform3D, indices: Array, shoulder_width: float) -> Dictionary:
-	var shoulder := sk.get_bone_global_pose(indices[0])
-	var elbow := sk.get_bone_global_pose(indices[1])
-	var hand := sk.get_bone_global_pose(indices[2])
+func _one_hand(sk: Skeleton3D, torso_inverse: Transform3D, indices: Array, shoulder_width: float, rest_pose: bool) -> Dictionary:
+	var shoulder := _bone_transform(sk, indices[0], rest_pose)
+	var elbow := _bone_transform(sk, indices[1], rest_pose)
+	var forearm := _bone_transform(sk, indices[1], rest_pose)
+	var hand := _bone_transform(sk, indices[2], rest_pose)
 	var local_hand := torso_inverse * hand
-	var upper_length := shoulder.origin.distance_to(elbow.origin)
-	var forearm_length := elbow.origin.distance_to(hand.origin)
-	var q := local_hand.basis.get_rotation_quaternion()
+	var forearm_inverse := forearm.affine_inverse()
+	var hand_in_forearm := forearm_inverse * hand
+	var torso_q := local_hand.basis.get_rotation_quaternion()
+	var forearm_q := hand_in_forearm.basis.get_rotation_quaternion()
 	return {
 		"hand_position_torso_normalized": _vec3(local_hand.origin / shoulder_width),
-		"hand_rotation_torso_xyzw": [q.x, q.y, q.z, q.w],
-		"upper_arm_length_shoulder_widths": upper_length / shoulder_width,
-		"forearm_length_shoulder_widths": forearm_length / shoulder_width
+		"hand_rotation_torso_xyzw": [torso_q.x, torso_q.y, torso_q.z, torso_q.w],
+		"hand_rotation_forearm_xyzw": [forearm_q.x, forearm_q.y, forearm_q.z, forearm_q.w],
+		"upper_arm_length_shoulder_widths": shoulder.origin.distance_to(elbow.origin) / shoulder_width,
+		"forearm_length_shoulder_widths": elbow.origin.distance_to(hand.origin) / shoulder_width
 	}
+
+func _bone_transform(sk: Skeleton3D, index: int, rest_pose: bool) -> Transform3D:
+	return sk.get_bone_global_rest(index) if rest_pose else sk.get_bone_global_pose(index)
 
 func _hand_skin_weights(root: Node, sk: Skeleton3D) -> Dictionary:
 	var result := {"mesh_instances": 0, "surfaces": 0, "left_hand_weighted_vertices": 0, "right_hand_weighted_vertices": 0, "left_forearm_weighted_vertices": 0, "right_forearm_weighted_vertices": 0}
