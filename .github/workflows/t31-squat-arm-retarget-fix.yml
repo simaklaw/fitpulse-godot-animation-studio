@@ -9,6 +9,7 @@ on:
       - "animation-pipeline/tools/retarget_meshy.gd"
       - "animation-pipeline/tools/preview_source_squat.gd"
       - "animation-pipeline/tools/audit_retargeted_squat_arms.gd"
+      - "animation-pipeline/tools/audit_hand_transfer.gd"
       - "animation-pipeline/tools/qc_arm_pose.py"
       - "animation-pipeline/tests/test_qc_arm_pose.py"
   pull_request:
@@ -19,6 +20,7 @@ on:
       - "animation-pipeline/tools/retarget_meshy.gd"
       - "animation-pipeline/tools/preview_source_squat.gd"
       - "animation-pipeline/tools/audit_retargeted_squat_arms.gd"
+      - "animation-pipeline/tools/audit_hand_transfer.gd"
       - "animation-pipeline/tools/qc_arm_pose.py"
       - "animation-pipeline/tests/test_qc_arm_pose.py"
   workflow_dispatch:
