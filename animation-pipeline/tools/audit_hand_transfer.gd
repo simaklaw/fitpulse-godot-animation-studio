@@ -1,0 +1,226 @@
+#!/usr/bin/env -S godot --headless --script
+## Diagnostic only: compare complete hand pose and wrist geometry between source mocap and Meshy.
+## Does not alter either animation or export a model.
+extends SceneTree
+
+const SAMPLE_COUNT := 8
+
+func _initialize() -> void:
+	var a := _args(OS.get_cmdline_user_args())
+	for key in ["pack", "anim-name", "glb", "report"]:
+		if not a.has(key):
+			push_error("missing --%s" % key)
+			quit(2)
+			return
+	await _run(a)
+
+func _run(a: Dictionary) -> void:
+	var packed := load(str(a["pack"])) as PackedScene
+	if packed == null:
+		_fail("source PackedScene load failed")
+		return
+	var source_root := packed.instantiate()
+	get_root().add_child(source_root)
+
+	var gltf := GLTFDocument.new()
+	var state := GLTFState.new()
+	if gltf.append_from_file(ProjectSettings.globalize_path(str(a["glb"])), state) != OK:
+		_fail("retargeted GLB load failed")
+		return
+	var target_root := gltf.generate_scene(state)
+	if target_root == null:
+		_fail("retargeted GLB instantiate failed")
+		return
+	get_root().add_child(target_root)
+	await process_frame
+
+	var source_skeleton := _find_skeleton(source_root)
+	var target_skeleton := _find_skeleton(target_root)
+	var source_player := _find_player(source_root)
+	var target_player := _find_player(target_root)
+	if source_skeleton == null or target_skeleton == null or source_player == null or target_player == null:
+		_fail("source/target skeleton or animation player missing")
+		return
+
+	var source_clip: Animation = null
+	for library_name in source_player.get_animation_library_list():
+		var library := source_player.get_animation_library(library_name)
+		for animation_name in library.get_animation_list():
+			if str(animation_name) == str(a["anim-name"]):
+				source_clip = library.get_animation(animation_name)
+	if source_clip == null:
+		_fail("source animation not found")
+		return
+	const TARGET_ANIMATION := "bodyweight_squat"
+	if not target_player.has_animation(TARGET_ANIMATION):
+		_fail("target bodyweight_squat animation missing")
+		return
+	var target_clip := target_player.get_animation(TARGET_ANIMATION)
+
+	var report := {
+		"task": "T3.1-hand-transfer-diagnostic",
+		"diagnostic_only": true,
+		"source_clip": str(a["anim-name"]),
+		"source_length_s": source_clip.length,
+		"target_length_s": target_clip.length,
+		"source_bones": _arm_bone_indices(source_skeleton),
+		"target_bones": _arm_bone_indices(target_skeleton),
+		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
+		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
+		"samples": []
+	}
+
+	for sample_index in SAMPLE_COUNT:
+		var ratio := float(sample_index) / float(SAMPLE_COUNT - 1)
+		source_player.play(str(a["anim-name"]))
+		source_player.seek(source_clip.length * ratio, true)
+		source_player.pause()
+		target_player.play(TARGET_ANIMATION)
+		target_player.seek(target_clip.length * ratio, true)
+		target_player.pause()
+		await process_frame
+
+		var source_pose := _measure_hands(source_skeleton, ["spine_03", "clavicle_l", "clavicle_r"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"])
+		var target_pose := _measure_hands(target_skeleton, ["Spine", "LeftShoulder", "RightShoulder"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"])
+		report["samples"].append({
+			"ratio": ratio,
+			"source_time_s": source_clip.length * ratio,
+			"target_time_s": target_clip.length * ratio,
+			"source": source_pose,
+			"target": target_pose
+		})
+
+	var output_path := ProjectSettings.globalize_path(str(a["report"]))
+	DirAccess.make_dir_recursive_absolute(output_path.get_base_dir())
+	var file := FileAccess.open(output_path, FileAccess.WRITE)
+	if file == null:
+		_fail("cannot write report")
+		return
+	file.store_string(JSON.stringify(report, "\t"))
+	file.close()
+	print(JSON.stringify(report, "\t"))
+	print("HAND TRANSFER DIAGNOSTIC OK")
+	quit(0)
+
+func _measure_hands(sk: Skeleton3D, torso_names: Array, left_names: Array, right_names: Array) -> Dictionary:
+	var torso_i := sk.find_bone(str(torso_names[0]))
+	var l_shoulder := sk.find_bone(str(torso_names[1]))
+	var r_shoulder := sk.find_bone(str(torso_names[2]))
+	var li := _indices(sk, left_names)
+	var ri := _indices(sk, right_names)
+	if torso_i < 0 or l_shoulder < 0 or r_shoulder < 0 or li.has(-1) or ri.has(-1):
+		return {"available": false}
+
+	var torso := sk.get_bone_global_pose(torso_i)
+	var torso_inverse := torso.affine_inverse()
+	var shoulder_width := sk.get_bone_global_pose(l_shoulder).origin.distance_to(sk.get_bone_global_pose(r_shoulder).origin)
+	shoulder_width = maxf(shoulder_width, 0.0001)
+	var left := _one_hand(sk, torso_inverse, li, shoulder_width)
+	var right := _one_hand(sk, torso_inverse, ri, shoulder_width)
+	var left_hand := sk.get_bone_global_pose(li[2])
+	var right_hand := sk.get_bone_global_pose(ri[2])
+	var gap := left_hand.origin.distance_to(right_hand.origin) / shoulder_width
+	var midpoint := torso_inverse * ((left_hand.origin + right_hand.origin) * 0.5)
+	return {
+		"available": true,
+		"shoulder_width_skeleton_units": shoulder_width,
+		"left": left,
+		"right": right,
+		"hands_gap_shoulder_widths": gap,
+		"hands_midpoint_torso_normalized": _vec3(midpoint.origin / shoulder_width)
+	}
+
+func _one_hand(sk: Skeleton3D, torso_inverse: Transform3D, indices: Array, shoulder_width: float) -> Dictionary:
+	var shoulder := sk.get_bone_global_pose(indices[0])
+	var elbow := sk.get_bone_global_pose(indices[1])
+	var hand := sk.get_bone_global_pose(indices[2])
+	var local_hand := torso_inverse * hand
+	var upper_length := shoulder.origin.distance_to(elbow.origin)
+	var forearm_length := elbow.origin.distance_to(hand.origin)
+	var q := local_hand.basis.get_rotation_quaternion()
+	return {
+		"hand_position_torso_normalized": _vec3(local_hand.origin / shoulder_width),
+		"hand_rotation_torso_xyzw": [q.x, q.y, q.z, q.w],
+		"upper_arm_length_shoulder_widths": upper_length / shoulder_width,
+		"forearm_length_shoulder_widths": forearm_length / shoulder_width
+	}
+
+func _hand_skin_weights(root: Node, sk: Skeleton3D) -> Dictionary:
+	var result := {"mesh_instances": 0, "surfaces": 0, "left_hand_weighted_vertices": 0, "right_hand_weighted_vertices": 0, "left_forearm_weighted_vertices": 0, "right_forearm_weighted_vertices": 0}
+	var lh := sk.find_bone("LeftHand")
+	var rh := sk.find_bone("RightHand")
+	var lf := sk.find_bone("LeftForeArm")
+	var rf := sk.find_bone("RightForeArm")
+	_count_skin_weights(root, sk, result, lh, rh, lf, rf)
+	return result
+
+func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int, rh: int, lf: int, rf: int) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		result["mesh_instances"] += 1
+		for surface in node.mesh.get_surface_count():
+			result["surfaces"] += 1
+			var arrays := node.mesh.surface_get_arrays(surface)
+			if arrays.size() <= Mesh.ARRAY_WEIGHTS or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
+				continue
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var influences := 4
+			if weights.size() > 0 and bones.size() == weights.size():
+				var vertices := weights.size() / influences
+				for vertex in vertices:
+					for slot in influences:
+						var offset := vertex * influences + slot
+						var bone_index := bones[offset]
+						var weight := weights[offset]
+						if weight <= 0.05:
+							continue
+						if bone_index == lh: result["left_hand_weighted_vertices"] += 1
+						if bone_index == rh: result["right_hand_weighted_vertices"] += 1
+						if bone_index == lf: result["left_forearm_weighted_vertices"] += 1
+						if bone_index == rf: result["right_forearm_weighted_vertices"] += 1
+	for child in node.get_children():
+		_count_skin_weights(child, sk, result, lh, rh, lf, rf)
+
+func _indices(sk: Skeleton3D, names: Array) -> Array:
+	var result: Array = []
+	for name in names:
+		result.append(sk.find_bone(str(name)))
+	return result
+
+func _arm_bone_indices(sk: Skeleton3D) -> Dictionary:
+	return {
+		"left": _indices(sk, ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"]),
+		"right": _indices(sk, ["RightShoulder", "RightArm", "RightForeArm", "RightHand", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"])
+	}
+
+func _vec3(v: Vector3) -> Array:
+	return [v.x, v.y, v.z]
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D: return node
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null: return found
+	return null
+
+func _find_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer: return node
+	for child in node.get_children():
+		var found := _find_player(child)
+		if found != null: return found
+	return null
+
+func _args(user_args: PackedStringArray) -> Dictionary:
+	var result := {}
+	var index := 0
+	while index < user_args.size():
+		if user_args[index].begins_with("--") and index + 1 < user_args.size():
+			result[user_args[index].substr(2)] = user_args[index + 1]
+			index += 2
+		else:
+			index += 1
+	return result
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
