@@ -127,7 +127,7 @@ func _measure_hands(sk: Skeleton3D, torso_names: Array, left_names: Array, right
 		"left": left,
 		"right": right,
 		"hands_gap_shoulder_widths": gap,
-		"hands_midpoint_torso_normalized": _vec3(midpoint.origin / shoulder_width)
+		"hands_midpoint_torso_normalized": _vec3(midpoint / shoulder_width)
 	}
 
 func _one_hand(sk: Skeleton3D, torso_inverse: Transform3D, indices: Array, shoulder_width: float) -> Dictionary:
@@ -159,7 +159,7 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 		result["mesh_instances"] += 1
 		for surface in node.mesh.get_surface_count():
 			result["surfaces"] += 1
-			var arrays := node.mesh.surface_get_arrays(surface)
+			var arrays: Array = node.mesh.surface_get_arrays(surface)
 			if arrays.size() <= Mesh.ARRAY_WEIGHTS or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
 				continue
 			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
