@@ -171,23 +171,48 @@ func _run(a: Dictionary) -> void:
 		})
 
 		var target_arms := _arm_measurements(target_skeleton, false)
+		var candidate_global: Dictionary = {}
+		for pair in pairs:
+			var source_index: int = pair["source_index"]
+			var target_index: int = pair["target_index"]
+			# Candidate B: transfer the animation delta in the source bone's local rest frame,
+			# then re-embed it in the target bone's global rest frame.
+			var source_anim_q: Quaternion = source_global[source_index].basis.get_rotation_quaternion()
+			var candidate_target_q: Quaternion = target_rest[target_index].basis.get_rotation_quaternion() * source_rest[source_index].basis.get_rotation_quaternion().inverse() * source_anim_q
+			candidate_global[target_index] = candidate_target_q.normalized()
+		for pair in pairs:
+			var target_index: int = pair["target_index"]
+			var target_parent: int = target_skeleton.get_bone_parent(target_index)
+			var parent_q: Quaternion = Quaternion.IDENTITY if target_parent < 0 else candidate_global.get(target_parent, target_rest[target_parent].basis.get_rotation_quaternion())
+			var desired_q: Quaternion = candidate_global[target_index]
+			target_skeleton.set_bone_pose_rotation(target_index, (parent_q.inverse() * desired_q).normalized())
+		await process_frame
+		var candidate_arms := _arm_measurements(target_skeleton, false)
+
 		var sample_result := {
 			"source_time_s": source_time,
 			"target_time_s": target_time,
 			"arms": {},
-			"target_minus_source": {}
+			"target_minus_source": {},
+			"rest_aligned_candidate_arms": {},
+			"rest_aligned_candidate_minus_source": {}
 		}
 		for side in ["l", "r"]:
 			var source_arm: Dictionary = source_sample["arm_" + side]
 			var target_arm: Dictionary = target_arms["arm_" + side]
+			var candidate_arm: Dictionary = candidate_arms["arm_" + side]
 			sample_result["arms"][side] = {
 				"source": source_arm,
 				"target": target_arm
 			}
 			var delta: Dictionary = {}
+			var candidate_delta: Dictionary = {}
 			for metric in ["upperarm_elevation_deg", "elbow_flexion_deg", "hand_above_shoulder_m"]:
 				delta[metric] = float(target_arm[metric]) - float(source_arm[metric])
+				candidate_delta[metric] = float(candidate_arm[metric]) - float(source_arm[metric])
 			sample_result["target_minus_source"][side] = delta
+			sample_result["rest_aligned_candidate_arms"][side] = candidate_arm
+			sample_result["rest_aligned_candidate_minus_source"][side] = candidate_delta
 		report["samples"].append(sample_result)
 
 	report["orientation_summary"] = {
