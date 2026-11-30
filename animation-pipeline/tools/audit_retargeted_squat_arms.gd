@@ -229,6 +229,41 @@ func _run(a: Dictionary) -> void:
 		await process_frame
 		var candidate_c_arms := _arm_measurements(target_skeleton, false)
 
+		# Candidate D: align each target limb segment directly to the source segment direction.
+		target_player.play(animation_name)
+		target_player.seek(target_time, true)
+		target_player.pause()
+		await process_frame
+		var candidate_d_global: Dictionary = {}
+		for pair in pairs:
+			var source_index: int = pair["source_index"]
+			var target_index: int = pair["target_index"]
+			var source_delta: Quaternion = source_global[source_index].basis.get_rotation_quaternion() * source_rest[source_index].basis.get_rotation_quaternion().inverse()
+			var desired_q: Quaternion = source_delta * target_rest[target_index].basis.get_rotation_quaternion()
+			if String(pair["target_name"]) in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
+				var source_child := -1
+				var target_child := -1
+				for child_pair in pairs:
+					if source_skeleton.get_bone_parent(int(child_pair["source_index"])) == source_index and target_skeleton.get_bone_parent(int(child_pair["target_index"])) == target_index:
+						source_child = int(child_pair["source_index"])
+						target_child = int(child_pair["target_index"])
+						break
+				if source_child >= 0 and target_child >= 0:
+					var source_segment := source_global[source_child].origin - source_global[source_index].origin
+					var target_rest_segment := target_rest[target_child].origin - target_rest[target_index].origin
+					if source_segment.length() > 0.0001 and target_rest_segment.length() > 0.0001:
+						var direct_swing := Quaternion(target_rest_segment.normalized(), source_segment.normalized())
+						desired_q = direct_swing * target_rest[target_index].basis.get_rotation_quaternion()
+			candidate_d_global[target_index] = desired_q.normalized()
+		for pair in pairs:
+			var target_index: int = pair["target_index"]
+			var target_parent: int = target_skeleton.get_bone_parent(target_index)
+			var parent_q: Quaternion = Quaternion.IDENTITY if target_parent < 0 else candidate_d_global.get(target_parent, target_rest[target_parent].basis.get_rotation_quaternion())
+			var desired_q: Quaternion = candidate_d_global[target_index]
+			target_skeleton.set_bone_pose_rotation(target_index, (parent_q.inverse() * desired_q).normalized())
+		await process_frame
+		var candidate_d_arms := _arm_measurements(target_skeleton, false)
+
 		var sample_result := {
 			"source_time_s": source_time,
 			"target_time_s": target_time,
@@ -237,13 +272,16 @@ func _run(a: Dictionary) -> void:
 			"rest_aligned_candidate_arms": {},
 			"rest_aligned_candidate_minus_source": {},
 			"segment_swing_candidate_arms": {},
-			"segment_swing_candidate_minus_source": {}
+			"segment_swing_candidate_minus_source": {},
+			"direct_segment_candidate_arms": {},
+			"direct_segment_candidate_minus_source": {}
 		}
 		for side in ["l", "r"]:
 			var source_arm: Dictionary = source_sample["arm_" + side]
 			var target_arm: Dictionary = target_arms["arm_" + side]
 			var candidate_b_arm: Dictionary = candidate_b_arms["arm_" + side]
 			var candidate_c_arm: Dictionary = candidate_c_arms["arm_" + side]
+			var candidate_d_arm: Dictionary = candidate_d_arms["arm_" + side]
 			sample_result["arms"][side] = {
 				"source": source_arm,
 				"target": target_arm
@@ -251,15 +289,19 @@ func _run(a: Dictionary) -> void:
 			var delta: Dictionary = {}
 			var candidate_b_delta: Dictionary = {}
 			var candidate_c_delta: Dictionary = {}
+			var candidate_d_delta: Dictionary = {}
 			for metric in ["upperarm_elevation_deg", "elbow_flexion_deg", "hand_above_shoulder_m"]:
 				delta[metric] = float(target_arm[metric]) - float(source_arm[metric])
 				candidate_b_delta[metric] = float(candidate_b_arm[metric]) - float(source_arm[metric])
 				candidate_c_delta[metric] = float(candidate_c_arm[metric]) - float(source_arm[metric])
+				candidate_d_delta[metric] = float(candidate_d_arm[metric]) - float(source_arm[metric])
 			sample_result["target_minus_source"][side] = delta
 			sample_result["rest_aligned_candidate_arms"][side] = candidate_b_arm
 			sample_result["rest_aligned_candidate_minus_source"][side] = candidate_b_delta
 			sample_result["segment_swing_candidate_arms"][side] = candidate_c_arm
 			sample_result["segment_swing_candidate_minus_source"][side] = candidate_c_delta
+			sample_result["direct_segment_candidate_arms"][side] = candidate_d_arm
+			sample_result["direct_segment_candidate_minus_source"][side] = candidate_d_delta
 		report["samples"].append(sample_result)
 
 	report["orientation_summary"] = {
