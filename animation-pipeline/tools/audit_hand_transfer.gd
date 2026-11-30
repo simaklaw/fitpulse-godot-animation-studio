@@ -67,6 +67,8 @@ func _run(a: Dictionary) -> void:
 		"target_bones": _arm_bone_indices(target_skeleton),
 		"source_skeleton_frame": _frame_info(source_skeleton.global_transform),
 		"target_skeleton_frame": _frame_info(target_skeleton.global_transform),
+		"source_torso_rest_frame": _frame_info(source_skeleton.get_bone_global_rest(source_skeleton.find_bone("spine_03"))),
+		"target_torso_rest_frame": _frame_info(target_skeleton.get_bone_global_rest(target_skeleton.find_bone("Spine"))),
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
 		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
