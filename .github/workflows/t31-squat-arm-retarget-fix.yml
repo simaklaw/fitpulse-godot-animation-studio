@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: t31-squat-arm-fix-\${{ github.ref }}
+  group: t31-squat-arm-fix-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
