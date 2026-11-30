@@ -116,6 +116,17 @@ jobs:
             --json out/qc_arm_pose_report.json
           test -s out/qc_arm_pose_report.json
 
+      - name: Diagnose full hand pose and wrist skin weights
+        run: |
+          set -euo pipefail
+          godot --headless --path . \
+            --script animation-pipeline/tools/audit_hand_transfer.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --glb out/bodyweight_squat_meshy.glb \
+            --report out/hand_transfer_diagnostic.json
+          test -s out/hand_transfer_diagnostic.json
+
       - name: Render retargeted Meshy animation for visual review
         run: |
           set -euo pipefail
@@ -147,6 +158,7 @@ jobs:
             out/qc_glb_report.json
             out/retargeted_arm_pose_report.json
             out/qc_arm_pose_report.json
+            out/hand_transfer_diagnostic.json
             out/godot_retarget.log
             out/preview.webm
             out/contact_sheet.png
