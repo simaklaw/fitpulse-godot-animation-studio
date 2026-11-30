@@ -1,0 +1,169 @@
+name: T3.1 Squat Arm Retarget Fix
+
+on:
+  push:
+    branches:
+      - agent-a/T3.1-squat-arm-retarget-fix
+    paths:
+      - ".github/workflows/t31-squat-arm-retarget-fix.yml"
+      - "animation-pipeline/tools/retarget_meshy.gd"
+      - "animation-pipeline/tools/preview_source_squat.gd"
+      - "animation-pipeline/tools/audit_retargeted_squat_arms.gd"
+      - "animation-pipeline/tools/qc_arm_pose.py"
+      - "animation-pipeline/tests/test_qc_arm_pose.py"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/t31-squat-arm-retarget-fix.yml"
+      - "animation-pipeline/tools/retarget_meshy.gd"
+      - "animation-pipeline/tools/preview_source_squat.gd"
+      - "animation-pipeline/tools/audit_retargeted_squat_arms.gd"
+      - "animation-pipeline/tools/qc_arm_pose.py"
+      - "animation-pipeline/tests/test_qc_arm_pose.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t31-squat-arm-fix-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install preview runtime
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends xvfb ffmpeg python3-pil
+
+      - name: Restore Godot import-cache dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p .godot/imported out/source out/frames
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+          godot --version
+
+      - name: Unit tests for strict arm-pose gates
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s animation-pipeline/tests -p "test_qc_arm_pose.py" -v
+
+      - name: Render original source mocap without retargeting
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/preview_source_squat.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --map animation-pipeline/reports/meshy_bone_map.json \
+            --out-dir out/source \
+            --report out/source_pose_report.json
+          test -s out/source/source_front_contact.png
+          test -s out/source/source_side_contact.png
+          test -s out/source_pose_report.json
+
+      - name: Retarget source squat to the existing Meshy rig
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --target characters/meshy/meshy_rigged.glb \
+            --map animation-pipeline/reports/meshy_bone_map.json \
+            --out out/bodyweight_squat_meshy.glb \
+            --report out/bodyweight_squat_meshy_report.json \
+            --loop-seconds 3.2 2>&1 | tee out/godot_retarget.log
+          test "\${PIPESTATUS[0]}" -eq 0
+          test -s out/bodyweight_squat_meshy.glb
+
+      - name: Existing independent GLB QC (unchanged hard gates)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/bodyweight_squat_meshy.glb \
+            animation-pipeline/reports/meshy_bone_map.json \
+            --exercise bodyweight_squat \
+            --json out/qc_glb_report.json
+
+      - name: Compare target arm pose with original mocap
+        run: |
+          set -euo pipefail
+          godot --headless --path . \
+            --script animation-pipeline/tools/audit_retargeted_squat_arms.gd -- \
+            --glb out/bodyweight_squat_meshy.glb \
+            --source-report out/source_pose_report.json \
+            --report out/retargeted_arm_pose_report.json
+          test -s out/retargeted_arm_pose_report.json
+
+      - name: Strict shoulder, elbow and wrist-height QC
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_arm_pose.py \
+            out/retargeted_arm_pose_report.json \
+            --json out/qc_arm_pose_report.json
+          test -s out/qc_arm_pose_report.json
+
+      - name: Render retargeted Meshy animation for visual review
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/retarget_meshy.gd -- \
+            --render out/bodyweight_squat_meshy.glb \
+            --render-dir out/frames \
+            --preview-fps 15
+          test -s out/frames/front_000.png
+          test -s out/frames/still_0.png
+          ffmpeg -y -v error -framerate 15 -i out/frames/front_%03d.png \
+            -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 \
+            out/preview.webm
+          ffmpeg -y -v error -i out/frames/still_%d.png \
+            -filter_complex "scale=256:384,tile=4x2" -frames:v 1 out/contact_sheet.png
+          cp out/frames/still_0.png out/poster.png
+          test -s out/preview.webm
+          test -s out/contact_sheet.png
+
+      - name: Upload review artifact (no source pack or intermediate GLB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: t31-bodyweight-squat-arm-fix
+          path: |
+            out/source/source_front_contact.png
+            out/source/source_side_contact.png
+            out/source_pose_report.json
+            out/bodyweight_squat_meshy_report.json
+            out/qc_glb_report.json
+            out/retargeted_arm_pose_report.json
+            out/qc_arm_pose_report.json
+            out/godot_retarget.log
+            out/preview.webm
+            out/contact_sheet.png
+            out/poster.png
+            out/frames/*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish verification summary
+        if: always()
+        run: |
+          {
+            echo "## Original source mocap"
+            cat out/source_pose_report.json 2>/dev/null || echo "report missing"
+            echo "## Existing independent GLB QC"
+            cat out/qc_glb_report.json 2>/dev/null || echo "report missing"
+            echo "## New arm pose QC"
+            cat out/qc_arm_pose_report.json 2>/dev/null || echo "report missing"
+          } >> "$GITHUB_STEP_SUMMARY"
