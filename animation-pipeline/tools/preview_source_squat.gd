@@ -119,7 +119,9 @@ func _run(a: Dictionary) -> void:
 	player.play(wanted)
 	for sample in SAMPLE_COUNT:
 		var t := clip.length * float(sample) / float(SAMPLE_COUNT - 1)
+		player.play(wanted)
 		player.seek(t, true)
+		player.pause()
 		await process_frame
 		await RenderingServer.frame_post_draw
 
