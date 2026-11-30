@@ -41,18 +41,18 @@ class ArmPoseQCTests(unittest.TestCase):
 
     def test_rejects_bad_shoulder_pose_even_when_other_metrics_pass(self):
         result = evaluate_report(make_report(shoulder_error=4.0))
-        shoulder = next(g for g in result["gates"] if g["name"] == "max shoulder elevation error")
+        shoulder = next(g for g in result["gates"] if g["name"].startswith("max shoulder elevation error"))
         self.assertFalse(shoulder["pass"])
         self.assertEqual(result["verdict"], "FAIL")
 
     def test_rejects_wrong_elbow_flexion(self):
         result = evaluate_report(make_report(elbow_error=5.0))
-        elbow = next(g for g in result["gates"] if g["name"] == "max elbow flexion error")
+        elbow = next(g for g in result["gates"] if g["name"].startswith("max elbow flexion error"))
         self.assertFalse(elbow["pass"])
 
     def test_rejects_hand_height_error_above_limit(self):
         result = evaluate_report(make_report(hand_error=0.07))
-        hand = next(g for g in result["gates"] if g["name"] == "max hand height error")
+        hand = next(g for g in result["gates"] if g["name"].startswith("max hand height error"))
         self.assertFalse(hand["pass"])
 
     def test_rejects_insufficient_samples(self):
