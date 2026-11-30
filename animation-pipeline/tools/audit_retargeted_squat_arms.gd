@@ -1,11 +1,11 @@
 #!/usr/bin/env -S godot --headless --script
-## Diagnostic only: compare retargeted Meshy arm pose with the source mocap report.
+## Diagnostic only: compare retargeted Meshy arm pose with source mocap and expected global-rest deltas.
 ## Reads the temporary GLB generated in the same CI job; never writes or uploads the GLB.
 extends SceneTree
 
 func _initialize() -> void:
 	var a := _args(OS.get_cmdline_user_args())
-	for key in ["glb", "source-report", "report"]:
+	for key in ["glb", "pack", "map", "source-report", "report"]:
 		if not a.has(key):
 			push_error("missing --%s" % key)
 			quit(2)
@@ -18,34 +18,98 @@ func _run(a: Dictionary) -> void:
 		_fail("source report is missing or invalid")
 		return
 
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
+	var source_packed := load(str(a["pack"])) as PackedScene
+	if source_packed == null:
+		_fail("could not load source PackedScene")
+		return
+	var source_root := source_packed.instantiate()
+	get_root().add_child(source_root)
+
+	var source_skeleton := _skeleton(source_root)
+	var source_player := _player(source_root)
+	if source_skeleton == null or source_player == null:
+		_fail("source scene has no Skeleton3D or AnimationPlayer")
+		return
+	var source_clip := _find_animation(source_player, "Unreal Take")
+	if source_clip == null:
+		_fail("source clip Unreal Take was not found")
+		return
+
+	var gltf := GLTFDocument.new()
+	var gltf_state := GLTFState.new()
 	var glb_path := ProjectSettings.globalize_path(str(a["glb"]))
-	if doc.append_from_file(glb_path, state) != OK:
+	if gltf.append_from_file(glb_path, gltf_state) != OK:
 		_fail("could not load temporary retargeted GLB")
 		return
-	var root := doc.generate_scene(state)
-	if root == null:
+	var target_root := gltf.generate_scene(gltf_state)
+	if target_root == null:
 		_fail("could not instantiate temporary retargeted GLB")
 		return
-	get_root().add_child(root)
+	get_root().add_child(target_root)
 	await process_frame
 
-	var skeleton := _skeleton(root)
-	var player := _player(root)
-	if skeleton == null or player == null:
+	var target_skeleton := _skeleton(target_root)
+	var target_player := _player(target_root)
+	if target_skeleton == null or target_player == null:
 		_fail("retargeted GLB has no Skeleton3D or AnimationPlayer")
 		return
 
 	var animation_name := "bodyweight_squat"
-	if not player.has_animation(animation_name):
-		_fail("retargeted animation not found: %s; available=%s" % [animation_name, _available(player)])
+	if not target_player.has_animation(animation_name):
+		_fail("retargeted animation not found: %s; available=%s" % [animation_name, _available(target_player)])
 		return
-	var clip := player.get_animation(animation_name)
+	var target_clip := target_player.get_animation(animation_name)
 	var source_length := float(source_report.get("clip_length_s", 0.0))
 	if source_length <= 0.0:
 		_fail("source report has invalid clip length")
 		return
+
+	var map_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(a["map"])))
+	if typeof(map_doc) != TYPE_DICTIONARY or not map_doc.has("bone_map"):
+		_fail("bone map is invalid")
+		return
+	var pairs: Array = []
+	var missing: Array = []
+	for entry in map_doc["bone_map"]:
+		if entry.get("ue") == null:
+			continue
+		var source_index := source_skeleton.find_bone(str(entry["ue"]))
+		var target_index := target_skeleton.find_bone(str(entry["meshy"]))
+		if source_index < 0 or target_index < 0:
+			missing.append({"source": entry["ue"], "target": entry["meshy"]})
+		else:
+			pairs.append({
+				"source_index": source_index,
+				"target_index": target_index,
+				"source_name": str(entry["ue"]),
+				"target_name": str(entry["meshy"])
+			})
+	if not missing.is_empty():
+		_fail("mapped source/target bones are missing: %s" % JSON.stringify(missing))
+		return
+
+	var source_rotation_tracks := {}
+	var source_position_tracks := {}
+	var source_scale_tracks := {}
+	for track_index in source_clip.get_track_count():
+		var track_path := source_clip.track_get_path(track_index)
+		if track_path.get_subname_count() < 1:
+			continue
+		var track_bone := String(track_path.get_subname(0))
+		match source_clip.track_get_type(track_index):
+			Animation.TYPE_ROTATION_3D:
+				source_rotation_tracks[track_bone] = track_index
+			Animation.TYPE_POSITION_3D:
+				source_position_tracks[track_bone] = track_index
+			Animation.TYPE_SCALE_3D:
+				source_scale_tracks[track_bone] = track_index
+
+	var source_rest: Array[Transform3D] = []
+	var target_rest: Array[Transform3D] = []
+	for bone_index in source_skeleton.get_bone_count():
+		source_rest.append(source_skeleton.get_bone_global_rest(bone_index))
+	for bone_index in target_skeleton.get_bone_count():
+		target_rest.append(target_skeleton.get_bone_global_rest(bone_index))
 
 	var report := {
 		"task": "T3.1-retargeted-arm-pose-audit",
@@ -54,9 +118,13 @@ func _run(a: Dictionary) -> void:
 		"retargeted_glb_uploaded": false,
 		"animation": animation_name,
 		"source_length_s": source_length,
-		"target_length_s": clip.length,
-		"target_skeleton_bones": skeleton.get_bone_count(),
-		"rest_pose": _arm_measurements(skeleton, true),
+		"target_length_s": target_clip.length,
+		"source_skeleton_bones": source_skeleton.get_bone_count(),
+		"target_skeleton_bones": target_skeleton.get_bone_count(),
+		"mapped_bones": pairs.size(),
+		"source_rest_pose": _source_rest_arm_measurements(source_skeleton),
+		"target_rest_pose": _arm_measurements(target_skeleton, true),
+		"orientation_samples": [],
 		"samples": []
 	}
 
@@ -65,14 +133,44 @@ func _run(a: Dictionary) -> void:
 		_fail("source report has no pose samples")
 		return
 
+	var max_target_orientation_error := 0.0
 	for source_sample in source_samples:
 		var source_time := float(source_sample["time_s"])
-		var target_time := clip.length * clampf(source_time / source_length, 0.0, 1.0)
-		player.play(animation_name)
-		player.seek(target_time, true)
-		player.pause()
+		var target_time := target_clip.length * clampf(source_time / source_length, 0.0, 1.0)
+
+		target_player.play(animation_name)
+		target_player.seek(target_time, true)
+		target_player.pause()
 		await process_frame
-		var target_arms := _arm_measurements(skeleton, false)
+
+		var source_global := _reconstruct_source_globals(
+			source_skeleton, source_clip, source_time,
+			source_rotation_tracks, source_position_tracks, source_scale_tracks
+		)
+		var orientation_rows: Array = []
+		for pair in pairs:
+			var source_index: int = pair["source_index"]
+			var target_index: int = pair["target_index"]
+			var source_delta: Quaternion = source_global[source_index].basis.get_rotation_quaternion() * source_rest[source_index].basis.get_rotation_quaternion().inverse()
+			var expected_target_global: Quaternion = source_delta * target_rest[target_index].basis.get_rotation_quaternion()
+			var actual_target_global: Quaternion = target_skeleton.get_bone_global_pose(target_index).basis.get_rotation_quaternion()
+			var dot_value := minf(1.0, absf(expected_target_global.normalized().dot(actual_target_global.normalized())))
+			var error_degrees := rad_to_deg(2.0 * acos(dot_value))
+			max_target_orientation_error = maxf(max_target_orientation_error, error_degrees)
+			orientation_rows.append({
+				"source_bone": pair["source_name"],
+				"target_bone": pair["target_name"],
+				"expected_global_rotation": _quat_dict(expected_target_global),
+				"actual_global_rotation": _quat_dict(actual_target_global),
+				"rotation_error_deg": error_degrees
+			})
+		report["orientation_samples"].append({
+			"source_time_s": source_time,
+			"target_time_s": target_time,
+			"mapped_bone_errors": orientation_rows
+		})
+
+		var target_arms := _arm_measurements(target_skeleton, false)
 		var sample_result := {
 			"source_time_s": source_time,
 			"target_time_s": target_time,
@@ -92,6 +190,11 @@ func _run(a: Dictionary) -> void:
 			sample_result["target_minus_source"][side] = delta
 		report["samples"].append(sample_result)
 
+	report["orientation_summary"] = {
+		"max_mapped_global_rotation_error_deg": max_target_orientation_error,
+		"comparison": "actual target Skeleton3D global pose vs source global animation delta applied to target global rest rotation"
+	}
+
 	var output_path := ProjectSettings.globalize_path(str(a["report"]))
 	DirAccess.make_dir_recursive_absolute(output_path.get_base_dir())
 	var file := FileAccess.open(output_path, FileAccess.WRITE)
@@ -104,12 +207,32 @@ func _run(a: Dictionary) -> void:
 	print("RETARGETED ARM AUDIT OK")
 	quit(0)
 
+func _reconstruct_source_globals(sk: Skeleton3D, clip: Animation, time_s: float, rotation_tracks: Dictionary, position_tracks: Dictionary, scale_tracks: Dictionary) -> Array[Transform3D]:
+	var result: Array[Transform3D] = []
+	result.resize(sk.get_bone_count())
+	for bone_index in _bone_order(sk):
+		var bone_name := sk.get_bone_name(bone_index)
+		var rest := sk.get_bone_rest(bone_index)
+		var rotation: Quaternion = clip.rotation_track_interpolate(rotation_tracks[bone_name], time_s) if rotation_tracks.has(bone_name) else rest.basis.get_rotation_quaternion()
+		var position: Vector3 = clip.position_track_interpolate(position_tracks[bone_name], time_s) if position_tracks.has(bone_name) else rest.origin
+		var scale: Vector3 = clip.scale_track_interpolate(scale_tracks[bone_name], time_s) if scale_tracks.has(bone_name) else rest.basis.get_scale()
+		var local_transform := Transform3D(Basis(rotation) * Basis.from_scale(scale), position)
+		var parent_index := sk.get_bone_parent(bone_index)
+		result[bone_index] = local_transform if parent_index < 0 else result[parent_index] * local_transform
+	return result
+
+func _source_rest_arm_measurements(sk: Skeleton3D) -> Dictionary:
+	return _arm_measurements_named(sk, true, "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
+
 func _arm_measurements(sk: Skeleton3D, rest_pose: bool) -> Dictionary:
+	return _arm_measurements_named(sk, rest_pose, "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand")
+
+func _arm_measurements_named(sk: Skeleton3D, rest_pose: bool, upper_l: String, lower_l: String, hand_l: String, upper_r: String, lower_r: String, hand_r: String) -> Dictionary:
 	var result := {}
 	for side in ["l", "r"]:
-		var shoulder_name := "LeftArm" if side == "l" else "RightArm"
-		var elbow_name := "LeftForeArm" if side == "l" else "RightForeArm"
-		var hand_name := "LeftHand" if side == "l" else "RightHand"
+		var shoulder_name := upper_l if side == "l" else upper_r
+		var elbow_name := lower_l if side == "l" else lower_r
+		var hand_name := hand_l if side == "l" else hand_r
 		var shoulder_index := sk.find_bone(shoulder_name)
 		var elbow_index := sk.find_bone(elbow_name)
 		var hand_index := sk.find_bone(hand_name)
@@ -133,6 +256,33 @@ func _arm_measurements(sk: Skeleton3D, rest_pose: bool) -> Dictionary:
 			"hand_above_shoulder_m": hand.y - shoulder.y
 		}
 	return result
+
+func _bone_order(sk: Skeleton3D) -> Array:
+	var result: Array = []
+	for bone_index in sk.get_bone_count():
+		result.append(bone_index)
+	result.sort_custom(func(a, b): return _bone_depth(sk, a) < _bone_depth(sk, b))
+	return result
+
+func _bone_depth(sk: Skeleton3D, bone_index: int) -> int:
+	var depth := 0
+	var parent_index := sk.get_bone_parent(bone_index)
+	while parent_index >= 0:
+		depth += 1
+		parent_index = sk.get_bone_parent(parent_index)
+	return depth
+
+func _find_animation(player: AnimationPlayer, exact_name: String) -> Animation:
+	for library_name in player.get_animation_library_list():
+		var library := player.get_animation_library(library_name)
+		for name in library.get_animation_list():
+			if str(name) == exact_name:
+				return library.get_animation(name)
+	return null
+
+func _quat_dict(q: Quaternion) -> Dictionary:
+	var n := q.normalized()
+	return {"x": n.x, "y": n.y, "z": n.z, "w": n.w}
 
 func _skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
