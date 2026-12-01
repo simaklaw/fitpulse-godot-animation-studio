@@ -5,7 +5,6 @@ on:
     branches:
       - agent-a/T3.2-meshy-finger-rig
     paths:
-      - ".github/workflows/meshy-finger-rig-rebuild.yml"
       - "animation-pipeline/tools/meshy_finger_rig_rebuild.sh"
       - "characters/meshy/meshy_textured.glb"
       - "animation-pipeline/tools/audit_meshy_hands_blender.py"
@@ -24,7 +23,7 @@ permissions:
 
 concurrency:
   group: meshy-finger-rig-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   rebuild:
