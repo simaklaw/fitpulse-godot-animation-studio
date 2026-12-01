@@ -44,18 +44,27 @@ jobs:
               -e 's|https\?://archive.ubuntu.com/ubuntu|https://mirrors.edge.kernel.org/ubuntu|g' \
               -e 's|https\?://security.ubuntu.com/ubuntu|https://mirrors.edge.kernel.org/ubuntu|g'
           apt_options=(-o Acquire::Retries=5 -o Acquire::By-Hash=force -o Acquire::https::Timeout=45)
+          installed=false
           for attempt in 1 2 3 4; do
+            # The container occasionally loses outbound HTTPS to the mirror after
+            # a successful index refresh. Retry the complete update+install pair,
+            # then fall back to Ubuntu's primary HTTPS mirror for the last tries.
+            if [ "$attempt" -eq 3 ]; then
+              sed -i 's|https://mirrors.edge.kernel.org/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            fi
             rm -rf /var/lib/apt/lists/*
-            if apt-get "${apt_options[@]}" update; then
+            if apt-get "${apt_options[@]}" update &&
+              apt-get "${apt_options[@]}" install -y --no-install-recommends blender xvfb ffmpeg python3-pil python3-numpy; then
+              installed=true
               break
             fi
-            if [ "$attempt" -eq 4 ]; then
-              echo "Ubuntu package index update failed after 4 attempts" >&2
-              exit 1
-            fi
-            sleep $((attempt * 10))
+            echo "Dependency installation attempt $attempt failed; retrying with a clean package index" >&2
+            sleep $((attempt * 15))
           done
-          apt-get "${apt_options[@]}" install -y --no-install-recommends blender xvfb ffmpeg python3-pil python3-numpy
+          if [ "$installed" != true ]; then
+            echo "Blender preview dependencies could not be installed from either HTTPS mirror" >&2
+            exit 1
+          fi
           godot --version
           blender --version | head -n 2
 
