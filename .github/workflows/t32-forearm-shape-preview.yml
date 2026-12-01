@@ -1,0 +1,141 @@
+name: T3.2 Meshy Forearm Shape Preview
+
+on:
+  push:
+    branches:
+      - grok/T3.2-hand-pose-forearm-review
+    paths:
+      - ".github/workflows/t32-forearm-shape-preview.yml"
+      - "animation-pipeline/tools/forearm_profile.py"
+      - "animation-pipeline/tools/build_forearm_candidate.py"
+      - "animation-pipeline/tests/test_forearm_profile.py"
+      - "animation-pipeline/tools/retarget_meshy.gd"
+      - "animation-pipeline/tools/audit_hand_transfer.gd"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-forearm-preview-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Blender and preview dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends blender xvfb ffmpeg python3-pil
+          godot --version
+          blender --version | head -n 2
+
+      - name: Test forearm expansion profile
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s animation-pipeline/tests -p "test_forearm_profile.py" -v
+
+      - name: Build temporary Meshy forearm candidate
+        run: |
+          set -euo pipefail
+          mkdir -p out/frames .godot/imported
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+          blender --background --python animation-pipeline/tools/build_forearm_candidate.py -- \
+            --input characters/meshy/meshy_rigged.glb \
+            --output out/meshy_forearm_candidate.glb \
+            --report out/forearm_candidate_report.json
+          test -s out/meshy_forearm_candidate.glb
+          test -s out/forearm_candidate_report.json
+
+      - name: Retarget original squat mocap onto candidate mesh
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/retarget_meshy.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --target out/meshy_forearm_candidate.glb \
+            --map animation-pipeline/reports/meshy_bone_map.json \
+            --out out/bodyweight_squat_meshy_forearm_candidate.glb \
+            --report out/bodyweight_squat_forearm_candidate_report.json \
+            --loop-seconds 3.2 2>&1 | tee out/godot_retarget.log
+          test -s out/bodyweight_squat_meshy_forearm_candidate.glb
+
+      - name: Audit candidate hand and forearm geometry
+        run: |
+          set -euo pipefail
+          godot --headless --path . \
+            --script animation-pipeline/tools/audit_hand_transfer.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --glb out/bodyweight_squat_meshy_forearm_candidate.glb \
+            --report out/hand_transfer_diagnostic.json
+          python3 animation-pipeline/tools/qc_hand_pose.py \
+            out/hand_transfer_diagnostic.json \
+            --json out/qc_hand_pose_report.json
+          test -s out/hand_transfer_diagnostic.json
+          test -s out/qc_hand_pose_report.json
+
+      - name: Render candidate for visual review
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/retarget_meshy.gd -- \
+            --render out/bodyweight_squat_meshy_forearm_candidate.glb \
+            --render-dir out/frames \
+            --preview-fps 15
+          ffmpeg -y -v error -framerate 15 -i out/frames/front_%03d.png \
+            -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 \
+            out/forearm_candidate_preview.webm
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          root = Path("out/frames")
+          phases = ["bottom_start", "top", "bottom_return"]
+          cells = []
+          for i, phase in enumerate(phases):
+              for view in ("front", "side"):
+                  path = root / f"hand_forearm_{view}_{i:02d}.png"
+                  if not path.is_file():
+                      raise SystemExit(f"missing closeup: {path}")
+                  image = Image.open(path).convert("RGBA").resize((384, 576), Image.Resampling.LANCZOS)
+                  draw = ImageDraw.Draw(image)
+                  draw.rectangle((0, 0, 383, 28), fill=(0, 0, 0, 180))
+                  draw.text((10, 7), f"{phase} / {view}", fill=(255, 255, 255, 255))
+                  cells.append(image)
+          sheet = Image.new("RGBA", (768, 1728), (0, 0, 0, 0))
+          for row in range(3):
+              for col in range(2):
+                  sheet.alpha_composite(cells[row * 2 + col], (col * 384, row * 576))
+          sheet.save("out/forearm_candidate_contact_sheet.png")
+          PY
+          test -s out/forearm_candidate_preview.webm
+          test -s out/forearm_candidate_contact_sheet.png
+
+      - name: Upload visual review only (no GLB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: t32-meshy-forearm-shape-preview
+          path: |
+            out/forearm_candidate_report.json
+            out/bodyweight_squat_forearm_candidate_report.json
+            out/hand_transfer_diagnostic.json
+            out/qc_hand_pose_report.json
+            out/godot_retarget.log
+            out/forearm_candidate_preview.webm
+            out/forearm_candidate_contact_sheet.png
+            out/frames/hand_forearm_*.png
+          if-no-files-found: error
+          retention-days: 7
