@@ -80,7 +80,7 @@ jobs:
             --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
             --anim-name "Unreal Take" \
             --map animation-pipeline/reports/meshy_bone_map.json \
-            --out out/source --report out/source_report.json
+            --out-dir out/source --report out/source_pose_report.json
 
       - name: Retarget bodyweight squat onto Meshy 24-bone rig
         run: |
