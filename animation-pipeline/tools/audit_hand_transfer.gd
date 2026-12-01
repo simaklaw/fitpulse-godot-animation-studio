@@ -417,15 +417,17 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var skin: Skin = node.skin
 			if weights.size() > 0 and bones.size() == weights.size() and vertices.size() > 0 and weights.size() % vertices.size() == 0:
 				var influences := weights.size() / vertices.size()
 				for vertex in vertices.size():
 					for slot in influences:
 						var offset := vertex * influences + slot
-						var bone_index := bones[offset]
+						var bind_index := bones[offset]
 						var weight := weights[offset]
 						if weight <= 0.05:
 							continue
+						var bone_index := skin.get_bind_bone(bind_index) if skin != null and bind_index >= 0 and bind_index < skin.get_bind_count() else bind_index
 						if bone_index == lh: result["left_hand_weighted_vertices"] += 1
 						if bone_index == rh: result["right_hand_weighted_vertices"] += 1
 						if bone_index == lf: result["left_forearm_weighted_vertices"] += 1
