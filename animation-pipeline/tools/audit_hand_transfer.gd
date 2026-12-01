@@ -57,6 +57,14 @@ func _run(a: Dictionary) -> void:
 		return
 	var target_clip := target_player.get_animation(TARGET_ANIMATION)
 
+	# Evaluate the original one-key finger pose from the source clip before measuring
+	# finger joint locations. The source skeleton must be in the actual clip pose,
+	# not merely in its bind/rest pose.
+	source_player.play(str(a["anim-name"]))
+	source_player.seek(0.0, true)
+	source_player.pause()
+	await process_frame
+
 	var report := {
 		"task": "T3.1-hand-transfer-diagnostic",
 		"diagnostic_only": true,
@@ -115,7 +123,7 @@ func _run(a: Dictionary) -> void:
 func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, source_sk: Skeleton3D) -> Dictionary:
 	# Read-only fit test: place source finger joint centers relative to each target wrist,
 	# then measure how much target hand surface lies near the candidate finger segments.
-	var report := {"method": "source_finger_rest_offsets_rebased_to_target_hand_world_space", "distance_units": "meters", "sides": {}}
+	var report := {"method": "source_clip_pose_finger_offsets_rebased_to_target_hand_world_space", "source_pose_time_s": 0.0, "distance_units": "meters", "sides": {}}
 	for side in ["l", "r"]:
 		var source_hand_index := source_sk.find_bone("hand_" + side)
 		var target_hand_index := target_sk.find_bone("LeftHand" if side == "l" else "RightHand")
@@ -129,7 +137,7 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			report["sides"][side] = {"available": false, "error": "insufficient hand-weighted mesh vertices", "vertex_count": target_points.size()}
 			continue
 
-		var source_hand_rest := source_sk.get_bone_global_rest(source_hand_index)
+		var source_hand_pose := source_sk.get_bone_global_pose(source_hand_index)
 		var target_hand_rest_world := target_sk.global_transform * target_sk.get_bone_global_rest(target_hand_index)
 		var target_radius := 0.0
 		for point in target_points:
@@ -148,7 +156,7 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			var bone_index := source_sk.find_bone(str(bone_name))
 			if bone_index < 0:
 				continue
-			var relative := source_hand_rest.affine_inverse() * source_sk.get_bone_global_rest(bone_index)
+			var relative := source_hand_pose.affine_inverse() * source_sk.get_bone_global_pose(bone_index)
 			source_relative_origins[bone_name] = relative.origin
 			source_max_radius = maxf(source_max_radius, relative.origin.length())
 		if source_max_radius <= 0.0001 or target_radius <= 0.0001:
