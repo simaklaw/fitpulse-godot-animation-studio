@@ -71,6 +71,7 @@ func _run(a: Dictionary) -> void:
 		"target_torso_rest_frame": _frame_info(target_skeleton.get_bone_global_rest(target_skeleton.find_bone("Spine"))),
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
+		"source_finger_tracks": _finger_track_report(source_skeleton, source_clip),
 		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
 		"target_rest_pose": _measure_hands(target_skeleton, ["Spine"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"], true),
 		"samples": []
@@ -107,6 +108,62 @@ func _run(a: Dictionary) -> void:
 	print(JSON.stringify(report, "\t"))
 	print("HAND TRANSFER DIAGNOSTIC OK")
 	quit(0)
+
+
+func _finger_track_report(sk: Skeleton3D, clip: Animation) -> Dictionary:
+	var rotation_tracks: Dictionary = {}
+	for track_index in clip.get_track_count():
+		if clip.track_get_type(track_index) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path: NodePath = clip.track_get_path(track_index)
+		if path.get_subname_count() > 0:
+			rotation_tracks[String(path.get_subname(0))] = track_index
+
+	var result := {
+		"finger_bone_count": 0,
+		"finger_rotation_track_count": 0,
+		"animated_finger_rotation_count": 0,
+		"sample_count": SAMPLE_COUNT,
+		"bones": []
+	}
+	for bone_index in sk.get_bone_count():
+		var bone_name := String(sk.get_bone_name(bone_index))
+		if not _is_finger_bone_name(bone_name):
+			continue
+		result["finger_bone_count"] += 1
+		var parent_index := sk.get_bone_parent(bone_index)
+		var row := {
+			"name": bone_name,
+			"parent": sk.get_bone_name(parent_index) if parent_index >= 0 else "",
+			"rotation_track": false,
+			"key_count": 0,
+			"max_rest_relative_rotation_deg": 0.0
+		}
+		if rotation_tracks.has(bone_name):
+			var track_index := int(rotation_tracks[bone_name])
+			row["rotation_track"] = true
+			row["key_count"] = clip.track_get_key_count(track_index)
+			result["finger_rotation_track_count"] += 1
+			var rest_q := sk.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+			var max_delta := 0.0
+			for sample_index in SAMPLE_COUNT:
+				var ratio := float(sample_index) / float(SAMPLE_COUNT - 1)
+				var current_q := clip.rotation_track_interpolate(track_index, clip.length * ratio)
+				var delta_q := (current_q * rest_q.inverse()).normalized()
+				var angle := rad_to_deg(2.0 * acos(minf(1.0, absf(delta_q.dot(Quaternion.IDENTITY)))))
+				max_delta = maxf(max_delta, angle)
+			row["max_rest_relative_rotation_deg"] = max_delta
+			if max_delta > 0.5:
+				result["animated_finger_rotation_count"] += 1
+		result["bones"].append(row)
+	return result
+
+func _is_finger_bone_name(bone_name: String) -> bool:
+	var lower := bone_name.to_lower()
+	for token in ["thumb", "index", "middle", "ring", "pinky", "little", "finger"]:
+		if lower.contains(token):
+			return true
+	return false
 
 func _measure_hands(sk: Skeleton3D, torso_names: Array, left_names: Array, right_names: Array, rest_pose: bool) -> Dictionary:
 	var torso_i := sk.find_bone(str(torso_names[0]))
