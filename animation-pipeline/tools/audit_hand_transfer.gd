@@ -72,7 +72,7 @@ func _run(a: Dictionary) -> void:
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
 		"source_finger_tracks": _finger_track_report(source_skeleton, source_clip),
-		"finger_geometry_fit": _finger_geometry_fit_report(target_root, target_skeleton, source_skeleton),
+		"finger_geometry_fit": _finger_geometry_fit_report(source_root, target_root, source_skeleton, target_skeleton),
 		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
 		"target_rest_pose": _measure_hands(target_skeleton, ["Spine"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"], true),
 		"samples": []
@@ -112,7 +112,7 @@ func _run(a: Dictionary) -> void:
 
 
 
-func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, source_sk: Skeleton3D) -> Dictionary:
+func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk: Skeleton3D, target_sk: Skeleton3D) -> Dictionary:
 	# Read-only fit test: place source finger joint centers relative to each target wrist,
 	# then measure how much target hand surface lies near the candidate finger segments.
 	var report := {"method": "source_rest_joint_offsets_rebased_to_target_hand_world_space", "placement_basis": "source bind/rest joint positions; source clip rotations are reported separately", "distance_units": "meters", "sides": {}}
