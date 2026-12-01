@@ -44,7 +44,7 @@ def _quat_angle_deg(q1: List[float], q2: List[float]) -> float:
 
 
 def evaluate(report: Dict[str, Any]) -> Dict[str, Any]:
-    samples = report.get("samples") or report.get("hand_samples") or []
+    samples = report.get("hand_samples") or report.get("samples") or []
     if not samples:
         return {
             "pass": False,
