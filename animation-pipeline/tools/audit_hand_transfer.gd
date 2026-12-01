@@ -71,6 +71,8 @@ func _run(a: Dictionary) -> void:
 		"target_torso_rest_frame": _frame_info(target_skeleton.get_bone_global_rest(target_skeleton.find_bone("Spine"))),
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
+		"source_forearm_geometry": _forearm_geometry_report(source_root, source_skeleton, true),
+		"target_forearm_geometry": _forearm_geometry_report(target_root, target_skeleton, false),
 		"source_finger_tracks": _finger_track_report(source_skeleton, source_clip),
 		"finger_geometry_fit": _finger_geometry_fit_report(source_root, target_root, source_skeleton, target_skeleton, str(a["report"]).get_base_dir()),
 		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
@@ -935,6 +937,136 @@ func _hand_skin_weights(root: Node, sk: Skeleton3D) -> Dictionary:
 	var rf := sk.find_bone("RightForeArm")
 	_count_skin_weights(root, sk, result, lh, rh, lf, rf)
 	return result
+
+func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool) -> Dictionary:
+	var result := {
+		"available": true,
+		"units": "meters",
+		"method": "bind-pose skinned surface p95 radial distance per forearm zone; normalized by elbow-to-wrist segment length",
+		"forearm_weight_min": 0.15,
+		"sides": {}
+	}
+	for side in ["l", "r"]:
+		var forearm_name := ("lowerarm_" + side) if is_source else ("LeftForeArm" if side == "l" else "RightForeArm")
+		var hand_name := ("hand_" + side) if is_source else ("LeftHand" if side == "l" else "RightHand")
+		var forearm_index := sk.find_bone(forearm_name)
+		var hand_index := sk.find_bone(hand_name)
+		if forearm_index < 0 or hand_index < 0:
+			result["sides"][side] = {"available": false, "error": "forearm/hand bone missing"}
+			continue
+		var elbow_world := (sk.global_transform * sk.get_bone_global_rest(forearm_index)).origin
+		var wrist_world := (sk.global_transform * sk.get_bone_global_rest(hand_index)).origin
+		var segment := wrist_world - elbow_world
+		var segment_length := segment.length()
+		if segment_length <= 0.0001:
+			result["sides"][side] = {"available": false, "error": "forearm segment length is degenerate"}
+			continue
+		var axis := segment / segment_length
+		var points: Array[Vector3] = []
+		var point_weights: Array[float] = []
+		_collect_bone_weighted_surface_points(root, sk, forearm_index, points, point_weights)
+		if points.size() < 30:
+			result["sides"][side] = {
+				"available": false,
+				"error": "insufficient forearm-weighted surface vertices",
+				"weighted_vertices": points.size(),
+				"segment_length_m": segment_length
+			}
+			continue
+		var zones: Array[Dictionary] = [
+			{"name": "proximal", "min": 0.10, "max": 0.30},
+			{"name": "middle", "min": 0.40, "max": 0.60},
+			{"name": "distal", "min": 0.70, "max": 0.90}
+		]
+		var zone_reports := {}
+		for zone in zones:
+			var slice_points: Array[Vector3] = []
+			for point in points:
+				var t := (point - elbow_world).dot(axis) / segment_length
+				if t >= float(zone["min"]) and t < float(zone["max"]):
+					slice_points.append(point)
+			if slice_points.size() < 12:
+				zone_reports[zone["name"]] = {
+					"available": false,
+					"surface_vertices": slice_points.size()
+				}
+				continue
+			var centroid := Vector3.ZERO
+			for point in slice_points:
+				centroid += point
+			centroid /= float(slice_points.size())
+			var radii: Array[float] = []
+			for point in slice_points:
+				var offset := point - centroid
+				var radial := offset - axis * offset.dot(axis)
+				radii.append(radial.length())
+			radii.sort()
+			var p50_index := int(floor(float(radii.size() - 1) * 0.50))
+			var p90_index := int(floor(float(radii.size() - 1) * 0.90))
+			var p95_index := int(floor(float(radii.size() - 1) * 0.95))
+			var p95_radius := radii[p95_index]
+			zone_reports[zone["name"]] = {
+				"available": true,
+				"surface_vertices": slice_points.size(),
+				"p50_radius_m": radii[p50_index],
+				"p90_radius_m": radii[p90_index],
+				"p95_radius_m": p95_radius,
+				"p95_radius_over_segment_length": p95_radius / segment_length
+			}
+		result["sides"][side] = {
+			"available": true,
+			"forearm_bone": forearm_name,
+			"segment_length_m": segment_length,
+			"forearm_weighted_surface_vertices": points.size(),
+			"zones": zone_reports
+		}
+	return result
+
+
+func _collect_bone_weighted_surface_points(node: Node, sk: Skeleton3D, target_bone_index: int, points: Array[Vector3], point_weights: Array[float]) -> void:
+	if node is MeshInstance3D and node.mesh != null and node.skin != null:
+		var skin: Skin = node.skin
+		for surface_index in node.mesh.get_surface_count():
+			var arrays: Array = node.mesh.surface_get_arrays(surface_index)
+			if arrays.size() <= Mesh.ARRAY_WEIGHTS or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
+				continue
+			var bind_indices: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			if vertices.is_empty() or weights.size() != bind_indices.size() or weights.size() % vertices.size() != 0:
+				continue
+			var influences := weights.size() / vertices.size()
+			for vertex_index in vertices.size():
+				var forearm_weight := 0.0
+				var skinned_world_position := Vector3.ZERO
+				var total_weight := 0.0
+				for slot in influences:
+					var offset := vertex_index * influences + slot
+					var bind_index := bind_indices[offset]
+					var weight := weights[offset]
+					if weight <= 0.000001 or bind_index < 0 or bind_index >= skin.get_bind_count():
+						continue
+					var bone_index := skin.get_bind_bone(bind_index)
+					if bone_index < 0 or bone_index >= sk.get_bone_count():
+						var bind_name := String(skin.get_bind_name(bind_index))
+						bone_index = sk.find_bone(bind_name)
+					if bone_index < 0 or bone_index >= sk.get_bone_count():
+						continue
+					if bone_index == target_bone_index:
+						forearm_weight += weight
+					var skin_matrix: Transform3D = (
+						sk.global_transform
+						* sk.get_bone_global_rest(bone_index)
+						* skin.get_bind_pose(bind_index)
+					)
+					skinned_world_position += (skin_matrix * vertices[vertex_index]) * weight
+					total_weight += weight
+				if forearm_weight >= 0.15 and total_weight > 0.000001:
+					points.append(skinned_world_position / total_weight)
+					point_weights.append(forearm_weight)
+	for child in node.get_children():
+		_collect_bone_weighted_surface_points(child, sk, target_bone_index, points, point_weights)
+
 
 func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int, rh: int, lf: int, rf: int) -> void:
 	if node is MeshInstance3D and node.mesh != null:
