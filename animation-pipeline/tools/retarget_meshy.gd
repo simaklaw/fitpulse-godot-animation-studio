@@ -328,7 +328,14 @@ func _target_hand_geometry_basis(root: Node, sk: Skeleton3D, hand_index: int) ->
 	if hand_index < 0:
 		return {"available": false, "error": "target hand bone missing"}
 	var points: Array[Vector3] = []
-	_collect_hand_surface_points_rest(root, sk, hand_index, points)
+	var selected_weight_threshold := 0.05
+	for threshold in [0.9, 0.75, 0.5, 0.25, 0.05]:
+		var candidate_points: Array[Vector3] = []
+		_collect_hand_surface_points_rest(root, sk, hand_index, candidate_points, float(threshold))
+		if candidate_points.size() >= 500 or (threshold == 0.05 and candidate_points.size() >= 100):
+			points = candidate_points
+			selected_weight_threshold = float(threshold)
+			break
 	if points.size() < 100:
 		return {"available": false, "error": "insufficient skinned hand vertices", "count": points.size()}
 	var hand_rest_world: Transform3D = sk.global_transform * sk.get_bone_global_rest(hand_index)
@@ -364,10 +371,11 @@ func _target_hand_geometry_basis(root: Node, sk: Skeleton3D, hand_index: int) ->
 			"spread_dir": [spread_local.x, spread_local.y, spread_local.z],
 			"palm_normal": [palm_local.x, palm_local.y, palm_local.z]
 		},
-		"surface_vertices": points.size()
+		"surface_vertices": points.size(),
+		"hand_weight_threshold": selected_weight_threshold
 	}
 
-func _collect_hand_surface_points_rest(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3]) -> void:
+func _collect_hand_surface_points_rest(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3], min_hand_weight: float = 0.05) -> void:
 	if node is MeshInstance3D and node.mesh != null and node.skin != null:
 		var skin: Skin = node.skin
 		for surface_index in node.mesh.get_surface_count():
@@ -404,10 +412,10 @@ func _collect_hand_surface_points_rest(node: Node, sk: Skeleton3D, hand_index: i
 					)
 					skinned_world_position += (skin_matrix * vertices[vertex_index]) * weight
 					total_weight += weight
-				if hand_weight > 0.05 and total_weight > 0.000001:
+				if hand_weight >= min_hand_weight and total_weight > 0.000001:
 					points.append(skinned_world_position / total_weight)
 	for child in node.get_children():
-		_collect_hand_surface_points_rest(child, sk, hand_index, points)
+		_collect_hand_surface_points_rest(child, sk, hand_index, points, min_hand_weight)
 
 func _principal_axis(points: Array[Vector3]) -> Vector3:
 	if points.size() < 3:
