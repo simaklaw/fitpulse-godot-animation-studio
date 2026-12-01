@@ -1,6 +1,9 @@
+import sys
 import unittest
+from pathlib import Path
 
-from animation_pipeline.tools.forearm_profile import expansion_factor, forearm_profile
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from forearm_profile import expansion_factor, forearm_profile
 
 
 class ForearmProfileTests(unittest.TestCase):
