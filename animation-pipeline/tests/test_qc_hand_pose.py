@@ -24,22 +24,22 @@ class HandPoseQCTests(unittest.TestCase):
         target_current = q_multiply(target_delta, target_rest)
         return {
             "source_rest_pose": {
-                "left": {"hand_rotation_skeleton_xyzw": source_rest},
-                "right": {"hand_rotation_skeleton_xyzw": source_rest},
+                "left": {"hand_rotation_world_xyzw": source_rest},
+                "right": {"hand_rotation_world_xyzw": source_rest},
             },
             "target_rest_pose": {
-                "left": {"hand_rotation_skeleton_xyzw": target_rest},
-                "right": {"hand_rotation_skeleton_xyzw": target_rest},
+                "left": {"hand_rotation_world_xyzw": target_rest},
+                "right": {"hand_rotation_world_xyzw": target_rest},
             },
             "samples": [
                 {
                     "source": {
-                        "left": {"hand_rotation_skeleton_xyzw": source_current},
-                        "right": {"hand_rotation_skeleton_xyzw": source_current},
+                        "left": {"hand_rotation_world_xyzw": source_current},
+                        "right": {"hand_rotation_world_xyzw": source_current},
                     },
                     "target": {
-                        "left": {"hand_rotation_skeleton_xyzw": target_current},
-                        "right": {"hand_rotation_skeleton_xyzw": target_current},
+                        "left": {"hand_rotation_world_xyzw": target_current},
+                        "right": {"hand_rotation_world_xyzw": target_current},
                     },
                 } for _ in range(8)
             ],
