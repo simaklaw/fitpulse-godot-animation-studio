@@ -176,8 +176,8 @@ func _retarget(a: Dictionary) -> void:
 					arm_segment_vectors_finite = false
 				else:
 					# Retarget wrist MOTION relative to each rig's own bind pose.
-						# Absolute source/target wrist-local rest orientations differ by ~68 degrees;
-						# copying the source local quaternion directly would rotate the target palm incorrectly.
+					# Absolute source/target wrist-local rest orientations differ by ~68 degrees;
+					# copying the source local quaternion directly would rotate the target palm incorrectly.
 					var source_hand_local_basis: Basis = g[source_hand_parent].basis.inverse() * g[si].basis
 					var source_hand_local_pose: Quaternion = source_hand_local_basis.get_rotation_quaternion()
 					var source_hand_rest_local: Quaternion = sk_s.get_bone_rest(si).basis.get_rotation_quaternion()
