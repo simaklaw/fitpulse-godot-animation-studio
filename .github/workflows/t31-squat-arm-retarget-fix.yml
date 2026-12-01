@@ -161,7 +161,7 @@ jobs:
           from pathlib import Path
           from PIL import Image, ImageDraw
           root = Path("out/frames")
-          phases = ["top", "mid_squat", "cycle_end"]
+          phases = ["bottom_start", "top", "bottom_return"]
           cells = []
           for i, phase in enumerate(phases):
               for view in ("front", "side"):
