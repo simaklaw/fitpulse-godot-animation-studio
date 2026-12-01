@@ -130,6 +130,31 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			continue
 
 		var source_hand_rest := source_sk.get_bone_global_rest(source_hand_index)
+		var source_hand_rest_world := source_sk.global_transform * source_hand_rest
+		var source_hand_group_bones: Dictionary = {source_hand_index: true}
+		for source_bone_index in source_sk.get_bone_count():
+			var source_bone_name := String(source_sk.get_bone_name(source_bone_index)).to_lower()
+			if source_bone_name.ends_with("_" + side) and _is_finger_bone_name(source_bone_name):
+				source_hand_group_bones[source_bone_index] = true
+		var source_hand_points: Array[Vector3] = []
+		_collect_hand_group_surface_points(source_root, source_sk, source_hand_group_bones, source_hand_points)
+		if source_hand_points.size() < 100:
+			report["sides"][side] = {
+				"available": false,
+				"error": "source skinned hand surface could not be resolved",
+				"source_hand_group_bones": source_hand_group_bones.size(),
+				"source_hand_surface_vertices": source_hand_points.size()
+			}
+			continue
+		var source_mesh_centroid_world := Vector3.ZERO
+		for point in source_hand_points:
+			source_mesh_centroid_world += point
+		source_mesh_centroid_world /= float(source_hand_points.size())
+		var source_mesh_centroid_local := source_hand_rest_world.affine_inverse() * source_mesh_centroid_world
+		var source_mesh_radius := 0.0
+		for point in source_hand_points:
+			source_mesh_radius = maxf(source_mesh_radius, point.distance_to(source_mesh_centroid_world))
+
 		var target_hand_rest_world_raw := target_sk.global_transform * target_sk.get_bone_global_rest(target_hand_index)
 		# Mesh world vertices are already in meters (the inverse bind matrices cancel
 		# the Armature 0.01 scale). Keep only wrist rotation when placing source offsets;
@@ -138,9 +163,17 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			target_hand_rest_world_raw.basis.orthonormalized(),
 			target_hand_rest_world_raw.origin
 		)
+		var target_mesh_centroid_world := Vector3.ZERO
+		for point in target_points:
+			target_mesh_centroid_world += point
+		target_mesh_centroid_world /= float(target_points.size())
+		var target_mesh_centroid_local := target_hand_rest_world.affine_inverse() * target_mesh_centroid_world
 		var target_radius := 0.0
 		for point in target_points:
-			target_radius = maxf(target_radius, point.distance_to(target_hand_rest_world.origin))
+			target_radius = maxf(target_radius, point.distance_to(target_mesh_centroid_world))
+		var wrist_origin_radius := 0.0
+		for point in target_points:
+			wrist_origin_radius = maxf(wrist_origin_radius, point.distance_to(target_hand_rest_world.origin))
 
 		var source_finger_names: Array = [
 			"thumb_01_" + side, "thumb_02_" + side, "thumb_03_" + side,
@@ -162,7 +195,7 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			report["sides"][side] = {"available": false, "error": "invalid source/target hand dimensions"}
 			continue
 
-		var scale := target_radius / source_max_radius
+		var scale := target_radius / maxf(source_mesh_radius, 0.0001)
 		# Build a full 3D hand-local frame from two independent directions:
 		# wrist-to-fingertips (longitudinal) and pinky-to-index (transverse).
 		# The transverse PCA axis has an ambiguous sign, so evaluate both variants.
@@ -220,8 +253,10 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			var candidate_origins: Dictionary = {}
 			for bone_name in source_relative_origins:
 				var relative_origin: Vector3 = source_relative_origins[bone_name]
-				var aligned_origin := alignment_basis * relative_origin
-				var candidate := target_hand_rest_world * Transform3D(Basis.IDENTITY, aligned_origin * scale)
+				var centered_source_origin := relative_origin - source_mesh_centroid_local
+				var aligned_origin := alignment_basis * centered_source_origin
+				var mapped_target_origin := target_mesh_centroid_local + aligned_origin * scale
+				var candidate := target_hand_rest_world * Transform3D(Basis.IDENTITY, mapped_target_origin)
 				candidate_origins[bone_name] = candidate.origin
 			var candidate_fit := _finger_surface_fit(
 				candidate_origins,
@@ -254,8 +289,14 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			"source_spread_axis_local": _vec3(source_spread_axis),
 			"target_mesh_spread_axis_local": _vec3(target_spread_local),
 			"hand_weighted_vertices": target_points.size(),
-			"target_hand_radius_m": target_radius,
-			"source_hand_radius_in_source_units": source_max_radius,
+			"source_hand_group_bones": source_hand_group_bones.size(),
+			"source_hand_surface_vertices": source_hand_points.size(),
+			"source_hand_mesh_centroid_local": _vec3(source_mesh_centroid_local),
+			"target_hand_mesh_centroid_local": _vec3(target_mesh_centroid_local),
+			"source_hand_mesh_radius_m": source_mesh_radius,
+			"target_hand_mesh_radius_m": target_radius,
+			"target_hand_radius_from_wrist_m": wrist_origin_radius,
+			"previous_source_radius_from_wrist_units": source_max_radius,
 			"uniform_fit_scale": scale,
 			"best_variant_by_10mm_coverage": best_variant,
 			"best_variant_minimum_assigned_10mm": best_score,
@@ -290,6 +331,9 @@ func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, p
 						continue
 					var bone_index := skin.get_bind_bone(bind_index)
 					if bone_index < 0 or bone_index >= sk.get_bone_count():
+						var bind_name := String(skin.get_bind_name(bind_index))
+						bone_index = sk.find_bone(bind_name)
+					if bone_index < 0 or bone_index >= sk.get_bone_count():
 						continue
 					if bone_index == hand_index:
 						hand_weight = maxf(hand_weight, weight)
@@ -307,6 +351,49 @@ func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, p
 
 
  
+func _collect_hand_group_surface_points(node: Node, sk: Skeleton3D, selected_bones: Dictionary, points: Array[Vector3]) -> void:
+	if node is MeshInstance3D and node.mesh != null and node.skin != null:
+		var skin: Skin = node.skin
+		for surface_index in node.mesh.get_surface_count():
+			var arrays: Array = node.mesh.surface_get_arrays(surface_index)
+			if arrays.size() <= Mesh.ARRAY_WEIGHTS or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
+				continue
+			var bind_indices: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			if vertices.is_empty() or weights.size() != bind_indices.size() or weights.size() % vertices.size() != 0:
+				continue
+			var influences := weights.size() / vertices.size()
+			for vertex_index in vertices.size():
+				var selected_weight := 0.0
+				var skinned_world_position := Vector3.ZERO
+				var total_weight := 0.0
+				for slot in influences:
+					var offset := vertex_index * influences + slot
+					var bind_index := bind_indices[offset]
+					var weight := weights[offset]
+					if weight <= 0.000001 or bind_index < 0 or bind_index >= skin.get_bind_count():
+						continue
+					var bone_index := skin.get_bind_bone(bind_index)
+					if bone_index < 0 or bone_index >= sk.get_bone_count():
+						var bind_name := String(skin.get_bind_name(bind_index))
+						bone_index = sk.find_bone(bind_name)
+					if bone_index < 0 or bone_index >= sk.get_bone_count():
+						continue
+					if selected_bones.has(bone_index):
+						selected_weight = maxf(selected_weight, weight)
+					var skin_matrix: Transform3D = (
+						sk.global_transform
+						* sk.get_bone_global_pose(bone_index)
+						* skin.get_bind_pose(bind_index)
+					)
+					skinned_world_position += (skin_matrix * vertices[vertex_index]) * weight
+					total_weight += weight
+				if selected_weight > 0.05 and total_weight > 0.000001:
+					points.append(skinned_world_position / total_weight)
+	for child in node.get_children():
+		_collect_hand_group_surface_points(child, sk, selected_bones, points)
+
 func _finger_surface_fit(
 	target_bone_origins: Dictionary,
 	target_points: Array[Vector3],
