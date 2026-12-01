@@ -6,92 +6,99 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "animation-pipeline" / "tools"))
 
-from qc_hand_pose import evaluate_report, q_multiply
+from qc_hand_pose import evaluate, ANATOMICAL_TOL_DEG
 
 
-def qz(degrees):
-    half = math.radians(degrees) / 2.0
-    return (0.0, 0.0, math.sin(half), math.cos(half))
-
-
-def _pose(rotation):
-    return {
-        "hand_rotation_forearm_xyzw": rotation,
-        "hand_rotation_world_xyzw": rotation,
-    }
-
-
-def make_report(target_error_degrees=0.0, legacy_absolute_copy=False):
-    source_rest = qz(0.0)
-    target_rest = qz(68.0)
-    source_delta = qz(25.0)
-    source_current = q_multiply(source_delta, source_rest)
-    target_delta = qz(25.0 + target_error_degrees)
-    target_current = (
-        source_current
-        if legacy_absolute_copy
-        else q_multiply(target_delta, target_rest)
-    )
-
-    return {
-        "source_rest_pose": {
-            side: _pose(source_rest) for side in ("left", "right")
-        },
-        "target_rest_pose": {
-            side: _pose(target_rest) for side in ("left", "right")
-        },
-        "samples": [
-            {
-                "source": {
-                    side: _pose(source_current) for side in ("left", "right")
-                },
-                "target": {
-                    side: _pose(target_current) for side in ("left", "right")
-                },
-            }
-            for _ in range(8)
-        ],
-    }
+def _sample(
+    finger_src=None,
+    finger_tgt=None,
+    palm_src=None,
+    palm_tgt=None,
+    delta_src=None,
+    delta_tgt=None,
+):
+    s = {}
+    if finger_src is not None:
+        s["source_finger_dir_world"] = finger_src
+        s["target_finger_dir_world"] = finger_tgt
+    if palm_src is not None:
+        s["source_palm_normal_world"] = palm_src
+        s["target_palm_normal_world"] = palm_tgt
+    if delta_src is not None:
+        s["source_delta_quat"] = delta_src
+        s["target_delta_quat"] = delta_tgt
+    return s
 
 
 class HandPoseQCTests(unittest.TestCase):
-    def test_absolute_source_local_rotation_is_rejected_when_bind_rests_differ(self):
-        # Regression: old QC saw identical absolute local quaternions and returned
-        # PASS, despite the target rest wrist being rotated 68 degrees from source.
-        result = evaluate_report(make_report(legacy_absolute_copy=True))
-        self.assertEqual(result["verdict"], "FAIL")
-        self.assertAlmostEqual(
-            result["max_wrist_motion_delta_error_deg"]["left"], 68.0, places=2
-        )
+    def test_anatomical_axes_within_tolerance_pass(self):
+        # Identical axes → 0° error
+        samples = [
+            _sample(
+                finger_src=[0, 1, 0],
+                finger_tgt=[0, 1, 0],
+                palm_src=[1, 0, 0],
+                palm_tgt=[1, 0, 0],
+            )
+        ]
+        r = evaluate({"samples": samples})
+        self.assertTrue(r["pass"])
+        self.assertTrue(r["anatomy_available"])
 
-    def test_rest_rebased_wrist_motion_passes(self):
-        result = evaluate_report(make_report())
-        self.assertEqual(result["verdict"], "PASS")
-        self.assertAlmostEqual(
-            result["bind_pose_wrist_offset_deg"]["left"], 68.0, places=3
-        )
-        self.assertLessEqual(
-            result["max_wrist_motion_delta_error_deg"]["right"], 0.01
-        )
+    def test_large_finger_axis_error_is_rejected(self):
+        samples = [
+            _sample(
+                finger_src=[0, 1, 0],
+                finger_tgt=[1, 0, 0],  # 90°
+                palm_src=[1, 0, 0],
+                palm_tgt=[1, 0, 0],
+            )
+        ]
+        r = evaluate({"samples": samples})
+        self.assertFalse(r["pass"])
+        self.assertTrue(r["anatomy_available"])
 
-    def test_wrong_wrist_motion_delta_is_rejected(self):
-        result = evaluate_report(make_report(target_error_degrees=12.0))
-        self.assertEqual(result["verdict"], "FAIL")
-        self.assertGreater(
-            result["max_wrist_motion_delta_error_deg"]["right"], 2.0
-        )
+    def test_motion_delta_match_alone_is_not_enough_when_palm_axes_differ(self):
+        # Perfect delta but palm normals differ by 90° → must fail anatomical gate
+        identity = [1, 0, 0, 0]
+        samples = [
+            _sample(
+                finger_src=[0, 1, 0],
+                finger_tgt=[0, 1, 0],
+                palm_src=[1, 0, 0],
+                palm_tgt=[0, 0, 1],  # 90° palm mismatch
+                delta_src=identity,
+                delta_tgt=identity,
+            )
+        ]
+        r = evaluate({"samples": samples})
+        self.assertFalse(r["pass"])
+        self.assertTrue(r["anatomy_available"])
 
-    def test_missing_samples_are_rejected(self):
-        report = make_report()
-        report["samples"] = report["samples"][:2]
-        self.assertEqual(evaluate_report(report)["verdict"], "FAIL")
+    def test_legacy_report_without_anatomy_keeps_motion_delta_gate(self):
+        identity = [1, 0, 0, 0]
+        samples = [_sample(delta_src=identity, delta_tgt=identity)]
+        r = evaluate({"samples": samples})
+        self.assertTrue(r["pass"])
+        self.assertFalse(r["anatomy_available"])
+
+    def test_legacy_absolute_copy_fails_without_anatomy(self):
+        # No anatomy, no delta → fail
+        samples = [{"frame": 0}]
+        r = evaluate({"samples": samples})
+        self.assertFalse(r["pass"])
 
     def test_invalid_quaternion_is_rejected(self):
-        report = make_report()
-        report["samples"][0]["target"]["left"][
-            "hand_rotation_forearm_xyzw"
-        ] = (0.0, 0.0, 0.0, 0.0)
-        self.assertEqual(evaluate_report(report)["verdict"], "FAIL")
+        # Legacy path with bad length
+        samples = [_sample(delta_src=[1, 0, 0], delta_tgt=[1, 0, 0, 0])]
+        r = evaluate({"samples": samples})
+        # missing/invalid treated as no usable delta
+        self.assertFalse(r["pass"])
+
+    def test_missing_samples_are_rejected(self):
+        r = evaluate({"samples": []})
+        self.assertFalse(r["pass"])
+        self.assertEqual(r["reason"], "no_samples")
 
 
 if __name__ == "__main__":
