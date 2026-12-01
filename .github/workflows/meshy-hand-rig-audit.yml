@@ -1,0 +1,50 @@
+name: Meshy Hand Rig Audit (Blender)
+
+on:
+  push:
+    branches:
+      - agent-a/T3.1-hand-pose-wrist-fix
+    paths:
+      - "animation-pipeline/tools/audit_meshy_hands_blender.py"
+      - ".github/workflows/meshy-hand-rig-audit.yml"
+      - "characters/meshy/meshy_rigged.glb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+
+      - name: Inspect Meshy armature, hand weights and wrist topology
+        run: |
+          set -euo pipefail
+          blender --version
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/audit_meshy_hands_blender.py -- \
+            characters/meshy/meshy_rigged.glb out/meshy_hand_rig_audit.json \
+            2>&1 | tee out/blender_audit.log
+          test -s out/meshy_hand_rig_audit.json
+
+      - name: Upload read-only audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meshy-hand-rig-audit
+          path: |
+            out/meshy_hand_rig_audit.json
+            out/blender_audit.log
+          if-no-files-found: warn
+          retention-days: 14
