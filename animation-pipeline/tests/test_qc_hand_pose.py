@@ -15,46 +15,56 @@ def qz(degrees):
 
 
 class HandPoseQCTests(unittest.TestCase):
-    def make_report(self, target_delta_degrees=0.0):
+    def make_report(self, target_error_degrees=0.0):
         source_rest = qz(0)
-        target_rest = qz(65)
-        source_delta = qz(25)
-        target_delta = qz(25 + target_delta_degrees)
-        source_current = q_multiply(source_delta, source_rest)
-        target_current = q_multiply(target_delta, target_rest)
+        target_rest = qz(68)
+        source_current = qz(25)
+        target_current = qz(25 + target_error_degrees)
+        source_world_rest = qz(10)
+        target_world_rest = qz(80)
+        source_world_current = q_multiply(qz(12), source_world_rest)
+        target_world_current = q_multiply(qz(12), target_world_rest)
         return {
             "source_rest_pose": {
-                "left": {"hand_rotation_world_xyzw": source_rest},
-                "right": {"hand_rotation_world_xyzw": source_rest},
+                side: {
+                    "hand_rotation_forearm_xyzw": source_rest,
+                    "hand_rotation_world_xyzw": source_world_rest,
+                } for side in ("left", "right")
             },
             "target_rest_pose": {
-                "left": {"hand_rotation_world_xyzw": target_rest},
-                "right": {"hand_rotation_world_xyzw": target_rest},
+                side: {
+                    "hand_rotation_forearm_xyzw": target_rest,
+                    "hand_rotation_world_xyzw": target_world_rest,
+                } for side in ("left", "right")
             },
             "samples": [
                 {
                     "source": {
-                        "left": {"hand_rotation_world_xyzw": source_current},
-                        "right": {"hand_rotation_world_xyzw": source_current},
+                        side: {
+                            "hand_rotation_forearm_xyzw": source_current,
+                            "hand_rotation_world_xyzw": source_world_current,
+                        } for side in ("left", "right")
                     },
                     "target": {
-                        "left": {"hand_rotation_world_xyzw": target_current},
-                        "right": {"hand_rotation_world_xyzw": target_current},
+                        side: {
+                            "hand_rotation_forearm_xyzw": target_current,
+                            "hand_rotation_world_xyzw": target_world_current,
+                        } for side in ("left", "right")
                     },
                 } for _ in range(8)
             ],
         }
 
-    def test_rest_pose_offset_is_reported_but_not_confused_with_motion_error(self):
+    def test_corrected_local_hand_pose_passes_even_when_bind_rest_offset_exists(self):
         result = evaluate_report(self.make_report())
         self.assertEqual(result["verdict"], "PASS")
-        self.assertAlmostEqual(result["rest_pose_orientation_offsets_deg"]["left"], 65.0, places=3)
-        self.assertLessEqual(result["max_motion_delta_error_deg"]["left"], 0.01)
+        self.assertAlmostEqual(result["rest_pose_hand_to_forearm_offset_deg"]["left"], 68.0, places=3)
+        self.assertLessEqual(result["max_hand_to_forearm_error_deg"]["left"], 0.01)
 
-    def test_wrong_hand_motion_is_rejected(self):
-        result = evaluate_report(self.make_report(target_delta_degrees=12.0))
+    def test_wrong_palm_orientation_is_rejected(self):
+        result = evaluate_report(self.make_report(target_error_degrees=12.0))
         self.assertEqual(result["verdict"], "FAIL")
-        self.assertGreater(result["max_motion_delta_error_deg"]["right"], 2.0)
+        self.assertGreater(result["max_hand_to_forearm_error_deg"]["right"], 2.0)
 
     def test_missing_samples_are_rejected(self):
         report = self.make_report()
