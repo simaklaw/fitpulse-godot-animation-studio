@@ -150,6 +150,7 @@ func _retarget(a: Dictionary) -> void:
 	var hmin := INF; var hmax := -INF; var prev := Vector3.ZERO; var step := 0.0; var finite := true
 	var arm_segment_vectors_finite := true
 	var arm_segment_alignments := 0
+	var hand_local_rotation_keys := 0
 	var rest_y: float = (sk_d.global_transform * dr[hd].origin).y
 	for f in (n+1 if loop_s > 0.0 else n):
 		var t: float = (t0 + (float(f)/float(n))*(t1-t0)) if loop_s > 0.0 else float(f)/FPS
@@ -168,6 +169,24 @@ func _retarget(a: Dictionary) -> void:
 			var si:int=pr["si"]; var di:int=pr["di"]
 			var delta: Quaternion = g[si].basis.get_rotation_quaternion() * sr[si].basis.get_rotation_quaternion().inverse()
 			var want: Quaternion = delta * dr[di].basis.get_rotation_quaternion()
+			if String(pr["name"]) == "LeftHand" or String(pr["name"]) == "RightHand":
+				var source_hand_parent: int = sk_s.get_bone_parent(si)
+				var target_hand_parent: int = sk_d.get_bone_parent(di)
+				if source_hand_parent < 0 or target_hand_parent < 0:
+					arm_segment_vectors_finite = false
+				else:
+					# Retarget wrist MOTION relative to each rig's own bind pose.
+					# Absolute source/target wrist-local rest orientations differ by ~68 degrees;
+					# copying the source local quaternion directly would rotate the target palm incorrectly.
+					var source_hand_local_basis: Basis = g[source_hand_parent].basis.inverse() * g[si].basis
+					var source_hand_local_pose: Quaternion = source_hand_local_basis.get_rotation_quaternion()
+					var source_hand_rest_local: Quaternion = sk_s.get_bone_rest(si).basis.get_rotation_quaternion()
+					var target_hand_rest_local: Quaternion = sk_d.get_bone_rest(di).basis.get_rotation_quaternion()
+					var source_hand_motion_delta: Quaternion = (source_hand_local_pose * source_hand_rest_local.inverse()).normalized()
+					var target_hand_local_pose: Quaternion = (source_hand_motion_delta * target_hand_rest_local).normalized()
+					var target_forearm_global: Quaternion = dg.get(target_hand_parent, dr[target_hand_parent].basis.get_rotation_quaternion())
+					want = (target_forearm_global * target_hand_local_pose).normalized()
+					hand_local_rotation_keys += 1
 			if arm_segment_children.has(di):
 				var child_info: Dictionary = arm_segment_children[di]
 				var source_segment: Vector3 = g[int(child_info["source_child"])].origin - g[si].origin
@@ -207,7 +226,10 @@ func _retarget(a: Dictionary) -> void:
 		{"name":"arm segment vectors finite","pass":arm_segment_vectors_finite,"value":arm_segment_vectors_finite}]
 	var expected_arm_alignments: int = arm_segment_children.size() * (n + 1 if loop_s > 0.0 else n)
 	gates.append({"name":"arm segment alignment keys complete","pass":arm_segment_alignments == expected_arm_alignments,"value":{"actual":arm_segment_alignments,"expected":expected_arm_alignments}})
+	var expected_hand_keys: int = 2 * (n + 1 if loop_s > 0.0 else n)
+	gates.append({"name":"hand local rotation keys complete","pass":hand_local_rotation_keys == expected_hand_keys,"value":{"actual":hand_local_rotation_keys,"expected":expected_hand_keys}})
 	rep["arm_segment_alignment"] = {"bones":arm_segment_names,"key_count":arm_segment_alignments}
+	rep["hand_local_rotation_transfer"] = {"bones":["LeftHand","RightHand"],"key_count":hand_local_rotation_keys}
 	if loop_s > 0.0:
 		var seam_rot: float = rad_to_deg(2.0*acos(minf(1.0, absf(q0.dot(qN)))))
 		var seam_pos: float = (sk_d.global_transform*p0).distance_to(sk_d.global_transform*pN)
