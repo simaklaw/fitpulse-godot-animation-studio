@@ -157,6 +157,29 @@ jobs:
           cp out/frames/still_0.png out/poster.png
           test -s out/preview.webm
           test -s out/contact_sheet.png
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          root = Path("out/frames")
+          phases = ["top", "mid_squat", "cycle_end"]
+          cells = []
+          for i, phase in enumerate(phases):
+              for view in ("front", "side"):
+                  path = root / f"hand_forearm_{view}_{i:02d}.png"
+                  if not path.is_file():
+                      raise SystemExit(f"missing closeup: {path}")
+                  image = Image.open(path).convert("RGBA").resize((384, 576), Image.Resampling.LANCZOS)
+                  draw = ImageDraw.Draw(image)
+                  draw.rectangle((0, 0, 383, 28), fill=(0, 0, 0, 180))
+                  draw.text((10, 7), f"{phase} / {view}", fill=(255, 255, 255, 255))
+                  cells.append(image)
+          sheet = Image.new("RGBA", (768, 1728), (0, 0, 0, 0))
+          for row in range(3):
+              for col in range(2):
+                  sheet.alpha_composite(cells[row * 2 + col], (col * 384, row * 576))
+          sheet.save("out/hand_forearm_contact_sheet.png")
+          PY
+          test -s out/hand_forearm_contact_sheet.png
 
       - name: Upload review artifact (no source pack or intermediate GLB)
         uses: actions/upload-artifact@v4
@@ -177,6 +200,7 @@ jobs:
             out/godot_retarget.log
             out/preview.webm
             out/contact_sheet.png
+            out/hand_forearm_contact_sheet.png
             out/poster.png
             out/frames/*.png
           if-no-files-found: error
