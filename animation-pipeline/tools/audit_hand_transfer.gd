@@ -138,7 +138,14 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			continue
 
 		var source_hand_pose := source_sk.get_bone_global_pose(source_hand_index)
-		var target_hand_rest_world := target_sk.global_transform * target_sk.get_bone_global_rest(target_hand_index)
+		var target_hand_rest_world_raw := target_sk.global_transform * target_sk.get_bone_global_rest(target_hand_index)
+		# Mesh world vertices are already in meters (the inverse bind matrices cancel
+		# the Armature 0.01 scale). Keep only wrist rotation when placing source offsets;
+		# carrying the root scale here would shrink every finger joint 100x.
+		var target_hand_rest_world := Transform3D(
+			target_hand_rest_world_raw.basis.orthonormalized(),
+			target_hand_rest_world_raw.origin
+		)
 		var target_radius := 0.0
 		for point in target_points:
 			target_radius = maxf(target_radius, point.distance_to(target_hand_rest_world.origin))
