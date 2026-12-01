@@ -175,11 +175,17 @@ func _retarget(a: Dictionary) -> void:
 				if source_hand_parent < 0 or target_hand_parent < 0:
 					arm_segment_vectors_finite = false
 				else:
-					# Transfer the complete wrist orientation relative to its forearm.
-					# This corrects the static rest-roll mismatch while preserving source wrist motion.
+					# Retarget wrist MOTION relative to each rig's own bind pose.
+						# Absolute source/target wrist-local rest orientations differ by ~68 degrees;
+						# copying the source local quaternion directly would rotate the target palm incorrectly.
 					var source_hand_local_basis: Basis = g[source_hand_parent].basis.inverse() * g[si].basis
+					var source_hand_local_pose: Quaternion = source_hand_local_basis.get_rotation_quaternion()
+					var source_hand_rest_local: Quaternion = sk_s.get_bone_rest(si).basis.get_rotation_quaternion()
+					var target_hand_rest_local: Quaternion = sk_d.get_bone_rest(di).basis.get_rotation_quaternion()
+					var source_hand_motion_delta: Quaternion = (source_hand_local_pose * source_hand_rest_local.inverse()).normalized()
+					var target_hand_local_pose: Quaternion = (source_hand_motion_delta * target_hand_rest_local).normalized()
 					var target_forearm_global: Quaternion = dg.get(target_hand_parent, dr[target_hand_parent].basis.get_rotation_quaternion())
-					want = (target_forearm_global * source_hand_local_basis.get_rotation_quaternion()).normalized()
+					want = (target_forearm_global * target_hand_local_pose).normalized()
 					hand_local_rotation_keys += 1
 			if arm_segment_children.has(di):
 				var child_info: Dictionary = arm_segment_children[di]
