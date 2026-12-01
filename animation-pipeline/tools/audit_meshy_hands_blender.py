@@ -11,6 +11,8 @@ import json
 import sys
 from collections import defaultdict, deque
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from meshy_rig_metrics import distance3, summarize_weighted_points
 
 
