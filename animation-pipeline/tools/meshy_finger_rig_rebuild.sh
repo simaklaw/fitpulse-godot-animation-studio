@@ -53,9 +53,20 @@ curl --fail-with-body --location --silent --show-error "$REMESH_URL" -o out/mesh
 test -s out/meshy_remeshed.glb
 jq '{status,progress,consumed_credits}' /tmp/remesh_status.json > out/meshy_remesh_report.json
 
-jq -n --arg id "$REMESH_ID" \
-  '{input_task_id:$id,height_meters:1.8,skeleton_template:"meshyrig",include_fingers:true}' \
-  > /tmp/meshy_rig_request.json
+python3 - <<'PY'
+import base64, json
+from pathlib import Path
+data = Path("out/meshy_remeshed.glb").read_bytes()
+if len(data) >= 100_000_000:
+    raise SystemExit("Remeshed GLB exceeds Meshy rigging data-URI limit")
+payload = {
+    "model_url": "data:model/gltf-binary;base64," + base64.b64encode(data).decode("ascii"),
+    "height_meters": 1.8,
+    "skeleton_template": "meshyrig",
+    "include_fingers": True
+}
+Path("/tmp/meshy_rig_request.json").write_text(json.dumps(payload), encoding="utf-8")
+PY
 curl --fail-with-body --silent --show-error \
   -X POST "https://api.meshy.ai/openapi/v1/rigging" \
   -H "Authorization: Bearer $MESHY_API_KEY" \
