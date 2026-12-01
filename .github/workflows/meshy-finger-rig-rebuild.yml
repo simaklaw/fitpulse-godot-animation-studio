@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: meshy-finger-rig-${{ github.ref }}
+  group: meshy-finger-rig-single
   cancel-in-progress: true
 
 jobs:
