@@ -223,11 +223,15 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 				var aligned_origin := alignment_basis * relative_origin
 				var candidate := target_hand_rest_world * Transform3D(Basis.IDENTITY, aligned_origin * scale)
 				candidate_origins[bone_name] = candidate.origin
-			var candidate_fit := _finger_surface_fit(candidate_origins, target_points, side)
-			var score := 0
-			for digit in candidate_fit:
-				if candidate_fit[digit].get("available", false):
-					score += int(candidate_fit[digit].get("vertices_within_10mm", 0))
+			var candidate_fit := _finger_surface_fit(
+				candidate_origins,
+				target_points,
+				side,
+				target_hand_rest_world.origin,
+				target_finger_axis_world,
+				target_radius
+			)
+			var score := int(candidate_fit["minimum_assigned_within_10mm_across_five_digits"])
 			var variant_key := "spread_sign_" + str(spread_sign)
 			alignment_variants[variant_key] = {
 				"vertices_within_10mm_total": score,
@@ -254,7 +258,7 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			"source_hand_radius_in_source_units": source_max_radius,
 			"uniform_fit_scale": scale,
 			"best_variant_by_10mm_coverage": best_variant,
-			"best_variant_10mm_total": best_score,
+			"best_variant_minimum_assigned_10mm": best_score,
 			"alignment_variants": alignment_variants,
 			"candidate_joint_origins_target_skeleton": best_bone_origins,
 			"digit_surface_fit": best_digit_reports
@@ -303,7 +307,14 @@ func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, p
 
 
  
-func _finger_surface_fit(target_bone_origins: Dictionary, target_points: Array[Vector3], side: String) -> Dictionary:
+func _finger_surface_fit(
+	target_bone_origins: Dictionary,
+	target_points: Array[Vector3],
+	side: String,
+	wrist_origin_world: Vector3,
+	target_finger_axis_world: Vector3,
+	target_radius: float
+) -> Dictionary:
 	var chains := {
 		"thumb": ["thumb_01_" + side, "thumb_02_" + side, "thumb_03_" + side],
 		"index": ["index_metacarpal_" + side, "index_01_" + side, "index_02_" + side, "index_03_" + side],
@@ -311,7 +322,12 @@ func _finger_surface_fit(target_bone_origins: Dictionary, target_points: Array[V
 		"ring": ["ring_metacarpal_" + side, "ring_01_" + side, "ring_02_" + side, "ring_03_" + side],
 		"pinky": ["pinky_metacarpal_" + side, "pinky_01_" + side, "pinky_02_" + side, "pinky_03_" + side]
 	}
-	var digit_reports: Dictionary = {}
+	var segments_by_digit: Dictionary = {}
+	var distances_by_digit: Dictionary = {}
+	var assigned_within_5 := {}
+	var assigned_within_10 := {}
+	var assigned_within_20 := {}
+	var assigned_vertices := {}
 	for digit in chains:
 		var names: Array = chains[digit]
 		var points: Array[Vector3] = []
@@ -319,40 +335,70 @@ func _finger_surface_fit(target_bone_origins: Dictionary, target_points: Array[V
 			if target_bone_origins.has(bone_name):
 				points.append(target_bone_origins[bone_name])
 		if points.size() < 2:
-			digit_reports[digit] = {"available": false, "joint_count": points.size()}
-			continue
-		var segments: Array = []
-		for i in range(points.size() - 1):
-			segments.append([points[i], points[i + 1]])
-		var last_index := points.size() - 1
-		var previous_segment_length: float = points[last_index].distance_to(points[last_index - 1])
-		var distal_direction: Vector3 = (points[last_index] - points[last_index - 1]).normalized()
-		segments.append([points[last_index], points[last_index] + distal_direction * previous_segment_length * 0.75])
+			segments_by_digit[digit] = []
+		else:
+			var segments: Array = []
+			for i in range(points.size() - 1):
+				segments.append([points[i], points[i + 1]])
+			var last_index := points.size() - 1
+			var previous_segment_length: float = points[last_index].distance_to(points[last_index - 1])
+			var distal_direction: Vector3 = (points[last_index] - points[last_index - 1]).normalized()
+			segments.append([points[last_index], points[last_index] + distal_direction * previous_segment_length * 0.75])
+			segments_by_digit[digit] = segments
+		distances_by_digit[digit] = []
+		assigned_within_5[digit] = 0
+		assigned_within_10[digit] = 0
+		assigned_within_20[digit] = 0
+		assigned_vertices[digit] = 0
 
-		var distances: Array[float] = []
-		var within_5mm := 0
-		var within_10mm := 0
-		var within_20mm := 0
-		for vertex_point in target_points:
-			var best_distance := INF
+	# Assign each distal hand-surface vertex to exactly one candidate finger chain:
+	# whichever chain is geometrically closest. Exclude the proximal wrist/palm zone.
+	var proximal_cutoff := target_radius * 0.25
+	var distal_points := 0
+	for vertex_point in target_points:
+		var longitudinal := (vertex_point - wrist_origin_world).dot(target_finger_axis_world)
+		if longitudinal < proximal_cutoff:
+			continue
+		distal_points += 1
+		var closest_digit := ""
+		var closest_distance := INF
+		for digit in chains:
+			var segments: Array = segments_by_digit[digit]
 			for segment in segments:
-				best_distance = minf(best_distance, _point_segment_distance(vertex_point, segment[0], segment[1]))
-			distances.append(best_distance)
-			if best_distance <= 0.005: within_5mm += 1
-			if best_distance <= 0.010: within_10mm += 1
-			if best_distance <= 0.020: within_20mm += 1
+				var distance := _point_segment_distance(vertex_point, segment[0], segment[1])
+				if distance < closest_distance:
+					closest_distance = distance
+					closest_digit = digit
+		if closest_digit == "":
+			continue
+		distances_by_digit[closest_digit].append(closest_distance)
+		assigned_vertices[closest_digit] += 1
+		if closest_distance <= 0.005: assigned_within_5[closest_digit] += 1
+		if closest_distance <= 0.010: assigned_within_10[closest_digit] += 1
+		if closest_distance <= 0.020: assigned_within_20[closest_digit] += 1
+
+	var digit_reports := {}
+	var minimum_assigned_within_10 := 2147483647
+	for digit in chains:
+		var distances: Array = distances_by_digit[digit]
 		distances.sort()
+		var count: int = assigned_vertices[digit]
+		minimum_assigned_within_10 = mini(minimum_assigned_within_10, int(assigned_within_10[digit]))
 		digit_reports[digit] = {
-			"available": true,
-			"joint_count": points.size(),
-			"vertices_within_5mm": within_5mm,
-			"vertices_within_10mm": within_10mm,
-			"vertices_within_20mm": within_20mm,
-			"total_hand_vertices": target_points.size(),
-			"median_nearest_distance_m": distances[int(distances.size() / 2)],
-			"p90_nearest_distance_m": distances[int(floor(float(distances.size() - 1) * 0.90))]
+			"available": count > 0,
+			"assigned_surface_vertices": count,
+			"assigned_fraction_of_distal_surface": float(count) / maxf(float(distal_points), 1.0),
+			"assigned_within_5mm": assigned_within_5[digit],
+			"assigned_within_10mm": assigned_within_10[digit],
+			"assigned_within_20mm": assigned_within_20[digit],
+			"median_assigned_distance_m": distances[int(distances.size() / 2)] if not distances.is_empty() else null,
+			"p90_assigned_distance_m": distances[int(floor(float(distances.size() - 1) * 0.90))] if not distances.is_empty() else null
 		}
-	return digit_reports
+	return {
+		"distal_surface_vertices_after_palm_cutoff": distal_points,
+		"minimum_assigned_within_10mm_across_five_digits": minimum_assigned_within_10 if minimum_assigned_within_10 != 2147483647 else 0,
+		"digits": digit_reports
+	}
 
 func _secondary_axis(points: Array[Vector3], primary_axis: Vector3) -> Vector3:
 	if points.size() < 3 or primary_axis.length() <= 0.0001:
