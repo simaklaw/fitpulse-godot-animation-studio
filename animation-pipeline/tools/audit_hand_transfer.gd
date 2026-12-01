@@ -72,6 +72,7 @@ func _run(a: Dictionary) -> void:
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
 		"source_finger_tracks": _finger_track_report(source_skeleton, source_clip),
+		"finger_geometry_fit": _finger_geometry_fit_report(target_root, target_skeleton, source_skeleton),
 		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
 		"target_rest_pose": _measure_hands(target_skeleton, ["Spine"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"], true),
 		"samples": []
@@ -109,6 +110,149 @@ func _run(a: Dictionary) -> void:
 	print("HAND TRANSFER DIAGNOSTIC OK")
 	quit(0)
 
+
+
+func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, source_sk: Skeleton3D) -> Dictionary:
+	# Read-only fit test: place source finger joint centers relative to each target wrist,
+	# then measure how much target hand surface lies near the candidate finger segments.
+	var report := {"method": "source_finger_rest_offsets_rebased_to_target_hand", "sides": {}}
+	for side in ["l", "r"]:
+		var source_hand_index := source_sk.find_bone("hand_" + side)
+		var target_hand_index := target_sk.find_bone("LeftHand" if side == "l" else "RightHand")
+		if source_hand_index < 0 or target_hand_index < 0:
+			report["sides"][side] = {"available": false, "error": "hand bone missing"}
+			continue
+
+		var target_points: Array[Vector3] = []
+		_collect_hand_surface_points(target_root, target_sk, target_hand_index, target_points)
+		if target_points.size() < 100:
+			report["sides"][side] = {"available": false, "error": "insufficient hand-weighted mesh vertices", "vertex_count": target_points.size()}
+			continue
+
+		var source_hand_rest := source_sk.get_bone_global_rest(source_hand_index)
+		var target_hand_rest := target_sk.get_bone_global_rest(target_hand_index)
+		var target_radius := 0.0
+		for point in target_points:
+			target_radius = maxf(target_radius, point.distance_to(target_hand_rest.origin))
+
+		var source_finger_names: Array = [
+			"thumb_01_" + side, "thumb_02_" + side, "thumb_03_" + side,
+			"index_metacarpal_" + side, "index_01_" + side, "index_02_" + side, "index_03_" + side,
+			"middle_metacarpal_" + side, "middle_01_" + side, "middle_02_" + side, "middle_03_" + side,
+			"ring_metacarpal_" + side, "ring_01_" + side, "ring_02_" + side, "ring_03_" + side,
+			"pinky_metacarpal_" + side, "pinky_01_" + side, "pinky_02_" + side, "pinky_03_" + side
+		]
+		var source_max_radius := 0.0
+		var source_relative_origins: Dictionary = {}
+		for bone_name in source_finger_names:
+			var bone_index := source_sk.find_bone(str(bone_name))
+			if bone_index < 0:
+				continue
+			var relative := source_hand_rest.affine_inverse() * source_sk.get_bone_global_rest(bone_index)
+			source_relative_origins[bone_name] = relative.origin
+			source_max_radius = maxf(source_max_radius, relative.origin.length())
+		if source_max_radius <= 0.0001 or target_radius <= 0.0001:
+			report["sides"][side] = {"available": false, "error": "invalid source/target hand dimensions"}
+			continue
+
+		var scale := target_radius / source_max_radius
+		var target_bone_origins: Dictionary = {}
+		for bone_name in source_relative_origins:
+			var relative_origin: Vector3 = source_relative_origins[bone_name]
+			var candidate := target_hand_rest * Transform3D(Basis.IDENTITY, relative_origin * scale)
+			target_bone_origins[bone_name] = candidate.origin
+
+		var chains := {
+			"thumb": ["thumb_01_" + side, "thumb_02_" + side, "thumb_03_" + side],
+			"index": ["index_metacarpal_" + side, "index_01_" + side, "index_02_" + side, "index_03_" + side],
+			"middle": ["middle_metacarpal_" + side, "middle_01_" + side, "middle_02_" + side, "middle_03_" + side],
+			"ring": ["ring_metacarpal_" + side, "ring_01_" + side, "ring_02_" + side, "ring_03_" + side],
+			"pinky": ["pinky_metacarpal_" + side, "pinky_01_" + side, "pinky_02_" + side, "pinky_03_" + side]
+		}
+		var digit_reports := {}
+		for digit in chains:
+			var names: Array = chains[digit]
+			var points: Array[Vector3] = []
+			for bone_name in names:
+				if target_bone_origins.has(bone_name):
+					points.append(target_bone_origins[bone_name])
+			if points.size() < 2:
+				digit_reports[digit] = {"available": false, "joint_count": points.size()}
+				continue
+			var segments: Array = []
+			for i in range(points.size() - 1):
+				segments.append([points[i], points[i + 1]])
+			var last_index := points.size() - 1
+			var previous_segment_length: float = points[last_index].distance_to(points[last_index - 1])
+			var distal_direction: Vector3 = (points[last_index] - points[last_index - 1]).normalized()
+			segments.append([points[last_index], points[last_index] + distal_direction * previous_segment_length * 0.75])
+
+			var distances: Array[float] = []
+			var within_5mm := 0
+			var within_10mm := 0
+			var within_20mm := 0
+			for vertex_point in target_points:
+				var best_distance := INF
+				for segment in segments:
+					best_distance = minf(best_distance, _point_segment_distance(vertex_point, segment[0], segment[1]))
+				distances.append(best_distance)
+				if best_distance <= 0.005: within_5mm += 1
+				if best_distance <= 0.010: within_10mm += 1
+				if best_distance <= 0.020: within_20mm += 1
+			distances.sort()
+			digit_reports[digit] = {
+				"available": true,
+				"joint_count": points.size(),
+				"vertices_within_5mm": within_5mm,
+				"vertices_within_10mm": within_10mm,
+				"vertices_within_20mm": within_20mm,
+				"total_hand_vertices": target_points.size(),
+				"median_nearest_distance_m": distances[int(distances.size() / 2)],
+				"p90_nearest_distance_m": distances[int(floor(float(distances.size() - 1) * 0.90))]
+			}
+
+		report["sides"][side] = {
+			"available": true,
+			"hand_weighted_vertices": target_points.size(),
+			"target_hand_radius_m": target_radius,
+			"source_hand_radius_in_source_units": source_max_radius,
+			"uniform_fit_scale": scale,
+			"candidate_joint_origins_target_skeleton": target_bone_origins,
+			"digit_surface_fit": digit_reports
+		}
+	return report
+
+func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3]) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		var local_to_skeleton: Transform3D = sk.global_transform.affine_inverse() * node.global_transform
+		for surface_index in node.mesh.get_surface_count():
+			var arrays: Array = node.mesh.surface_get_arrays(surface_index)
+			if arrays.size() <= Mesh.ARRAY_WEIGHTS or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
+				continue
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			if vertices.is_empty() or weights.size() != bones.size() or weights.size() % vertices.size() != 0:
+				continue
+			var influences := weights.size() / vertices.size()
+			for vertex_index in vertices.size():
+				var hand_weight := 0.0
+				for slot in influences:
+					var offset := vertex_index * influences + slot
+					if bones[offset] == hand_index:
+						hand_weight = maxf(hand_weight, weights[offset])
+				if hand_weight > 0.05:
+					points.append(local_to_skeleton * vertices[vertex_index])
+	for child in node.get_children():
+		_collect_hand_surface_points(child, sk, hand_index, points)
+
+func _point_segment_distance(point: Vector3, segment_start: Vector3, segment_end: Vector3) -> float:
+	var segment := segment_end - segment_start
+	var denominator := segment.length_squared()
+	if denominator <= 0.0000001:
+		return point.distance_to(segment_start)
+	var ratio := clampf((point - segment_start).dot(segment) / denominator, 0.0, 1.0)
+	return point.distance_to(segment_start + segment * ratio)
 
 func _finger_track_report(sk: Skeleton3D, clip: Animation) -> Dictionary:
 	var rotation_tracks: Dictionary = {}
