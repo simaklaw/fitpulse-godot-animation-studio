@@ -955,8 +955,8 @@ func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool, use_c
 		"sides": {}
 	}
 	for side in ["l", "r"]:
-		var forearm_name := ("lowerarm_" + side) if is_source else ("LeftForeArm" if side == "l" else "RightForeArm")
-		var hand_name := ("hand_" + side) if is_source else ("LeftHand" if side == "l" else "RightHand")
+		var forearm_name: String = ("lowerarm_" + str(side)) if is_source else ("LeftForeArm" if side == "l" else "RightForeArm")
+		var hand_name: String = ("hand_" + str(side)) if is_source else ("LeftHand" if side == "l" else "RightHand")
 		var forearm_index := sk.find_bone(forearm_name)
 		var hand_index := sk.find_bone(hand_name)
 		if forearm_index < 0 or hand_index < 0:
