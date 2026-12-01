@@ -266,7 +266,7 @@ func _source_hand_anatomy_basis(sk: Skeleton3D, pose: Array[Transform3D], side: 
 	var thumb_index := sk.find_bone("thumb_01_" + side)
 	if hand_index < 0 or middle_index < 0 or index_index < 0 or pinky_index < 0:
 		return {"available": false, "error": "source hand/finger landmark missing"}
-	if max(hand_index, middle_index, index_index, pinky_index) >= pose.size():
+	if hand_index >= pose.size() or middle_index >= pose.size() or index_index >= pose.size() or pinky_index >= pose.size():
 		return {"available": false, "error": "source hand/finger pose index out of range"}
 	var wrist_origin: Vector3 = pose[hand_index].origin
 	var finger_dir: Vector3 = (pose[middle_index].origin - wrist_origin).normalized()
