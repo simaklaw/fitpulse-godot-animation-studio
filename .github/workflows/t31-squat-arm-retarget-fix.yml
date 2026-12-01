@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - agent-a/T3.1-squat-arm-retarget-fix
+      - agent-a/T3.1-hand-pose-wrist-fix
     paths:
       - ".github/workflows/t31-squat-arm-retarget-fix.yml"
       - "animation-pipeline/tools/retarget_meshy.gd"
