@@ -231,26 +231,42 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 	return report
 
 func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3]) -> void:
-	if node is MeshInstance3D and node.mesh != null:
+	if node is MeshInstance3D and node.mesh != null and node.skin != null:
+		var skin: Skin = node.skin
 		for surface_index in node.mesh.get_surface_count():
 			var arrays: Array = node.mesh.surface_get_arrays(surface_index)
 			if arrays.size() <= Mesh.ARRAY_WEIGHTS or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
 				continue
-			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var bind_indices: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			if vertices.is_empty() or weights.size() != bones.size() or weights.size() % vertices.size() != 0:
+			if vertices.is_empty() or weights.size() != bind_indices.size() or weights.size() % vertices.size() != 0:
 				continue
 			var influences := weights.size() / vertices.size()
 			for vertex_index in vertices.size():
 				var hand_weight := 0.0
+				var skinned_world_position := Vector3.ZERO
+				var total_weight := 0.0
 				for slot in influences:
 					var offset := vertex_index * influences + slot
-					if bones[offset] == hand_index:
-						hand_weight = maxf(hand_weight, weights[offset])
-				if hand_weight > 0.05:
-					# Mesh surface points and target wrist origin are both measured in world meters.
-					points.append(node.global_transform * vertices[vertex_index])
+					var bind_index := bind_indices[offset]
+					var weight := weights[offset]
+					if weight <= 0.000001 or bind_index < 0 or bind_index >= skin.get_bind_count():
+						continue
+					var bone_index := skin.get_bind_bone(bind_index)
+					if bone_index < 0 or bone_index >= sk.get_bone_count():
+						continue
+					if bone_index == hand_index:
+						hand_weight = maxf(hand_weight, weight)
+					var skin_matrix: Transform3D = (
+						sk.global_transform
+						* sk.get_bone_global_pose(bone_index)
+						* skin.get_bind_pose(bind_index)
+					)
+					skinned_world_position += (skin_matrix * vertices[vertex_index]) * weight
+					total_weight += weight
+				if hand_weight > 0.05 and total_weight > 0.000001:
+					points.append(skinned_world_position / total_weight)
 	for child in node.get_children():
 		_collect_hand_surface_points(child, sk, hand_index, points)
 
