@@ -245,6 +245,10 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 		var best_variant := ""
 		var best_bone_origins: Dictionary = {}
 		var best_digit_reports: Dictionary = {}
+		var best_thumb_score := -1
+		var inverse_target_hand := target_hand_rest_world.affine_inverse()
+		var thumb_root_name := "thumb_01_" + side
+		var thumb_chain_names := ["thumb_01_" + side, "thumb_02_" + side, "thumb_03_" + side]
 		for spread_sign in [-1, 1]:
 			var target_spread_candidate := target_spread_local * float(spread_sign)
 			var target_normal := target_finger_axis_local.cross(target_spread_candidate).normalized()
@@ -258,27 +262,49 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 				var mapped_target_origin := target_mesh_centroid_local + aligned_origin * scale
 				var candidate := target_hand_rest_world * Transform3D(Basis.IDENTITY, mapped_target_origin)
 				candidate_origins[bone_name] = candidate.origin
-			var candidate_fit := _finger_surface_fit(
-				candidate_origins,
-				target_points,
-				side,
-				target_hand_rest_world.origin,
-				target_finger_axis_world,
-				target_radius
-			)
-			var score := int(candidate_fit["minimum_assigned_within_10mm_across_five_digits"])
-			var variant_key := "spread_sign_" + str(spread_sign)
-			alignment_variants[variant_key] = {
-				"vertices_within_10mm_total": score,
-				"source_spread_axis_local": _vec3(source_spread_axis),
-				"target_spread_axis_local": _vec3(target_spread_candidate),
-				"alignment_angle_deg": rad_to_deg(Quaternion.IDENTITY.angle_to(alignment_basis.get_rotation_quaternion())),
-				"digit_surface_fit": candidate_fit
-			}
-			if score > best_score:
+
+			# The four long fingers share one frame, but the thumb has a distinct
+			# opposition axis. Evaluate the original mapping and a 180-degree
+			# thumb-only flip around the longitudinal palm axis, anchored at CMC.
+			for thumb_flip_180 in [false, true]:
+				var tested_origins: Dictionary = candidate_origins.duplicate(true)
+				if thumb_flip_180 and tested_origins.has(thumb_root_name):
+					var thumb_base_local: Vector3 = inverse_target_hand * tested_origins[thumb_root_name]
+					var thumb_flip := Quaternion(target_finger_axis_local, PI)
+					for thumb_bone_name in thumb_chain_names:
+						if not tested_origins.has(thumb_bone_name):
+							continue
+						var thumb_joint_local: Vector3 = inverse_target_hand * tested_origins[thumb_bone_name]
+						var thumb_offset_local := thumb_joint_local - thumb_base_local
+						var flipped_joint_local := thumb_base_local + thumb_flip * thumb_offset_local
+						tested_origins[thumb_bone_name] = (target_hand_rest_world * Transform3D(Basis.IDENTITY, flipped_joint_local)).origin
+
+				var candidate_fit := _finger_surface_fit(
+					tested_origins,
+					target_points,
+					side,
+					target_hand_rest_world.origin,
+					target_finger_axis_world,
+					target_radius
+				)
+				var score := int(candidate_fit["minimum_assigned_within_10mm_across_five_digits"])
+				var thumb_metrics: Dictionary = candidate_fit.get("digits", {}).get("thumb", {})
+				var thumb_score := int(thumb_metrics.get("assigned_within_10mm", 0))
+				var variant_key := "spread_sign_" + str(spread_sign) + ("_thumb_flip_180" if thumb_flip_180 else "_thumb_default")
+				alignment_variants[variant_key] = {
+					"minimum_assigned_within_10mm_across_five_digits": score,
+					"thumb_assigned_within_10mm": thumb_score,
+					"thumb_flip_180": thumb_flip_180,
+					"source_spread_axis_local": _vec3(source_spread_axis),
+					"target_spread_axis_local": _vec3(target_spread_candidate),
+					"alignment_angle_deg": rad_to_deg(Quaternion.IDENTITY.angle_to(alignment_basis.get_rotation_quaternion())),
+					"digit_surface_fit": candidate_fit
+				}
+			if score > best_score or (score == best_score and thumb_score > best_thumb_score):
 				best_score = score
+				best_thumb_score = thumb_score
 				best_variant = variant_key
-				best_bone_origins = candidate_origins
+				best_bone_origins = tested_origins
 				best_digit_reports = candidate_fit
 
 		var overlay_path := _render_finger_fit_debug_png(
