@@ -71,6 +71,8 @@ func _run(a: Dictionary) -> void:
 		"target_torso_rest_frame": _frame_info(target_skeleton.get_bone_global_rest(target_skeleton.find_bone("Spine"))),
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
+		"source_skin_bind_audit": _skin_bind_audit(source_root, source_skeleton),
+		"target_skin_bind_audit": _skin_bind_audit(target_root, target_skeleton),
 		"source_forearm_geometry": _forearm_geometry_report(source_root, source_skeleton, true),
 		"target_forearm_geometry": _forearm_geometry_report(target_root, target_skeleton, false),
 		"source_finger_tracks": _finger_track_report(source_skeleton, source_clip),
@@ -394,10 +396,7 @@ func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, p
 					var weight := weights[offset]
 					if weight <= 0.000001 or bind_index < 0 or bind_index >= skin.get_bind_count():
 						continue
-					var bone_index := skin.get_bind_bone(bind_index)
-					if bone_index < 0 or bone_index >= sk.get_bone_count():
-						var bind_name := String(skin.get_bind_name(bind_index))
-						bone_index = sk.find_bone(bind_name)
+					var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index)
 					if bone_index < 0 or bone_index >= sk.get_bone_count():
 						continue
 					if bone_index == hand_index:
@@ -439,10 +438,7 @@ func _collect_hand_group_surface_points(node: Node, sk: Skeleton3D, selected_bon
 					var weight := weights[offset]
 					if weight <= 0.000001 or bind_index < 0 or bind_index >= skin.get_bind_count():
 						continue
-					var bone_index := skin.get_bind_bone(bind_index)
-					if bone_index < 0 or bone_index >= sk.get_bone_count():
-						var bind_name := String(skin.get_bind_name(bind_index))
-						bone_index = sk.find_bone(bind_name)
+					var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index)
 					if bone_index < 0 or bone_index >= sk.get_bone_count():
 						continue
 					if selected_bones.has(bone_index):
@@ -962,6 +958,45 @@ func _frame_info(transform: Transform3D) -> Dictionary:
 		"origin": _vec3(transform.origin)
 	}
 
+func _resolve_skin_bind_bone(skin: Skin, sk: Skeleton3D, bind_index: int) -> int:
+	if bind_index < 0 or bind_index >= skin.get_bind_count():
+		return -1
+	# Bind names are the stable identity across imported FBX/GLB skeletons.
+	# Prefer exact skeleton-name resolution; use the stored numeric index only
+	# as a fallback for assets whose bind name is empty or non-canonical.
+	var bind_name := String(skin.get_bind_name(bind_index)).strip_edges()
+	if not bind_name.is_empty():
+		var by_name := sk.find_bone(bind_name)
+		if by_name >= 0:
+			return by_name
+	var by_index := skin.get_bind_bone(bind_index)
+	if by_index >= 0 and by_index < sk.get_bone_count():
+		return by_index
+	return -1
+
+func _skin_bind_audit(root: Node, sk: Skeleton3D) -> Array[Dictionary]:
+	var report: Array[Dictionary] = []
+	_collect_skin_bind_audit(root, sk, report)
+	return report
+
+func _collect_skin_bind_audit(node: Node, sk: Skeleton3D, report: Array[Dictionary]) -> void:
+	if node is MeshInstance3D and node.mesh != null and node.skin != null:
+		var skin: Skin = node.skin
+		for bind_index in skin.get_bind_count():
+			var bind_name := String(skin.get_bind_name(bind_index))
+			var numeric_bone := skin.get_bind_bone(bind_index)
+			var resolved_bone := _resolve_skin_bind_bone(skin, sk, bind_index)
+			report.append({
+				"mesh": str(node.get_path()),
+				"bind_index": bind_index,
+				"bind_name": bind_name,
+				"skin_bone_index": numeric_bone,
+				"resolved_bone_index": resolved_bone,
+				"resolved_bone_name": String(sk.get_bone_name(resolved_bone)) if resolved_bone >= 0 else ""
+			})
+	for child in node.get_children():
+		_collect_skin_bind_audit(child, sk, report)
+
 func _hand_skin_weights(root: Node, sk: Skeleton3D) -> Dictionary:
 	var result := {"mesh_instances": 0, "surfaces": 0, "left_hand_weighted_vertices": 0, "right_hand_weighted_vertices": 0, "left_forearm_weighted_vertices": 0, "right_forearm_weighted_vertices": 0}
 	var lh := sk.find_bone("LeftHand")
@@ -1090,10 +1125,7 @@ func _collect_bone_weighted_surface_points(node: Node, sk: Skeleton3D, target_bo
 					var weight := weights[offset]
 					if weight <= 0.000001 or bind_index < 0 or bind_index >= skin.get_bind_count():
 						continue
-					var bone_index := skin.get_bind_bone(bind_index)
-					if bone_index < 0 or bone_index >= sk.get_bone_count():
-						var bind_name := String(skin.get_bind_name(bind_index))
-						bone_index = sk.find_bone(bind_name)
+					var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index)
 					if bone_index < 0 or bone_index >= sk.get_bone_count():
 						continue
 					if bone_index == target_bone_index:
@@ -1134,7 +1166,7 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 						var weight := weights[offset]
 						if weight <= 0.05:
 							continue
-						var bone_index := skin.get_bind_bone(bind_index) if skin != null and bind_index >= 0 and bind_index < skin.get_bind_count() else bind_index
+							var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index) if skin != null and bind_index >= 0 and bind_index < skin.get_bind_count() else -1
 						if bone_index == lh: result["left_hand_weighted_vertices"] += 1
 						if bone_index == rh: result["right_hand_weighted_vertices"] += 1
 						if bone_index == lf: result["left_forearm_weighted_vertices"] += 1
