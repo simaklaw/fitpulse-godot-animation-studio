@@ -69,6 +69,23 @@ func _retarget(a: Dictionary) -> void:
 	var sr: Array[Transform3D]=[]; var dr: Array[Transform3D]=[]
 	for i in sk_s.get_bone_count(): sr.append(sk_s.get_bone_global_rest(i))
 	for i in sk_d.get_bone_count(): dr.append(sk_d.get_bone_global_rest(i))
+
+	# Measure the real skinned Meshy hand surface once in bind/rest pose. The
+	# imported hand-bone axes are not identical to the hand mesh's anatomical axes.
+	# Retargeting must compensate for this local offset or the bone QC can pass while
+	# the visible palms/fingers remain rotated away from the source anatomy.
+	var target_hand_geometry_frames: Dictionary = {}
+	var target_hand_geometry_report: Dictionary = {}
+	for side in ["l", "r"]:
+		var hand_name: String = "LeftHand" if side == "l" else "RightHand"
+		var hand_index: int = sk_d.find_bone(hand_name)
+		var geometry: Dictionary = _target_hand_geometry_basis(dst, sk_d, hand_index)
+		if not bool(geometry.get("available", false)):
+			_fail(rep, a["report"], "target hand mesh anatomy unavailable (%s): %s" % [side, geometry.get("error", "unknown")])
+			return
+		target_hand_geometry_frames[hand_index] = geometry["basis"]
+		target_hand_geometry_report[hand_name] = geometry["axes_local"]
+	rep["target_hand_geometry_axes_local"] = target_hand_geometry_report
 	var order := _order(sk_s)
 
 	# These four mapped bones control the two visible limb segments on each arm.
@@ -181,10 +198,18 @@ func _retarget(a: Dictionary) -> void:
 						sk_d.global_transform.basis.inverse() * sk_s.global_transform.basis
 					).orthonormalized()
 					var source_anatomy_basis: Basis = anatomy["basis"]
-					var target_anatomy_basis: Basis = (
+					var target_surface_frame: Basis = target_hand_geometry_frames[di]
+					# The surface frame columns are the target mesh's actual palm normal,
+					# finger direction and index-to-pinky spread, expressed in hand-bone local
+					# coordinates. Map that frame to the source anatomy, then solve the bone
+					# orientation that makes the skinned mesh—not merely the bone axes—match.
+					var desired_surface_basis: Basis = (
 						source_to_target_basis * source_anatomy_basis
 					).orthonormalized()
-					want = target_anatomy_basis.get_rotation_quaternion()
+					var corrected_hand_basis: Basis = (
+						desired_surface_basis * target_surface_frame.inverse()
+				).orthonormalized()
+					want = corrected_hand_basis.get_rotation_quaternion()
 					hand_anatomical_orientation_keys += 1
 				else:
 					hand_anatomy_failures.append({
@@ -298,6 +323,133 @@ func _source_hand_anatomy_basis(sk: Skeleton3D, pose: Array[Transform3D], side: 
 		"spread_dir": spread_dir,
 		"thumb_spread_sign": thumb_spread_sign
 	}
+
+func _target_hand_geometry_basis(root: Node, sk: Skeleton3D, hand_index: int) -> Dictionary:
+	if hand_index < 0:
+		return {"available": false, "error": "target hand bone missing"}
+	var points: Array[Vector3] = []
+	_collect_hand_surface_points_rest(root, sk, hand_index, points)
+	if points.size() < 100:
+		return {"available": false, "error": "insufficient skinned hand vertices", "count": points.size()}
+	var hand_rest_world: Transform3D = sk.global_transform * sk.get_bone_global_rest(hand_index)
+	var hand_basis: Basis = hand_rest_world.basis.orthonormalized()
+	var centroid := Vector3.ZERO
+	for point in points:
+		centroid += point
+	centroid /= float(points.size())
+	var finger_world := _principal_axis(points)
+	if finger_world.length() <= 0.0001:
+		return {"available": false, "error": "target finger axis is degenerate"}
+	if finger_world.dot(centroid - hand_rest_world.origin) < 0.0:
+		finger_world = -finger_world
+	var spread_world := _secondary_axis(points, finger_world)
+	if spread_world.length() <= 0.0001:
+		return {"available": false, "error": "target spread axis is degenerate"}
+	var finger_local: Vector3 = (hand_basis.inverse() * finger_world).normalized()
+	var spread_local: Vector3 = hand_basis.inverse() * spread_world
+	spread_local = (spread_local - finger_local * spread_local.dot(finger_local)).normalized()
+	if spread_local.length() <= 0.0001:
+		return {"available": false, "error": "target local spread axis is degenerate"}
+	# _secondary_axis has a deterministic sign (same as the audit's fit report).
+	# The source-side thumb sign is handled by _source_hand_anatomy_basis per frame.
+	var palm_local: Vector3 = finger_local.cross(spread_local).normalized()
+	if palm_local.length() <= 0.0001:
+		return {"available": false, "error": "target palm normal is degenerate"}
+	var anatomy_frame := Basis(palm_local, finger_local, spread_local).orthonormalized()
+	return {
+		"available": true,
+		"basis": anatomy_frame,
+		"axes_local": {
+			"finger_dir": [finger_local.x, finger_local.y, finger_local.z],
+			"spread_dir": [spread_local.x, spread_local.y, spread_local.z],
+			"palm_normal": [palm_local.x, palm_local.y, palm_local.z]
+		},
+		"surface_vertices": points.size()
+	}
+
+func _collect_hand_surface_points_rest(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3]) -> void:
+	if node is MeshInstance3D and node.mesh != null and node.skin != null:
+		var skin: Skin = node.skin
+		for surface_index in node.mesh.get_surface_count():
+			var arrays: Array = node.mesh.surface_get_arrays(surface_index)
+			if arrays.size() <= Mesh.ARRAY_WEIGHTS or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
+				continue
+			var bind_indices: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			if vertices.is_empty() or weights.size() != bind_indices.size() or weights.size() % vertices.size() != 0:
+				continue
+			var influences: int = weights.size() / vertices.size()
+			for vertex_index in vertices.size():
+				var hand_weight := 0.0
+				var skinned_world_position := Vector3.ZERO
+				var total_weight := 0.0
+				for slot in influences:
+					var offset: int = vertex_index * influences + slot
+					var bind_index: int = bind_indices[offset]
+					var weight: float = weights[offset]
+					if weight <= 0.000001 or bind_index < 0 or bind_index >= skin.get_bind_count():
+						continue
+					var bone_index: int = skin.get_bind_bone(bind_index)
+					if bone_index < 0 or bone_index >= sk.get_bone_count():
+						bone_index = sk.find_bone(String(skin.get_bind_name(bind_index)))
+					if bone_index < 0 or bone_index >= sk.get_bone_count():
+						continue
+					if bone_index == hand_index:
+						hand_weight = maxf(hand_weight, weight)
+					var skin_matrix: Transform3D = (
+						sk.global_transform
+						* sk.get_bone_global_rest(bone_index)
+						* skin.get_bind_pose(bind_index)
+					)
+					skinned_world_position += (skin_matrix * vertices[vertex_index]) * weight
+					total_weight += weight
+				if hand_weight > 0.05 and total_weight > 0.000001:
+					points.append(skinned_world_position / total_weight)
+	for child in node.get_children():
+		_collect_hand_surface_points_rest(child, sk, hand_index, points)
+
+func _principal_axis(points: Array[Vector3]) -> Vector3:
+	if points.size() < 3:
+		return Vector3.ZERO
+	var centroid := Vector3.ZERO
+	for point in points:
+		centroid += point
+	centroid /= float(points.size())
+	var axis := (points[0] - centroid).normalized()
+	if axis.length() <= 0.0001:
+		axis = Vector3.RIGHT
+	for iteration in 16:
+		var next_axis := Vector3.ZERO
+		for point in points:
+			var delta := point - centroid
+			next_axis += delta * delta.dot(axis)
+		if next_axis.length() <= 0.0000001:
+			return Vector3.ZERO
+		axis = next_axis.normalized()
+	return axis
+
+func _secondary_axis(points: Array[Vector3], primary_axis: Vector3) -> Vector3:
+	if points.size() < 3 or primary_axis.length() <= 0.0001:
+		return Vector3.ZERO
+	var centroid := Vector3.ZERO
+	for point in points:
+		centroid += point
+	centroid /= float(points.size())
+	var axis := Vector3.UP - primary_axis * Vector3.UP.dot(primary_axis)
+	if axis.length() <= 0.0001:
+		axis = Vector3.RIGHT - primary_axis * Vector3.RIGHT.dot(primary_axis)
+	axis = axis.normalized()
+	for iteration in 16:
+		var next_axis := Vector3.ZERO
+		for point in points:
+			var delta := point - centroid
+			var projected := delta - primary_axis * delta.dot(primary_axis)
+			next_axis += projected * projected.dot(axis)
+		if next_axis.length() <= 0.0000001:
+			return Vector3.ZERO
+		axis = next_axis.normalized()
+	return axis
 
 func _render(a: Dictionary) -> void:
 	var dir: String = a.get("render-dir","out/frames")
