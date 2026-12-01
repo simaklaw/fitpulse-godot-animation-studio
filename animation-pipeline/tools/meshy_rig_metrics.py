@@ -31,3 +31,30 @@ def summarize_weighted_points(rows):
         "bounds_max": [round(max(p[i] for p in points), 6) for i in range(3)],
         "weighted_centroid": [round(v, 6) for v in centroid],
     }
+
+
+def connected_component_membership(vertex_count, edges):
+    """Return connected vertex-index groups, largest first, including isolated vertices."""
+    adjacency = [[] for _ in range(vertex_count)]
+    for a, b in edges:
+        a, b = int(a), int(b)
+        adjacency[a].append(b)
+        adjacency[b].append(a)
+    seen = set()
+    components = []
+    for start in range(vertex_count):
+        if start in seen:
+            continue
+        queue = [start]
+        seen.add(start)
+        members = []
+        while queue:
+            vertex = queue.pop()
+            members.append(vertex)
+            for neighbor in adjacency[vertex]:
+                if neighbor not in seen:
+                    seen.add(neighbor)
+                    queue.append(neighbor)
+        components.append(sorted(members))
+    components.sort(key=lambda group: (-len(group), group[0] if group else -1))
+    return components
