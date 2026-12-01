@@ -1166,7 +1166,7 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 						var weight := weights[offset]
 						if weight <= 0.05:
 							continue
-							var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index) if skin != null and bind_index >= 0 and bind_index < skin.get_bind_count() else -1
+						var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index) if skin != null and bind_index >= 0 and bind_index < skin.get_bind_count() else -1
 						if bone_index == lh: result["left_hand_weighted_vertices"] += 1
 						if bone_index == rh: result["right_hand_weighted_vertices"] += 1
 						if bone_index == lf: result["left_forearm_weighted_vertices"] += 1
