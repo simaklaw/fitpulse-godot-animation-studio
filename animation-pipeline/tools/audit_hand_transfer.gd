@@ -241,13 +241,11 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 			continue
 
 		var alignment_variants: Dictionary = {}
-		var best_score := -1
-		var best_variant := ""
-		var best_bone_origins: Dictionary = {}
-		var best_digit_reports: Dictionary = {}
 		var best_score: int = -1
 		var best_thumb_score: int = -1
 		var best_variant: String = ""
+		var best_bone_origins: Dictionary = {}
+		var best_digit_reports: Dictionary = {}
 		var inverse_target_hand := target_hand_rest_world.affine_inverse()
 		var thumb_root_name: String = "thumb_01_" + side
 		var thumb_chain_names: Array[String] = ["thumb_01_" + side, "thumb_02_" + side, "thumb_03_" + side]
