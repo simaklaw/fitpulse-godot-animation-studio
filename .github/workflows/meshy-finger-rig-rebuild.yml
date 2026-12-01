@@ -14,6 +14,9 @@ on:
       - "animation-pipeline/tools/qc_glb_retarget.py"
       - "animation-pipeline/tools/qc_arm_pose.py"
       - "animation-pipeline/tools/qc_hand_pose.py"
+  pull_request:
+    branches:
+      - agent-a/T3.1-hand-pose-wrist-fix
   workflow_dispatch:
 
 permissions:
