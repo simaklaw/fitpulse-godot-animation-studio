@@ -991,10 +991,13 @@ func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool, use_c
 		var zone_reports := {}
 		for zone in zones:
 			var slice_points: Array[Vector3] = []
-			for point in points:
+			var slice_weights: Array[float] = []
+			for point_index in points.size():
+				var point: Vector3 = points[point_index]
 				var t := (point - elbow_world).dot(axis) / segment_length
 				if t >= float(zone["min"]) and t < float(zone["max"]):
 					slice_points.append(point)
+					slice_weights.append(point_weights[point_index])
 			if slice_points.size() < 12:
 				zone_reports[zone["name"]] = {
 					"available": false,
@@ -1015,9 +1018,14 @@ func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool, use_c
 			var p90_index := int(floor(float(radii.size() - 1) * 0.90))
 			var p95_index := int(floor(float(radii.size() - 1) * 0.95))
 			var p95_radius := radii[p95_index]
+			var mean_forearm_weight := 0.0
+			for forearm_weight in slice_weights:
+				mean_forearm_weight += forearm_weight
+			mean_forearm_weight /= float(maxi(slice_weights.size(), 1))
 			zone_reports[zone["name"]] = {
 				"available": true,
 				"surface_vertices": slice_points.size(),
+				"mean_forearm_weight": mean_forearm_weight,
 				"p50_radius_m": radii[p50_index],
 				"p90_radius_m": radii[p90_index],
 				"p95_radius_m": p95_radius,
