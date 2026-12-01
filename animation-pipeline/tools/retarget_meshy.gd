@@ -1,6 +1,6 @@
 #!/usr/bin/env -S godot --headless --script
-## retarget_meshy.gd — T3.1 (версия архитектора). НЕ генерирует движение.
-## quaternion-delta в GLOBAL-rest пространстве + translation Hips с нормализацией единиц.
+## retarget_meshy.gd — T3.2. НЕ генерирует движение.
+## Анатомические оси кисти из source finger bones + translation Hips с нормализацией единиц.
 ## Retarget: godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd --
 ##   --pack "res://assets sport/AS_...scn" --anim-name Squats --target characters/meshy/meshy_rigged.glb
 ##   --map animation-pipeline/reports/meshy_bone_map.json --out out/squat.glb --report out/report.json
@@ -180,8 +180,9 @@ func _retarget(a: Dictionary) -> void:
 					var source_to_target_basis: Basis = (
 						sk_d.global_transform.basis.inverse() * sk_s.global_transform.basis
 					).orthonormalized()
+					var source_anatomy_basis: Basis = anatomy["basis"]
 					var target_anatomy_basis: Basis = (
-						source_to_target_basis * anatomy["basis"]
+						source_to_target_basis * source_anatomy_basis
 					).orthonormalized()
 					want = target_anatomy_basis.get_rotation_quaternion()
 					hand_anatomical_orientation_keys += 1
