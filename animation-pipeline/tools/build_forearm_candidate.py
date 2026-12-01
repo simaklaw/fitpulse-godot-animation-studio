@@ -43,10 +43,8 @@ def main():
     if len(armatures) != 1 or not meshes:
         raise SystemExit(f"expected one armature and at least one mesh; got {len(armatures)} and {len(meshes)}")
     armature = armatures[0]
-    inverse_mesh_world = {}
     reports = []
     total_changed = 0
-    max_expansion = 1.0
     peak_expansion = 0.18
 
     for side in ("Left", "Right"):
@@ -65,8 +63,9 @@ def main():
             raise SystemExit(f"degenerate forearm segment: {bone_name}")
         axis.normalize()
         side_changed = 0
-        side_max = 1.0
         side_weighted = 0
+        side_in_segment = 0
+        side_max = 1.0
 
         for mesh_obj in meshes:
             group = mesh_obj.vertex_groups.get(bone_name)
@@ -81,11 +80,13 @@ def main():
                         break
                 if weight <= 0.05:
                     continue
+                side_weighted += 1
                 world_position = mesh_obj.matrix_world @ vertex.co
                 along = (world_position - elbow_world).dot(axis)
                 t = along / segment_length
                 if t <= 0.0 or t >= 1.0:
                     continue
+                side_in_segment += 1
                 axis_point = elbow_world + axis * along
                 radial = world_position - axis_point
                 factor = expansion_factor(t, weight, peak_expansion)
@@ -94,16 +95,15 @@ def main():
                 new_world = axis_point + radial * factor
                 vertex.co = inverse_world @ new_world
                 side_changed += 1
-                side_weighted += 1
                 side_max = max(side_max, factor)
         total_changed += side_changed
-        max_expansion = max(max_expansion, side_max)
         reports.append({
             "side": side.lower(),
             "bone": bone_name,
             "segment_length_m": round(segment_length, 6),
-            "vertices_modified": side_changed,
             "weighted_vertices_considered": side_weighted,
+            "weighted_vertices_inside_forearm_segment": side_in_segment,
+            "vertices_modified": side_changed,
             "max_radial_expansion_factor": round(side_max, 5),
         })
 
