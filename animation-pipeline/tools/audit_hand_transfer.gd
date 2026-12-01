@@ -145,10 +145,17 @@ func _one_hand(sk: Skeleton3D, torso_inverse: Transform3D, indices: Array, shoul
 	var hand_in_forearm := forearm_inverse * hand
 	var torso_q := local_hand.basis.get_rotation_quaternion()
 	var forearm_q := hand_in_forearm.basis.get_rotation_quaternion()
+	var hand_world := sk.global_transform * hand
+	var forearm_world := sk.global_transform * forearm
+	var hand_world_q := hand_world.basis.get_rotation_quaternion()
+	var forearm_world_q := forearm_world.basis.get_rotation_quaternion()
 	return {
 		"hand_position_torso_normalized": _vec3(local_hand.origin / shoulder_width),
 		"hand_rotation_torso_xyzw": [torso_q.x, torso_q.y, torso_q.z, torso_q.w],
 		"hand_rotation_forearm_xyzw": [forearm_q.x, forearm_q.y, forearm_q.z, forearm_q.w],
+		"hand_rotation_skeleton_xyzw": [hand.basis.get_rotation_quaternion().x, hand.basis.get_rotation_quaternion().y, hand.basis.get_rotation_quaternion().z, hand.basis.get_rotation_quaternion().w],
+		"hand_rotation_world_xyzw": [hand_world_q.x, hand_world_q.y, hand_world_q.z, hand_world_q.w],
+		"forearm_rotation_world_xyzw": [forearm_world_q.x, forearm_world_q.y, forearm_world_q.z, forearm_world_q.w],
 		"upper_arm_length_shoulder_widths": shoulder.origin.distance_to(elbow.origin) / shoulder_width,
 		"forearm_length_shoulder_widths": elbow.origin.distance_to(hand.origin) / shoulder_width
 	}
