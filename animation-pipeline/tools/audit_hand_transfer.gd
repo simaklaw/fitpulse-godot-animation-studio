@@ -371,7 +371,7 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 		}
 	return report
 
-func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3]) -> void:
+func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3], min_hand_weight: float = 0.05) -> void:
 	if node is MeshInstance3D and node.mesh != null and node.skin != null:
 		var skin: Skin = node.skin
 		for surface_index in node.mesh.get_surface_count():
@@ -409,10 +409,10 @@ func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, p
 					)
 					skinned_world_position += (skin_matrix * vertices[vertex_index]) * weight
 					total_weight += weight
-				if hand_weight > 0.05 and total_weight > 0.000001:
+				if hand_weight >= min_hand_weight and total_weight > 0.000001:
 					points.append(skinned_world_position / total_weight)
 	for child in node.get_children():
-		_collect_hand_surface_points(child, sk, hand_index, points)
+		_collect_hand_surface_points(child, sk, hand_index, points, min_hand_weight)
 
 
  
@@ -828,7 +828,14 @@ func _hand_anatomy_axes(root: Node, sk: Skeleton3D, side: String, is_source: boo
 		# hand-bone quaternion written by retargeting. The principal axis follows
 		# the fingers; the transverse PCA axis resolves the palm normal.
 		var target_points: Array[Vector3] = []
-		_collect_hand_surface_points(root, sk, hand_index, target_points)
+		var selected_weight_threshold := 0.05
+		for threshold in [0.9, 0.75, 0.5, 0.25, 0.05]:
+			var candidate_points: Array[Vector3] = []
+			_collect_hand_surface_points(root, sk, hand_index, candidate_points, float(threshold))
+			if candidate_points.size() >= 500 or (threshold == 0.05 and candidate_points.size() >= 100):
+				target_points = candidate_points
+				selected_weight_threshold = float(threshold)
+				break
 		if target_points.size() < 100:
 			return {"available": false, "error": "insufficient skinned target hand surface", "surface_vertices": target_points.size()}
 		var centroid := Vector3.ZERO
@@ -850,6 +857,7 @@ func _hand_anatomy_axes(root: Node, sk: Skeleton3D, side: String, is_source: boo
 			"available": true,
 			"measurement": "skinned_hand_surface_pca",
 			"surface_vertices": target_points.size(),
+			"hand_weight_threshold": selected_weight_threshold,
 			"finger_dir_world": _vec3(target_finger),
 			"spread_dir_world": _vec3(target_spread),
 			"palm_normal_world": _vec3(target_palm)
