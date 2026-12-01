@@ -347,7 +347,25 @@ func _render(a: Dictionary) -> void:
 		await process_frame; await RenderingServer.frame_post_draw
 		if not _save_visible_frame(vp, dir+"/still_%d.png"%(s+4), "still_%d"%(s+4)):
 			quit(1); return
-	print("RENDER OK frames=%d"%n); quit(0)
+	# Dedicated upper-body closeups for hand, elbow and forearm review.
+	# Capture three representative phases from both front and side cameras.
+	var closeup_times: Array[float] = [0.0, length * 0.5, length * 0.9]
+	cam.fov = 32.0
+	for closeup_index in closeup_times.size():
+		pl.seek(closeup_times[closeup_index], true)
+		cam.position = Vector3(0, 1.2, 2.3)
+		cam.look_at(Vector3(0, 1.18, 0), Vector3.UP)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if not _save_visible_frame(vp, dir+"/hand_forearm_front_%02d.png"%closeup_index, "hand_forearm_front_%02d"%closeup_index):
+			quit(1); return
+		cam.position = Vector3(2.3, 1.2, 0)
+		cam.look_at(Vector3(0, 1.18, 0), Vector3.UP)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if not _save_visible_frame(vp, dir+"/hand_forearm_side_%02d.png"%closeup_index, "hand_forearm_side_%02d"%closeup_index):
+			quit(1); return
+	print("RENDER OK frames=%d closeups=%d"%[n, closeup_times.size() * 2]); quit(0)
 
 func _save_visible_frame(vp: SubViewport, path: String, label: String) -> bool:
 	var img: Image = vp.get_texture().get_image()
