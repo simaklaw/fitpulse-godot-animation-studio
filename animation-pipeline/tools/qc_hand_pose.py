@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent QC for hand rotation transfer, separating motion from rest-pose offsets."""
+"""Independent QC of hand orientation relative to each forearm in synchronized frames."""
 from __future__ import annotations
 import argparse
 import json
@@ -44,7 +44,8 @@ def evaluate_report(report, tolerance_deg=2.0, minimum_samples=8):
     gates = []
     rest_offsets = {}
     maxima = {side: 0.0 for side in sides}
-    sample_count = 0
+    world_delta_maxima = {side: 0.0 for side in sides}
+    measured = {side: 0 for side in sides}
 
     gates.append({
         "name": "minimum paired samples",
@@ -53,51 +54,59 @@ def evaluate_report(report, tolerance_deg=2.0, minimum_samples=8):
         "threshold": minimum_samples,
     })
     for side in sides:
-        if side not in source_rest or side not in target_rest:
-            gates.append({"name": f"{side} rest hand orientations present", "pass": False, "value": "missing"})
-            continue
         try:
-            sr = source_rest[side]["hand_rotation_world_xyzw"]
-            tr = target_rest[side]["hand_rotation_world_xyzw"]
+            sr = source_rest[side]["hand_rotation_forearm_xyzw"]
+            tr = target_rest[side]["hand_rotation_forearm_xyzw"]
             rest_offsets[side] = round(q_angle_deg(sr, tr), 4)
         except (KeyError, TypeError, ValueError):
-            gates.append({"name": f"{side} rest hand orientations present", "pass": False, "value": "invalid"})
+            gates.append({"name": f"{side} rest hand orientations present", "pass": False, "value": "missing/invalid"})
             continue
         gates.append({"name": f"{side} rest hand orientations present", "pass": True, "value": rest_offsets[side]})
 
     for index, row in enumerate(samples):
         for side in sides:
             try:
-                sr = source_rest[side]["hand_rotation_world_xyzw"]
-                tr = target_rest[side]["hand_rotation_world_xyzw"]
-                sc = row["source"][side]["hand_rotation_world_xyzw"]
-                tc = row["target"][side]["hand_rotation_world_xyzw"]
-                source_delta = q_multiply(sc, q_inverse(sr))
-                target_delta = q_multiply(tc, q_inverse(tr))
-                error = q_angle_deg(source_delta, target_delta)
+                source_local = row["source"][side]["hand_rotation_forearm_xyzw"]
+                target_local = row["target"][side]["hand_rotation_forearm_xyzw"]
+                local_error = q_angle_deg(source_local, target_local)
             except (KeyError, TypeError, ValueError):
-                gates.append({"name": f"sample {index} {side} hand rotation present", "pass": False, "value": "missing/invalid"})
+                gates.append({"name": f"sample {index} {side} local hand orientation present", "pass": False, "value": "missing/invalid"})
                 continue
-            maxima[side] = max(maxima[side], error)
-            sample_count += 1
+            maxima[side] = max(maxima[side], local_error)
+            measured[side] += 1
+
+            # World-space motion delta is retained as a secondary diagnostic. The
+            # acceptance gate is parent-relative, which is the palm/wrist relationship.
+            try:
+                source_rest_world = source_rest[side]["hand_rotation_world_xyzw"]
+                target_rest_world = target_rest[side]["hand_rotation_world_xyzw"]
+                source_world = row["source"][side]["hand_rotation_world_xyzw"]
+                target_world = row["target"][side]["hand_rotation_world_xyzw"]
+                source_delta = q_multiply(source_world, q_inverse(source_rest_world))
+                target_delta = q_multiply(target_world, q_inverse(target_rest_world))
+                world_error = q_angle_deg(source_delta, target_delta)
+                world_delta_maxima[side] = max(world_delta_maxima[side], world_error)
+            except (KeyError, TypeError, ValueError):
+                pass
 
     for side in sides:
         gates.append({
-            "name": f"{side} hand motion delta error <= {tolerance_deg:g} deg",
+            "name": f"{side} hand orientation relative to forearm <= {tolerance_deg:g} deg",
             "pass": maxima[side] <= tolerance_deg,
             "value": round(maxima[side], 4),
             "threshold": tolerance_deg,
         })
     gates.append({
         "name": "both hands measured at every sample",
-        "pass": sample_count == len(samples) * len(sides),
-        "value": sample_count,
-        "expected": len(samples) * len(sides),
+        "pass": all(measured[side] == len(samples) for side in sides),
+        "value": measured,
+        "expected_per_hand": len(samples),
     })
     return {
         "verdict": "PASS" if all(gate["pass"] for gate in gates) else "FAIL",
-        "rest_pose_orientation_offsets_deg": rest_offsets,
-        "max_motion_delta_error_deg": {side: round(value, 4) for side, value in maxima.items()},
+        "rest_pose_hand_to_forearm_offset_deg": rest_offsets,
+        "max_hand_to_forearm_error_deg": {side: round(value, 4) for side, value in maxima.items()},
+        "world_motion_delta_error_deg": {side: round(value, 4) for side, value in world_delta_maxima.items()},
         "sample_count": len(samples),
         "gates": gates,
     }
