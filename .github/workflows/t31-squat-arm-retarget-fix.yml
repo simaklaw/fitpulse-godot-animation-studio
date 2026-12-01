@@ -100,6 +100,8 @@ jobs:
           set -euo pipefail
           python3 animation-pipeline/tools/qc_glb_retarget.py \
             out/bodyweight_squat_meshy.glb \
+            animation-pipeline/reports/meshy_bone_map.json \
+            --exercise bodyweight_squat \
             --json out/qc_glb_report.json
           test -s out/qc_glb_report.json
 
