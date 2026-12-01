@@ -23,16 +23,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Blender
+      - name: Install Blender and glTF importer dependency
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
 
       - name: Inspect Meshy armature, hand weights and wrist topology
         run: |
           set -euo pipefail
           blender --version
           mkdir -p out
+          blender --background --python-expr "import sys; print('Blender Python:', sys.version); print('Python paths:', sys.path)" 2>&1 | tee out/blender_environment.log
+          blender --background --python-expr "import numpy; print('NumPy:', numpy.__version__)" 2>&1 | tee -a out/blender_environment.log
           blender --background --python animation-pipeline/tools/audit_meshy_hands_blender.py -- \
             characters/meshy/meshy_rigged.glb out/meshy_hand_rig_audit.json \
             2>&1 | tee out/blender_audit.log
@@ -46,5 +48,6 @@ jobs:
           path: |
             out/meshy_hand_rig_audit.json
             out/blender_audit.log
+            out/blender_environment.log
           if-no-files-found: warn
           retention-days: 14
