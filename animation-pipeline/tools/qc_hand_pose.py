@@ -57,8 +57,8 @@ def evaluate_report(report, tolerance_deg=2.0, minimum_samples=8):
             gates.append({"name": f"{side} rest hand orientations present", "pass": False, "value": "missing"})
             continue
         try:
-            sr = source_rest[side]["hand_rotation_skeleton_xyzw"]
-            tr = target_rest[side]["hand_rotation_skeleton_xyzw"]
+            sr = source_rest[side]["hand_rotation_world_xyzw"]
+            tr = target_rest[side]["hand_rotation_world_xyzw"]
             rest_offsets[side] = round(q_angle_deg(sr, tr), 4)
         except (KeyError, TypeError, ValueError):
             gates.append({"name": f"{side} rest hand orientations present", "pass": False, "value": "invalid"})
@@ -68,10 +68,10 @@ def evaluate_report(report, tolerance_deg=2.0, minimum_samples=8):
     for index, row in enumerate(samples):
         for side in sides:
             try:
-                sr = source_rest[side]["hand_rotation_skeleton_xyzw"]
-                tr = target_rest[side]["hand_rotation_skeleton_xyzw"]
-                sc = row["source"][side]["hand_rotation_skeleton_xyzw"]
-                tc = row["target"][side]["hand_rotation_skeleton_xyzw"]
+                sr = source_rest[side]["hand_rotation_world_xyzw"]
+                tr = target_rest[side]["hand_rotation_world_xyzw"]
+                sc = row["source"][side]["hand_rotation_world_xyzw"]
+                tc = row["target"][side]["hand_rotation_world_xyzw"]
                 source_delta = q_multiply(sc, q_inverse(sr))
                 target_delta = q_multiply(tc, q_inverse(tr))
                 error = q_angle_deg(source_delta, target_delta)
