@@ -115,7 +115,7 @@ func _run(a: Dictionary) -> void:
 func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, source_sk: Skeleton3D) -> Dictionary:
 	# Read-only fit test: place source finger joint centers relative to each target wrist,
 	# then measure how much target hand surface lies near the candidate finger segments.
-	var report := {"method": "source_finger_rest_offsets_rebased_to_target_hand", "sides": {}}
+	var report := {"method": "source_finger_rest_offsets_rebased_to_target_hand_world_space", "distance_units": "meters", "sides": {}}
 	for side in ["l", "r"]:
 		var source_hand_index := source_sk.find_bone("hand_" + side)
 		var target_hand_index := target_sk.find_bone("LeftHand" if side == "l" else "RightHand")
@@ -130,10 +130,10 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			continue
 
 		var source_hand_rest := source_sk.get_bone_global_rest(source_hand_index)
-		var target_hand_rest := target_sk.get_bone_global_rest(target_hand_index)
+		var target_hand_rest_world := target_sk.global_transform * target_sk.get_bone_global_rest(target_hand_index)
 		var target_radius := 0.0
 		for point in target_points:
-			target_radius = maxf(target_radius, point.distance_to(target_hand_rest.origin))
+			target_radius = maxf(target_radius, point.distance_to(target_hand_rest_world.origin))
 
 		var source_finger_names: Array = [
 			"thumb_01_" + side, "thumb_02_" + side, "thumb_03_" + side,
@@ -159,7 +159,7 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 		var target_bone_origins: Dictionary = {}
 		for bone_name in source_relative_origins:
 			var relative_origin: Vector3 = source_relative_origins[bone_name]
-			var candidate := target_hand_rest * Transform3D(Basis.IDENTITY, relative_origin * scale)
+			var candidate := target_hand_rest_world * Transform3D(Basis.IDENTITY, relative_origin * scale)
 			target_bone_origins[bone_name] = candidate.origin
 
 		var chains := {
@@ -224,7 +224,6 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 
 func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3]) -> void:
 	if node is MeshInstance3D and node.mesh != null:
-		var local_to_skeleton: Transform3D = sk.global_transform.affine_inverse() * node.global_transform
 		for surface_index in node.mesh.get_surface_count():
 			var arrays: Array = node.mesh.surface_get_arrays(surface_index)
 			if arrays.size() <= Mesh.ARRAY_WEIGHTS or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
@@ -242,7 +241,8 @@ func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, p
 					if bones[offset] == hand_index:
 						hand_weight = maxf(hand_weight, weights[offset])
 				if hand_weight > 0.05:
-					points.append(local_to_skeleton * vertices[vertex_index])
+					# Mesh surface points and target wrist origin are both measured in world meters.
+					points.append(node.global_transform * vertices[vertex_index])
 	for child in node.get_children():
 		_collect_hand_surface_points(child, sk, hand_index, points)
 
