@@ -190,3 +190,5 @@ fi
   cat out/qc_hand_pose_report.json
   cat out/r2_publish_status.txt
 } >> "$GITHUB_STEP_SUMMARY"
+
+# Run is guarded by the workflow concurrency group to avoid duplicate paid Meshy submissions.
