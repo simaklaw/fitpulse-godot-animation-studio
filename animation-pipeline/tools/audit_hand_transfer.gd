@@ -72,7 +72,7 @@ func _run(a: Dictionary) -> void:
 		"source_hand_skin_weights": _hand_skin_weights(source_root, source_skeleton),
 		"target_hand_skin_weights": _hand_skin_weights(target_root, target_skeleton),
 		"source_finger_tracks": _finger_track_report(source_skeleton, source_clip),
-		"finger_geometry_fit": _finger_geometry_fit_report(source_root, target_root, source_skeleton, target_skeleton),
+		"finger_geometry_fit": _finger_geometry_fit_report(source_root, target_root, source_skeleton, target_skeleton, str(a["report"]).get_base_dir()),
 		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
 		"target_rest_pose": _measure_hands(target_skeleton, ["Spine"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"], true),
 		"samples": []
@@ -112,7 +112,7 @@ func _run(a: Dictionary) -> void:
 
 
 
-func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk: Skeleton3D, target_sk: Skeleton3D) -> Dictionary:
+func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk: Skeleton3D, target_sk: Skeleton3D, debug_dir: String) -> Dictionary:
 	# Read-only fit test: place source finger joint centers relative to each target wrist,
 	# then measure how much target hand surface lies near the candidate finger segments.
 	var report := {"method": "source_rest_joint_offsets_rebased_to_target_hand_world_space", "placement_basis": "source bind/rest joint positions; source clip rotations are reported separately", "distance_units": "meters", "sides": {}}
@@ -281,6 +281,14 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 				best_bone_origins = candidate_origins
 				best_digit_reports = candidate_fit
 
+		var overlay_path := _render_finger_fit_debug_png(
+			target_points,
+			target_hand_rest_world,
+			target_mesh_centroid_local,
+			best_bone_origins,
+			side,
+			debug_dir
+		)
 		report["sides"][side] = {
 			"available": true,
 			"source_finger_axis_local": _vec3(source_finger_axis_local),
@@ -300,6 +308,7 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 			"uniform_fit_scale": scale,
 			"best_variant_by_10mm_coverage": best_variant,
 			"best_variant_minimum_assigned_10mm": best_score,
+			"debug_overlay_path": overlay_path,
 			"alignment_variants": alignment_variants,
 			"candidate_joint_origins_target_skeleton": best_bone_origins,
 			"digit_surface_fit": best_digit_reports
@@ -393,6 +402,166 @@ func _collect_hand_group_surface_points(node: Node, sk: Skeleton3D, selected_bon
 					points.append(skinned_world_position / total_weight)
 	for child in node.get_children():
 		_collect_hand_group_surface_points(child, sk, selected_bones, points)
+
+
+func _render_finger_fit_debug_png(
+	target_points: Array[Vector3],
+	hand_world: Transform3D,
+	hand_centroid_local: Vector3,
+	bone_origins_world: Dictionary,
+	side: String,
+	debug_dir: String
+) -> String:
+	# Read-only diagnostic image: real skinned Meshy hand vertices in blue,
+	# candidate source-derived finger bone chains in individual colors.
+	const PANEL_W := 512
+	const IMAGE_H := 640
+	const MARGIN_X := 36
+	const MARGIN_Y := 34
+	const PLOT_W := 440
+	const PLOT_H := 560
+	var image := Image.create(PANEL_W * 2, IMAGE_H, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.97, 0.975, 0.985, 1.0))
+	var local_points: Array[Vector3] = []
+	var inverse_hand := hand_world.affine_inverse()
+	for point in target_points:
+		local_points.append(inverse_hand * point)
+
+	var chains := {
+		"thumb": ["thumb_01_" + side, "thumb_02_" + side, "thumb_03_" + side],
+		"index": ["index_metacarpal_" + side, "index_01_" + side, "index_02_" + side, "index_03_" + side],
+		"middle": ["middle_metacarpal_" + side, "middle_01_" + side, "middle_02_" + side, "middle_03_" + side],
+		"ring": ["ring_metacarpal_" + side, "ring_01_" + side, "ring_02_" + side, "ring_03_" + side],
+		"pinky": ["pinky_metacarpal_" + side, "pinky_01_" + side, "pinky_02_" + side, "pinky_03_" + side]
+	}
+	var colors := {
+		"thumb": Color(0.95, 0.42, 0.12, 1.0),
+		"index": Color(0.08, 0.42, 0.88, 1.0),
+		"middle": Color(0.08, 0.62, 0.30, 1.0),
+		"ring": Color(0.58, 0.28, 0.78, 1.0),
+		"pinky": Color(0.86, 0.16, 0.20, 1.0)
+	}
+	var projections := [[0, 1], [2, 1]]
+	for panel_index in projections.size():
+		var axes: Array = projections[panel_index]
+		var axis_a := int(axes[0])
+		var axis_b := int(axes[1])
+		var min_a := INF
+		var max_a := -INF
+		var min_b := INF
+		var max_b := -INF
+		for point in local_points:
+			var a_value := _debug_axis_value(point, axis_a)
+			var b_value := _debug_axis_value(point, axis_b)
+			min_a = minf(min_a, a_value)
+			max_a = maxf(max_a, a_value)
+			min_b = minf(min_b, b_value)
+			max_b = maxf(max_b, b_value)
+		for bone_name in bone_origins_world:
+			var local_bone: Vector3 = inverse_hand * bone_origins_world[bone_name]
+			min_a = minf(min_a, _debug_axis_value(local_bone, axis_a))
+			max_a = maxf(max_a, _debug_axis_value(local_bone, axis_a))
+			min_b = minf(min_b, _debug_axis_value(local_bone, axis_b))
+			max_b = maxf(max_b, _debug_axis_value(local_bone, axis_b))
+		min_a -= 0.006
+		max_a += 0.006
+		min_b -= 0.006
+		max_b += 0.006
+		var x_offset := panel_index * PANEL_W
+		for point in local_points:
+			var screen := _debug_project_point(point, axis_a, axis_b, min_a, max_a, min_b, max_b, x_offset, MARGIN_X, MARGIN_Y, PLOT_W, PLOT_H)
+			_debug_draw_dot(image, screen, Color(0.31, 0.48, 0.68, 0.85), 1)
+		# Draw source-derived digit chains over the actual target surface.
+		for digit in chains:
+			var digit_points: Array[Vector3] = []
+			for bone_name in chains[digit]:
+				if bone_origins_world.has(bone_name):
+					digit_points.append(inverse_hand * bone_origins_world[bone_name])
+			if digit_points.size() < 2:
+				continue
+			var color: Color = colors[digit]
+			for segment_index in range(digit_points.size() - 1):
+				var p0 := _debug_project_point(digit_points[segment_index], axis_a, axis_b, min_a, max_a, min_b, max_b, x_offset, MARGIN_X, MARGIN_Y, PLOT_W, PLOT_H)
+				var p1 := _debug_project_point(digit_points[segment_index + 1], axis_a, axis_b, min_a, max_a, min_b, max_b, x_offset, MARGIN_X, MARGIN_Y, PLOT_W, PLOT_H)
+				_debug_draw_line(image, p0, p1, color, 3)
+				_debug_draw_dot(image, p0, color, 4)
+			var last_index := digit_points.size() - 1
+			var previous_length := digit_points[last_index].distance_to(digit_points[last_index - 1])
+			var tip_direction := (digit_points[last_index] - digit_points[last_index - 1]).normalized()
+			var tip := digit_points[last_index] + tip_direction * previous_length * 0.75
+			var tip_screen := _debug_project_point(tip, axis_a, axis_b, min_a, max_a, min_b, max_b, x_offset, MARGIN_X, MARGIN_Y, PLOT_W, PLOT_H)
+			var last_screen := _debug_project_point(digit_points[last_index], axis_a, axis_b, min_a, max_a, min_b, max_b, x_offset, MARGIN_X, MARGIN_Y, PLOT_W, PLOT_H)
+			_debug_draw_line(image, last_screen, tip_screen, color, 3)
+			_debug_draw_dot(image, tip_screen, color, 4)
+		# Mark the target mesh centroid in black.
+		var center_screen := _debug_project_point(hand_centroid_local, axis_a, axis_b, min_a, max_a, min_b, max_b, x_offset, MARGIN_X, MARGIN_Y, PLOT_W, PLOT_H)
+		_debug_draw_dot(image, center_screen, Color(0.05, 0.05, 0.05, 1.0), 5)
+
+	var output_path := debug_dir.path_join("finger_fit_" + side + ".png")
+	var absolute_path := ProjectSettings.globalize_path(output_path)
+	DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())
+	var save_error := image.save_png(absolute_path)
+	if save_error != OK:
+		push_error("finger fit debug image save failed: " + error_string(save_error))
+		return ""
+	return output_path
+
+func _debug_axis_value(point: Vector3, axis_index: int) -> float:
+	match axis_index:
+		0: return point.x
+		1: return point.y
+		_: return point.z
+
+func _debug_project_point(
+	point: Vector3,
+	axis_a: int,
+	axis_b: int,
+	min_a: float,
+	max_a: float,
+	min_b: float,
+	max_b: float,
+	x_offset: int,
+	margin_x: int,
+	margin_y: int,
+	plot_w: int,
+	plot_h: int
+) -> Vector2i:
+	var a_ratio := clampf((_debug_axis_value(point, axis_a) - min_a) / maxf(max_a - min_a, 0.0001), 0.0, 1.0)
+	var b_ratio := clampf((_debug_axis_value(point, axis_b) - min_b) / maxf(max_b - min_b, 0.0001), 0.0, 1.0)
+	return Vector2i(x_offset + margin_x + int(round(a_ratio * float(plot_w))), margin_y + plot_h - int(round(b_ratio * float(plot_h))))
+
+func _debug_draw_dot(image: Image, center: Vector2i, color: Color, radius: int) -> void:
+	for y in range(-radius, radius + 1):
+		for x in range(-radius, radius + 1):
+			if x * x + y * y > radius * radius:
+				continue
+			var px := center.x + x
+			var py := center.y + y
+			if px >= 0 and py >= 0 and px < image.get_width() and py < image.get_height():
+				image.set_pixel(px, py, color)
+
+func _debug_draw_line(image: Image, start: Vector2i, finish: Vector2i, color: Color, thickness: int) -> void:
+	var x0 := start.x
+	var y0 := start.y
+	var x1 := finish.x
+	var y1 := finish.y
+	var dx := absi(x1 - x0)
+	var sx := 1 if x0 < x1 else -1
+	var dy := -absi(y1 - y0)
+	var sy := 1 if y0 < y1 else -1
+	var error_value := dx + dy
+	while true:
+		_debug_draw_dot(image, Vector2i(x0, y0), color, thickness)
+		if x0 == x1 and y0 == y1:
+			break
+		var twice_error := 2 * error_value
+		if twice_error >= dy:
+			error_value += dy
+			x0 += sx
+		if twice_error <= dx:
+			error_value += dx
+			y0 += sy
+
 
 func _finger_surface_fit(
 	target_bone_origins: Dictionary,

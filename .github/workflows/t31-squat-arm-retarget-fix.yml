@@ -175,6 +175,8 @@ jobs:
             out/retargeted_arm_pose_report.json
             out/qc_arm_pose_report.json
             out/hand_transfer_diagnostic.json
+            out/finger_fit_l.png
+            out/finger_fit_r.png
             out/qc_hand_pose_report.json
             out/godot_retarget.log
             out/preview.webm
