@@ -163,10 +163,35 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 			continue
 
 		var scale := target_radius / source_max_radius
+		# Source and target have different hand-local forward axes. Estimate the
+		# target finger axis from the actual skinned hand surface; align the source
+		# finger skeleton axis before measuring the candidate joint locations.
+		var source_axis_sum := Vector3.ZERO
+		for tip_name in ["index_03_" + side, "middle_03_" + side, "ring_03_" + side, "pinky_03_" + side]:
+			if source_relative_origins.has(tip_name):
+				source_axis_sum += source_relative_origins[tip_name]
+		if source_axis_sum.length() <= 0.0001:
+			report["sides"][side] = {"available": false, "error": "source finger axis could not be measured"}
+			continue
+		var source_finger_axis_local := source_axis_sum.normalized()
+		var target_finger_axis_world := _principal_axis(target_points)
+		if target_finger_axis_world.length() <= 0.0001:
+			report["sides"][side] = {"available": false, "error": "target mesh finger axis could not be measured"}
+			continue
+		var target_centroid := Vector3.ZERO
+		for point in target_points:
+			target_centroid += point
+		target_centroid /= float(target_points.size())
+		if target_finger_axis_world.dot(target_centroid - target_hand_rest_world.origin) < 0.0:
+			target_finger_axis_world = -target_finger_axis_world
+		var target_finger_axis_local := (target_hand_rest_world.basis.inverse() * target_finger_axis_world).normalized()
+		var axis_alignment := Quaternion(source_finger_axis_local, target_finger_axis_local)
+		var axis_alignment_basis := Basis(axis_alignment)
 		var target_bone_origins: Dictionary = {}
 		for bone_name in source_relative_origins:
 			var relative_origin: Vector3 = source_relative_origins[bone_name]
-			var candidate := target_hand_rest_world * Transform3D(Basis.IDENTITY, relative_origin * scale)
+			var aligned_origin := axis_alignment_basis * relative_origin
+			var candidate := target_hand_rest_world * Transform3D(Basis.IDENTITY, aligned_origin * scale)
 			target_bone_origins[bone_name] = candidate.origin
 
 		var chains := {
@@ -220,6 +245,9 @@ func _finger_geometry_fit_report(target_root: Node, target_sk: Skeleton3D, sourc
 
 		report["sides"][side] = {
 			"available": true,
+			"source_finger_axis_local": _vec3(source_finger_axis_local),
+			"target_mesh_finger_axis_local": _vec3(target_finger_axis_local),
+			"axis_alignment_angle_deg": rad_to_deg(source_finger_axis_local.angle_to(target_finger_axis_local)),
 			"hand_weighted_vertices": target_points.size(),
 			"target_hand_radius_m": target_radius,
 			"source_hand_radius_in_source_units": source_max_radius,
@@ -268,6 +296,27 @@ func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, p
 					points.append(skinned_world_position / total_weight)
 	for child in node.get_children():
 		_collect_hand_surface_points(child, sk, hand_index, points)
+
+
+func _principal_axis(points: Array[Vector3]) -> Vector3:
+	if points.size() < 3:
+		return Vector3.ZERO
+	var centroid := Vector3.ZERO
+	for point in points:
+		centroid += point
+	centroid /= float(points.size())
+	var axis := (points[0] - centroid).normalized()
+	if axis.length() <= 0.0001:
+		axis = Vector3.RIGHT
+	for iteration in 16:
+		var next_axis := Vector3.ZERO
+		for point in points:
+			var delta := point - centroid
+			next_axis += delta * delta.dot(axis)
+		if next_axis.length() <= 0.0000001:
+			return Vector3.ZERO
+		axis = next_axis.normalized()
+	return axis
 
 func _point_segment_distance(point: Vector3, segment_start: Vector3, segment_end: Vector3) -> float:
 	var segment := segment_end - segment_start
