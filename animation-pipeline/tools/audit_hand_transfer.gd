@@ -102,6 +102,13 @@ func _run(a: Dictionary) -> void:
 			"target": target_pose
 		})
 
+		# Three representative frames: top, near the bottom of the squat, and cycle end.
+		if sample_index == 0 or sample_index == SAMPLE_COUNT / 2 - 1 or sample_index == SAMPLE_COUNT - 1:
+			var frame_report: Dictionary = report["samples"][report["samples"].size() - 1]
+			frame_report["source_forearm_geometry_pose"] = _forearm_geometry_report(source_root, source_skeleton, true, true)
+			frame_report["target_forearm_geometry_pose"] = _forearm_geometry_report(target_root, target_skeleton, false, true)
+			report["samples"][report["samples"].size() - 1] = frame_report
+
 		for side in ["l", "r"]:
 			var source_axes := _hand_anatomy_axes(source_skeleton, side, true, false)
 			var target_axes := _hand_anatomy_axes(target_skeleton, side, false, false)
@@ -938,11 +945,12 @@ func _hand_skin_weights(root: Node, sk: Skeleton3D) -> Dictionary:
 	_count_skin_weights(root, sk, result, lh, rh, lf, rf)
 	return result
 
-func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool) -> Dictionary:
+func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool, use_current_pose: bool = false) -> Dictionary:
 	var result := {
 		"available": true,
 		"units": "meters",
-		"method": "bind-pose skinned surface p95 radial distance per forearm zone; normalized by elbow-to-wrist segment length",
+		"method": "skinned surface p95 radial distance per forearm zone; normalized by elbow-to-wrist segment length",
+		"pose": "current_animation_pose" if use_current_pose else "bind_rest",
 		"forearm_weight_min": 0.15,
 		"sides": {}
 	}
@@ -954,8 +962,10 @@ func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool) -> Di
 		if forearm_index < 0 or hand_index < 0:
 			result["sides"][side] = {"available": false, "error": "forearm/hand bone missing"}
 			continue
-		var elbow_world := (sk.global_transform * sk.get_bone_global_rest(forearm_index)).origin
-		var wrist_world := (sk.global_transform * sk.get_bone_global_rest(hand_index)).origin
+		var elbow_local: Transform3D = sk.get_bone_global_pose(forearm_index) if use_current_pose else sk.get_bone_global_rest(forearm_index)
+		var wrist_local: Transform3D = sk.get_bone_global_pose(hand_index) if use_current_pose else sk.get_bone_global_rest(hand_index)
+		var elbow_world := (sk.global_transform * elbow_local).origin
+		var wrist_world := (sk.global_transform * wrist_local).origin
 		var segment := wrist_world - elbow_world
 		var segment_length := segment.length()
 		if segment_length <= 0.0001:
@@ -964,7 +974,7 @@ func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool) -> Di
 		var axis := segment / segment_length
 		var points: Array[Vector3] = []
 		var point_weights: Array[float] = []
-		_collect_bone_weighted_surface_points(root, sk, forearm_index, points, point_weights)
+		_collect_bone_weighted_surface_points(root, sk, forearm_index, points, point_weights, use_current_pose)
 		if points.size() < 30:
 			result["sides"][side] = {
 				"available": false,
@@ -1023,7 +1033,7 @@ func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool) -> Di
 	return result
 
 
-func _collect_bone_weighted_surface_points(node: Node, sk: Skeleton3D, target_bone_index: int, points: Array[Vector3], point_weights: Array[float]) -> void:
+func _collect_bone_weighted_surface_points(node: Node, sk: Skeleton3D, target_bone_index: int, points: Array[Vector3], point_weights: Array[float], use_current_pose: bool) -> void:
 	if node is MeshInstance3D and node.mesh != null and node.skin != null:
 		var skin: Skin = node.skin
 		for surface_index in node.mesh.get_surface_count():
@@ -1054,9 +1064,10 @@ func _collect_bone_weighted_surface_points(node: Node, sk: Skeleton3D, target_bo
 						continue
 					if bone_index == target_bone_index:
 						forearm_weight += weight
+					var bone_transform: Transform3D = sk.get_bone_global_pose(bone_index) if use_current_pose else sk.get_bone_global_rest(bone_index)
 					var skin_matrix: Transform3D = (
 						sk.global_transform
-						* sk.get_bone_global_rest(bone_index)
+						* bone_transform
 						* skin.get_bind_pose(bind_index)
 					)
 					skinned_world_position += (skin_matrix * vertices[vertex_index]) * weight
@@ -1065,7 +1076,7 @@ func _collect_bone_weighted_surface_points(node: Node, sk: Skeleton3D, target_bo
 					points.append(skinned_world_position / total_weight)
 					point_weights.append(forearm_weight)
 	for child in node.get_children():
-		_collect_bone_weighted_surface_points(child, sk, target_bone_index, points, point_weights)
+		_collect_bone_weighted_surface_points(child, sk, target_bone_index, points, point_weights, use_current_pose)
 
 
 func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int, rh: int, lf: int, rf: int) -> void:
