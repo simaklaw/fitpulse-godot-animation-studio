@@ -9,11 +9,11 @@ import bpy
 import bmesh
 import json
 import sys
-from collections import defaultdict, deque
+from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from meshy_rig_metrics import distance3, summarize_weighted_points
+from meshy_rig_metrics import connected_component_membership, distance3, summarize_weighted_points
 
 
 def args_after_dash():
@@ -27,29 +27,9 @@ def args_after_dash():
 
 
 def connected_components(mesh):
-    adjacency = [[] for _ in mesh.vertices]
-    for edge in mesh.edges:
-        a, b = edge.vertices
-        adjacency[a].append(b)
-        adjacency[b].append(a)
-    seen = set()
-    sizes = []
-    for start in range(len(mesh.vertices)):
-        if start in seen:
-            continue
-        queue = [start]
-        seen.add(start)
-        count = 0
-        while queue:
-            vertex = queue.pop()
-            count += 1
-            for neighbor in adjacency[vertex]:
-                if neighbor not in seen:
-                    seen.add(neighbor)
-                    queue.append(neighbor)
-        sizes.append(count)
-    sizes.sort(reverse=True)
-    return sizes
+    return connected_component_membership(
+        len(mesh.vertices), [tuple(edge.vertices) for edge in mesh.edges]
+    )
 
 
 def matrix_rows(matrix):
@@ -125,8 +105,13 @@ def main():
         mesh = obj.data
         bm = bmesh.new()
         bm.from_mesh(mesh)
+        bm.verts.index_update()
         nonmanifold = sum(1 for edge in bm.edges if not edge.is_manifold)
-        boundary = sum(1 for edge in bm.edges if edge.is_boundary)
+        boundary_edges = [
+            tuple(sorted((edge.verts[0].index, edge.verts[1].index)))
+            for edge in bm.edges if edge.is_boundary
+        ]
+        boundary = len(boundary_edges)
         bm.free()
 
         group_by_index = {group.index: group.name for group in obj.vertex_groups}
@@ -164,6 +149,39 @@ def main():
             name: summarize_weighted_points(rows) for name, rows in group_points.items()
         }
         components = connected_components(mesh)
+        component_by_vertex = [0] * len(mesh.vertices)
+        component_vertex_counts = [len(component) for component in components]
+        for component_id, component in enumerate(components):
+            for vertex_index in component:
+                component_by_vertex[vertex_index] = component_id
+        component_boundary_counts = [0] * len(components)
+        for a, b in boundary_edges:
+            component_id = component_by_vertex[a]
+            if component_by_vertex[b] == component_id:
+                component_boundary_counts[component_id] += 1
+
+        hand_component_rows = defaultdict(lambda: defaultdict(list))
+        for vertex in mesh.vertices:
+            component_id = component_by_vertex[vertex.index]
+            world_position = obj.matrix_world @ vertex.co
+            for assignment in vertex.groups:
+                group_name = group_by_index.get(assignment.group, str(assignment.group))
+                if group_name in ("LeftHand", "RightHand") and assignment.weight > 0.05:
+                    hand_component_rows[group_name][component_id].append(
+                        (world_position, float(assignment.weight))
+                    )
+        hand_component_summary = {}
+        for group_name, component_rows in hand_component_rows.items():
+            summaries = []
+            for component_id, rows in component_rows.items():
+                summary = summarize_weighted_points(rows)
+                summary["component_id"] = component_id
+                summary["component_vertex_count"] = component_vertex_counts[component_id]
+                summary["component_boundary_edges"] = component_boundary_counts[component_id]
+                summaries.append(summary)
+            summaries.sort(key=lambda item: (-item["vertex_count"], item["component_id"]))
+            hand_component_summary[group_name] = summaries[:20]
+
         modifiers = [{
             "name": modifier.name,
             "type": modifier.type,
@@ -181,8 +199,9 @@ def main():
             "modifiers": modifiers,
             "nonmanifold_edges": nonmanifold,
             "boundary_edges": boundary,
-            "connected_component_vertex_counts_top20": components[:20],
+            "connected_component_vertex_counts_top20": component_vertex_counts[:20],
             "connected_component_count": len(components),
+            "hand_connected_components": hand_component_summary,
             "zero_weight_vertices": zero_weight,
             "max_vertex_influences": max_influences,
             "vertex_group_count": len(obj.vertex_groups),
