@@ -39,6 +39,8 @@ jobs:
             characters/meshy/meshy_rigged.glb out/meshy_hand_rig_audit.json \
             2>&1 | tee out/blender_audit.log
           test -s out/meshy_hand_rig_audit.json
+          echo "===== FULL MESHY RIG AUDIT JSON ====="
+          cat out/meshy_hand_rig_audit.json
 
       - name: Upload read-only audit report
         if: always()
