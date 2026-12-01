@@ -28,6 +28,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends blender python3-numpy
 
+      - name: Unit tests for spatial audit metrics
+        run: |
+          set -euo pipefail
+          python3 -m unittest animation-pipeline/tests/test_meshy_rig_metrics.py -v
+
       - name: Inspect Meshy armature, hand weights and wrist topology
         run: |
           set -euo pipefail
