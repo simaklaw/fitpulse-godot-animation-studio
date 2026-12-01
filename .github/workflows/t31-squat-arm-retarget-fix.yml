@@ -11,6 +11,8 @@ on:
       - "animation-pipeline/tools/preview_source_squat.gd"
       - "animation-pipeline/tools/audit_retargeted_squat_arms.gd"
       - "animation-pipeline/tools/audit_hand_transfer.gd"
+      - "animation-pipeline/tools/qc_hand_pose.py"
+      - "animation-pipeline/tests/test_qc_hand_pose.py"
       - "animation-pipeline/tools/qc_arm_pose.py"
       - "animation-pipeline/tests/test_qc_arm_pose.py"
   pull_request:
@@ -64,6 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s animation-pipeline/tests -p "test_qc_arm_pose.py" -v
+          python3 -m unittest animation-pipeline/tests/test_qc_hand_pose.py -v
 
       - name: Render original source mocap without retargeting
         run: |
@@ -130,6 +133,14 @@ jobs:
             --report out/hand_transfer_diagnostic.json
           test -s out/hand_transfer_diagnostic.json
 
+      - name: Strict hand rotation delta QC
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_hand_pose.py \
+            out/hand_transfer_diagnostic.json \
+            --json out/qc_hand_pose_report.json
+          test -s out/qc_hand_pose_report.json
+
       - name: Render retargeted Meshy animation for visual review
         run: |
           set -euo pipefail
@@ -162,6 +173,7 @@ jobs:
             out/retargeted_arm_pose_report.json
             out/qc_arm_pose_report.json
             out/hand_transfer_diagnostic.json
+            out/qc_hand_pose_report.json
             out/godot_retarget.log
             out/preview.webm
             out/contact_sheet.png
@@ -180,4 +192,6 @@ jobs:
             cat out/qc_glb_report.json 2>/dev/null || echo "report missing"
             echo "## New arm pose QC"
             cat out/qc_arm_pose_report.json 2>/dev/null || echo "report missing"
+            echo "## Hand rotation QC"
+            cat out/qc_hand_pose_report.json 2>/dev/null || echo "report missing"
           } >> "$GITHUB_STEP_SUMMARY"
