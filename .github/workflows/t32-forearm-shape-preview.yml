@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           apt-get update
-          apt-get install -y --no-install-recommends blender xvfb ffmpeg python3-pil
+          apt-get install -y --no-install-recommends blender xvfb ffmpeg python3-pil python3-numpy
           godot --version
           blender --version | head -n 2
 
