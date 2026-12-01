@@ -77,7 +77,7 @@ func _run(a: Dictionary) -> void:
 		"finger_geometry_fit": _finger_geometry_fit_report(source_root, target_root, source_skeleton, target_skeleton, str(a["report"]).get_base_dir()),
 		"source_rest_pose": _measure_hands(source_skeleton, ["spine_03"], ["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"], true),
 		"target_rest_pose": _measure_hands(target_skeleton, ["Spine"], ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"], true),
-		"hand_anatomy_axis_convention": "source: middle_03 + index_metacarpal/pinky_metacarpal; target Meshy: hand bone X=palm normal, Y=finger direction",
+		"hand_anatomy_axis_convention": "source: middle_03 + index_metacarpal/pinky_metacarpal; target Meshy: PCA axes from actual skinned hand surface",
 		"hand_samples": [],
 		"samples": []
 	}
@@ -110,8 +110,8 @@ func _run(a: Dictionary) -> void:
 			report["samples"][report["samples"].size() - 1] = frame_report
 
 		for side in ["l", "r"]:
-			var source_axes := _hand_anatomy_axes(source_skeleton, side, true, false)
-			var target_axes := _hand_anatomy_axes(target_skeleton, side, false, false)
+			var source_axes := _hand_anatomy_axes(source_root, source_skeleton, side, true, false)
+			var target_axes := _hand_anatomy_axes(target_root, target_skeleton, side, false, false)
 			var hand_sample := {
 				"ratio": ratio,
 				"side": side,
@@ -817,23 +817,41 @@ func _is_finger_bone_name(bone_name: String) -> bool:
 			return true
 	return false
 
-func _hand_anatomy_axes(sk: Skeleton3D, side: String, is_source: bool, rest_pose: bool) -> Dictionary:
+func _hand_anatomy_axes(root: Node, sk: Skeleton3D, side: String, is_source: bool, rest_pose: bool) -> Dictionary:
 	var hand_name := ("hand_" + side) if is_source else ("LeftHand" if side == "l" else "RightHand")
 	var hand_index := sk.find_bone(hand_name)
 	if hand_index < 0:
 		return {"available": false, "error": "hand bone missing: " + hand_name}
 	var hand_transform := sk.global_transform * _bone_transform(sk, hand_index, rest_pose)
 	if not is_source:
-		# Meshy has no finger bones. Its rig hand-bone frame is aligned to the
-		# skinned hand geometry: local X = palm normal, local Y = finger direction.
-		var hand_basis := hand_transform.basis.orthonormalized()
-		var target_finger := hand_basis.y.normalized()
-		var target_palm := hand_basis.x.normalized()
-		if target_finger.length() < 0.0001 or target_palm.length() < 0.0001:
-			return {"available": false, "error": "invalid target hand basis"}
+		# Meshy has no finger bones. Measure the actual deformed surface, not the
+		# hand-bone quaternion written by retargeting. The principal axis follows
+		# the fingers; the transverse PCA axis resolves the palm normal.
+		var target_points: Array[Vector3] = []
+		_collect_hand_surface_points(root, sk, hand_index, target_points)
+		if target_points.size() < 100:
+			return {"available": false, "error": "insufficient skinned target hand surface", "surface_vertices": target_points.size()}
+		var centroid := Vector3.ZERO
+		for point in target_points:
+			centroid += point
+		centroid /= float(target_points.size())
+		var target_finger := _principal_axis(target_points)
+		if target_finger.length() < 0.0001:
+			return {"available": false, "error": "target surface finger axis is degenerate"}
+		if target_finger.dot(centroid - hand_transform.origin) < 0.0:
+			target_finger = -target_finger
+		var target_spread := _secondary_axis(target_points, target_finger)
+		if target_spread.length() < 0.0001:
+			return {"available": false, "error": "target surface spread axis is degenerate"}
+		var target_palm := target_finger.cross(target_spread).normalized()
+		if target_palm.length() < 0.0001:
+			return {"available": false, "error": "target surface palm normal is degenerate"}
 		return {
 			"available": true,
+			"measurement": "skinned_hand_surface_pca",
+			"surface_vertices": target_points.size(),
 			"finger_dir_world": _vec3(target_finger),
+			"spread_dir_world": _vec3(target_spread),
 			"palm_normal_world": _vec3(target_palm)
 		}
 
