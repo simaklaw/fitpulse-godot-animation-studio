@@ -101,5 +101,37 @@ class HandPoseQCTests(unittest.TestCase):
         self.assertEqual(r["reason"], "no_samples")
 
 
+    def test_partial_anatomy_coverage_fails_even_with_legacy_delta(self):
+        identity = [1, 0, 0, 0]
+        anatomical = _sample(
+            finger_src=[0, 1, 0],
+            finger_tgt=[0, 1, 0],
+            palm_src=[1, 0, 0],
+            palm_tgt=[1, 0, 0],
+        )
+        legacy_only = _sample(delta_src=identity, delta_tgt=identity)
+        result = evaluate({"hand_samples": [anatomical, legacy_only]})
+        self.assertFalse(result["pass"])
+        coverage = next(g for g in result["gates"] if g["name"] == "anatomy_complete_coverage")
+        self.assertFalse(coverage["pass"])
+        self.assertEqual(coverage["value"], {"with_anatomy": 1, "total": 2})
+
+    def test_hand_samples_take_precedence_over_nested_frame_samples(self):
+        identity = [1, 0, 0, 0]
+        good = _sample(
+            finger_src=[0, 1, 0],
+            finger_tgt=[0, 1, 0],
+            palm_src=[1, 0, 0],
+            palm_tgt=[1, 0, 0],
+        )
+        report = {
+            "samples": [{"frame": i, "source": {}, "target": {}} for i in range(8)],
+            "hand_samples": [good, good],
+        }
+        result = evaluate(report)
+        self.assertTrue(result["pass"])
+        self.assertEqual(result["summary"]["n_samples"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
