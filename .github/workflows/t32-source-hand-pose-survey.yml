@@ -1,0 +1,95 @@
+name: T3.2 Source Hand Pose Survey
+
+on:
+  push:
+    branches:
+      - grok/T3.2-hand-pose-forearm-review
+    paths:
+      - ".github/workflows/t32-source-hand-pose-survey.yml"
+      - "animation-pipeline/tools/preview_source_squat.gd"
+      - "assets sport/*.scn"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-source-hand-pose-survey
+  cancel-in-progress: false
+
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install preview runtime
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends xvfb python3-pil
+
+      - name: Restore Godot import-cache dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p .godot/imported out/source-survey
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+          godot --version
+
+      - name: Render all other imported source motions
+        run: |
+          set -euo pipefail
+          declare -A packs=(
+            [push_up]="AS_Calisthenics_004_Push_ups.FBX-090bdc93f080f6ff1f95ccaffb847f59.scn"
+            [standing_oblique_twists]="AS_Calisthenics_044_Standing_Oblique_Twists.FBX-117eea9efdc871d5d758d25fd3a5582f.scn"
+            [hanging_leg_raises]="AS_PullUpBar_016_Half_Leg_Raises.FBX-12c04b4e3f4c2e7db64e1fb636e84d97.scn"
+          )
+          for exercise in push_up standing_oblique_twists hanging_leg_raises; do
+            xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+              --script animation-pipeline/tools/preview_source_squat.gd -- \
+              --pack "res://assets sport/${packs[$exercise]}" \
+              --anim-name "Unreal Take" \
+              --map animation-pipeline/reports/meshy_bone_map.json \
+              --out-dir "out/source-survey/$exercise" \
+              --report "out/source-survey/$exercise.json"
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("out/source-survey")
+          entries = []
+          for name in ("push_up", "standing_oblique_twists", "hanging_leg_raises"):
+              p = root / f"{name}.json"
+              d = json.loads(p.read_text())
+              entries.append({
+                  "exercise": name,
+                  "clip": d["clip"],
+                  "clip_length_s": d["clip_length_s"],
+                  "skeleton_bone_count": d["skeleton_bone_count"],
+                  "sample_count": d["sample_count"],
+                  "max_reconstruction_rotation_error_deg": d["reconstruction_summary"]["max_rotation_error_deg"],
+                  "max_reconstruction_position_error_m": d["reconstruction_summary"]["max_position_error_m"],
+                  "motion_was_modified": d["motion_was_modified"],
+                  "diagnostic_only": d["diagnostic_only"]
+              })
+          (root / "survey_summary.json").write_text(json.dumps(entries, indent=2))
+          print(json.dumps(entries, indent=2))
+          PY
+
+      - name: Upload source pose survey only
+        uses: actions/upload-artifact@v4
+        with:
+          name: t32-source-hand-pose-survey
+          path: |
+            out/source-survey/**/*.png
+            out/source-survey/*.json
+          if-no-files-found: error
+          retention-days: 14
