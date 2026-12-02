@@ -136,9 +136,10 @@ def create_finger_bones(armature, side, hand_bone, positions, rotations):
                 previous_length = (points_armature[index] - points_armature[index - 1]).length
                 direction = (points_armature[index] - points_armature[index - 1]).normalized()
                 tail = head + direction * previous_length * 0.75
-            length = (tail - head).length
-            if length < 0.003 or length > 0.08:
-                raise SystemExit(f"{name}: implausible candidate bone length {length:.5f}m")
+            length_local = (tail - head).length
+            length_m = length_local * armature_scale.x
+            if length_m < 0.003 or length_m > 0.08:
+                raise SystemExit(f"{name}: implausible candidate bone length {length_m:.5f}m")
 
             local_rotation = required_quaternion_xyzw(rotations[name], name)
             desired_basis = (hand_basis @ local_rotation.to_matrix()).normalized()
