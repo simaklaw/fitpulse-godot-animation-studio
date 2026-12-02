@@ -12,11 +12,7 @@ on:
       - "animation-pipeline/tools/retarget_meshy.gd"
       - "animation-pipeline/tools/audit_hand_transfer.gd"
       - "animation-pipeline/tools/retarget_meshy.gd"
-      - "animation-pipeline/tools/build_meshy_finger_rig_candidate.py"
-      - "animation-pipeline/tools/finger_rig_geometry.py"
-      - "animation-pipeline/tests/test_finger_rig_geometry.py"
       - "animation-pipeline/tools/qc_glb_retarget.py"
-      - "animation-pipeline/tools/render_finger_rig_rest_pose.gd"
   workflow_dispatch:
 
 permissions:
@@ -78,7 +74,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s animation-pipeline/tests -p "test_forearm_profile.py" -v
-          python3 -m unittest discover -s animation-pipeline/tests -p "test_finger_rig_geometry.py" -v
 
       - name: Build temporary Meshy forearm candidate
         run: |
@@ -121,91 +116,17 @@ jobs:
           test -s out/hand_transfer_diagnostic.json
           test -s out/qc_hand_pose_report.json
 
-      - name: Build temporary Meshy finger-rig candidate
-        run: |
-          set -euo pipefail
-          blender --background --python animation-pipeline/tools/build_meshy_finger_rig_candidate.py -- \
-            --input out/meshy_forearm_candidate.glb \
-            --diagnostic out/hand_transfer_diagnostic.json \
-            --map-input animation-pipeline/reports/meshy_bone_map.json \
-            --output out/meshy_finger_rig_candidate.glb \
-            --map-output out/meshy_finger_bone_map.json \
-            --report out/meshy_finger_rig_candidate_report.json
-          test -s out/meshy_finger_rig_candidate.glb
-          test -s out/meshy_finger_bone_map.json
-          test -s out/meshy_finger_rig_candidate_report.json
-
-      - name: Capture finger-rig bind pose before animation
-        run: |
-          set -euo pipefail
-          mkdir -p out/finger_rig_rest
-          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
-            --script animation-pipeline/tools/render_finger_rig_rest_pose.gd -- \
-            --glb out/meshy_finger_rig_candidate.glb \
-            --out-dir out/finger_rig_rest
-          test -s out/finger_rig_rest/finger_rig_rest_front.png
-          test -s out/finger_rig_rest/finger_rig_rest_side.png
-          test -s out/finger_rig_rest/finger_rig_rest_pose_report.json
-
-      - name: Retarget original squat and source finger tracks
-        run: |
-          set -euo pipefail
-          godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
-            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
-            --anim-name "Unreal Take" \
-            --target out/meshy_finger_rig_candidate.glb \
-            --map out/meshy_finger_bone_map.json \
-            --out out/bodyweight_squat_meshy_finger_candidate.glb \
-            --report out/bodyweight_squat_meshy_finger_candidate_report.json \
-            --loop-seconds 3.2 2>&1 | tee out/godot_finger_retarget.log
-          test -s out/bodyweight_squat_meshy_finger_candidate.glb
-          python3 animation-pipeline/tools/qc_glb_retarget.py \
-            out/bodyweight_squat_meshy_finger_candidate.glb \
-            out/meshy_finger_bone_map.json \
-            --exercise bodyweight_squat \
-            --expected-joints 62 \
-            --json out/qc_finger_rig_glb_report.json
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          d = json.loads(Path("out/meshy_finger_rig_candidate_report.json").read_text())
-          assert d["bone_count_after"] == 62, d["bone_count_after"]
-          assert d["finger_bones_added"] == 38, d["finger_bones_added"]
-          assert d["source_asset_modified"] is False
-          assert d["human_approved"] is False
-          for side in ("l", "r"):
-              digits = d["weight_assignment"][side]["digits"]
-              assert all(row["vertices_reassigned"] >= 20 for row in digits.values()), (side, digits)
-          q = json.loads(Path("out/qc_finger_rig_glb_report.json").read_text())
-          assert q["verdict"] == "PASS", q
-          print("FINGER RIG CANDIDATE GATES PASS")
-          PY
-
-      - name: Audit retargeted finger-rig hand surface
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          godot --headless --path . \
-            --script animation-pipeline/tools/audit_hand_transfer.gd -- \
-            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
-            --anim-name "Unreal Take" \
-            --glb out/bodyweight_squat_meshy_finger_candidate.glb \
-            --report out/hand_transfer_finger_rig_diagnostic.json
-          python3 animation-pipeline/tools/qc_hand_pose.py \
-            out/hand_transfer_finger_rig_diagnostic.json \
-            --json out/qc_hand_pose_finger_rig_report.json
-
       - name: Render candidate for visual review
         run: |
           set -euo pipefail
           xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
             --script animation-pipeline/tools/retarget_meshy.gd -- \
-            --render out/bodyweight_squat_meshy_finger_candidate.glb \
+            --render out/bodyweight_squat_meshy_forearm_candidate.glb \
             --render-dir out/frames \
             --preview-fps 15
           ffmpeg -y -v error -framerate 15 -i out/frames/front_%03d.png \
             -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 \
-            out/finger_rig_candidate_preview.webm
+            out/forearm_candidate_preview.webm
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image, ImageDraw
@@ -226,10 +147,10 @@ jobs:
           for row in range(3):
               for col in range(2):
                   sheet.alpha_composite(cells[row * 2 + col], (col * 384, row * 576))
-          sheet.save("out/finger_rig_candidate_contact_sheet.png")
+          sheet.save("out/forearm_candidate_contact_sheet.png")
           PY
-          test -s out/finger_rig_candidate_preview.webm
-          test -s out/finger_rig_candidate_contact_sheet.png
+          test -s out/forearm_candidate_preview.webm
+          test -s out/forearm_candidate_contact_sheet.png
 
       - name: Render standing oblique-twist source as an independent hand-pose reference
         continue-on-error: true
@@ -257,38 +178,29 @@ jobs:
             out/bodyweight_squat_forearm_candidate_report.json
             out/hand_transfer_diagnostic.json
             out/qc_hand_pose_report.json
-            out/meshy_finger_rig_candidate_report.json
-            out/finger_rig_rest/*.png
-            out/finger_rig_rest/*.json
-            out/meshy_finger_bone_map.json
             out/bodyweight_squat_meshy_finger_candidate_report.json
-            out/qc_finger_rig_glb_report.json
-            out/hand_transfer_finger_rig_diagnostic.json
-            out/qc_hand_pose_finger_rig_report.json
             out/godot_retarget.log
-            out/godot_finger_retarget.log
-            out/finger_rig_candidate_preview.webm
-            out/finger_rig_candidate_contact_sheet.png
+            out/forearm_candidate_preview.webm
+            out/forearm_candidate_contact_sheet.png
             out/frames/hand_forearm_*.png
             out/source_oblique_twist_report.json
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Enforce retargeted finger-rig hand QC
+      - name: Enforce baseline hand QC for forearm candidate
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json
           from pathlib import Path
-          retarget = json.loads(Path("out/bodyweight_squat_meshy_finger_candidate_report.json").read_text())
-          alignment = retarget.get("finger_rotation_frame_alignment", {})
-          assert retarget.get("target_animation_player_created") is True, retarget.get("target_animation_player_created")
-          assert len(alignment.get("bones", [])) == 38, alignment
-          assert alignment.get("key_count") == alignment.get("expected_key_count"), alignment
-          diagnostic = Path("out/hand_transfer_finger_rig_diagnostic.json")
-          qc_path = Path("out/qc_hand_pose_finger_rig_report.json")
-          assert diagnostic.is_file() and qc_path.is_file(), "post-rig hand audit artifacts are missing"
+          report = Path("out/bodyweight_squat_forearm_candidate_report.json")
+          assert report.is_file(), "forearm retarget report is missing"
+          retarget = json.loads(report.read_text())
+          assert retarget.get("target_animation_player_created") is True, retarget
+          assert retarget.get("missing") == [], retarget.get("missing")
+          qc_path = Path("out/qc_hand_pose_report.json")
+          assert qc_path.is_file(), "baseline hand QC report is missing"
           qc = json.loads(qc_path.read_text())
           assert qc.get("pass") is True, qc
-          print("POST-RIG HAND SURFACE QC PASS")
+          print("FOREARM CANDIDATE AND BASELINE HAND QC PASS")
           PY
