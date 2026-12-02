@@ -15,7 +15,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from finger_rig_geometry import DIGIT_CHAINS, finger_bone_names, nearest_digit_segment
+from finger_rig_geometry import DIGIT_CHAINS, finger_bone_names, nearest_digit_segment, weight_for_group
 
 
 MAX_SURFACE_DISTANCE_M = 0.020
@@ -162,13 +162,6 @@ def create_finger_bones(armature, side, hand_bone, positions, rotations):
     return created, axis_deviations
 
 
-def safe_group_weight(group, vertex_index):
-    try:
-        return float(group.weight(vertex_index))
-    except RuntimeError:
-        return 0.0
-
-
 def build_segments_in_hand_space(side, positions):
     segments, _ = make_chain_segments(side, positions)
     return [
@@ -209,7 +202,10 @@ def assign_finger_weights(mesh_obj, armature, side, geometry, positions):
     palm_kept = 0
 
     for vertex in mesh_obj.data.vertices:
-        hand_weight = safe_group_weight(hand_group, vertex.index)
+        hand_weight = weight_for_group(
+            ((assignment.group, assignment.weight) for assignment in vertex.groups),
+            hand_group.index,
+        )
         if hand_weight < MIN_HAND_WEIGHT:
             continue
         world_point = mesh_world @ vertex.co
