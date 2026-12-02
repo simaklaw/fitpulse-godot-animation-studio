@@ -11,6 +11,7 @@ on:
       - "animation-pipeline/tests/test_forearm_profile.py"
       - "animation-pipeline/tools/retarget_meshy.gd"
       - "animation-pipeline/tools/audit_hand_transfer.gd"
+      - "animation-pipeline/tools/retarget_meshy.gd"
       - "animation-pipeline/tools/build_meshy_finger_rig_candidate.py"
       - "animation-pipeline/tools/finger_rig_geometry.py"
       - "animation-pipeline/tests/test_finger_rig_geometry.py"
