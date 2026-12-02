@@ -39,8 +39,22 @@ func _retarget(a: Dictionary) -> void:
 	if doc.append_from_file(ProjectSettings.globalize_path(a["target"]), st) != OK:
 		_fail(rep,a["report"],"GLTF load target failed"); return
 	var dst: Node = doc.generate_scene(st); get_root().add_child(dst)
-	var sk_d := _skel(dst); var pl_d := _player(dst)
-	if sk_d == null or pl_d == null: _fail(rep,a["report"],"no skeleton/player in target"); return
+	var sk_d := _skel(dst)
+	if sk_d == null:
+		_fail(rep, a["report"], "no Skeleton3D in target")
+		return
+	var pl_d := _player(dst)
+	var created_target_animation_player := false
+	if pl_d == null:
+		# Preview candidates exported by Blender may intentionally contain a rig
+		# and skin but no animation player. The retargeter owns the new animation,
+		# so create the missing runtime container rather than requiring stale clips.
+		pl_d = AnimationPlayer.new()
+		pl_d.name = "AnimationPlayer"
+		dst.add_child(pl_d)
+		pl_d.owner = dst
+		created_target_animation_player = true
+	rep["target_animation_player_created"] = created_target_animation_player
 	# Nodes added during SceneTree._initialize are not guaranteed to have entered the tree yet.
 	# Wait one frame before reading global_transform; otherwise Godot returns identity and loses Armature scale.
 	await process_frame
