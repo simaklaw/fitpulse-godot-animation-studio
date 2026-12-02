@@ -26,6 +26,8 @@ def qrot(q,v):
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("glb"); ap.add_argument("bone_map")
     ap.add_argument("--exercise",default="bodyweight_squat"); ap.add_argument("--json",default="")
+    ap.add_argument("--expected-joints",type=int,default=24,
+                    help="expected skin joint count (24 for base Meshy, 62 for the finger-rig candidate)")
     a=ap.parse_args(); doc,b=read_glb(a.glb); nodes=doc["nodes"]
     name={i:n.get("name","") for i,n in enumerate(nodes)}
     parent={c:i for i,n in enumerate(nodes) for c in n.get("children",[])}
@@ -49,7 +51,7 @@ def main():
     def gate(nm,ok,val): gates.append({"name":nm,"pass":bool(ok),"value":val}); print("GATE %s %s %s"%(nm,"PASS" if ok else "FAIL",val))
     skins=doc.get("skins",[]); anims=doc.get("animations",[])
     gate("skins==1",len(skins)==1,len(skins))
-    gate("joints==24",bool(skins) and len(skins[0]["joints"])==24,len(skins[0]["joints"]) if skins else 0)
+    gate("joints==%d"%a.expected_joints,bool(skins) and len(skins[0]["joints"])==a.expected_joints,len(skins[0]["joints"]) if skins else 0)
     gate("animations==1",len(anims)==1,len(anims))
     if len(anims)==1:
         an=anims[0]
