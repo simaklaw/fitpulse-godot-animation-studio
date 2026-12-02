@@ -167,6 +167,20 @@ jobs:
           print("FINGER RIG CANDIDATE GATES PASS")
           PY
 
+      - name: Audit retargeted finger-rig hand surface
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          godot --headless --path . \
+            --script animation-pipeline/tools/audit_hand_transfer.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --glb out/bodyweight_squat_meshy_finger_candidate.glb \
+            --report out/hand_transfer_finger_rig_diagnostic.json
+          python3 animation-pipeline/tools/qc_hand_pose.py \
+            out/hand_transfer_finger_rig_diagnostic.json \
+            --json out/qc_hand_pose_finger_rig_report.json
+
       - name: Render candidate for visual review
         run: |
           set -euo pipefail
@@ -177,7 +191,7 @@ jobs:
             --preview-fps 15
           ffmpeg -y -v error -framerate 15 -i out/frames/front_%03d.png \
             -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 \
-            out/forearm_candidate_preview.webm
+            out/finger_rig_candidate_preview.webm
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image, ImageDraw
@@ -220,6 +234,7 @@ jobs:
           test -s out/source_oblique_twist_report.json
 
       - name: Upload visual review only (no GLB)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: t32-meshy-forearm-shape-preview
@@ -232,10 +247,31 @@ jobs:
             out/meshy_finger_bone_map.json
             out/bodyweight_squat_meshy_finger_candidate_report.json
             out/qc_finger_rig_glb_report.json
+            out/hand_transfer_finger_rig_diagnostic.json
+            out/qc_hand_pose_finger_rig_report.json
             out/godot_retarget.log
             out/godot_finger_retarget.log
             out/forearm_candidate_preview.webm
-            out/forearm_candidate_contact_sheet.png
+            out/finger_rig_candidate_contact_sheet.png
             out/frames/hand_forearm_*.png
           if-no-files-found: error
           retention-days: 7
+
+      - name: Enforce retargeted finger-rig hand QC
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          retarget = json.loads(Path("out/bodyweight_squat_meshy_finger_candidate_report.json").read_text())
+          alignment = retarget.get("finger_rotation_frame_alignment", {})
+          assert retarget.get("target_animation_player_created") is True, retarget.get("target_animation_player_created")
+          assert len(alignment.get("bones", [])) == 38, alignment
+          assert alignment.get("key_count") == alignment.get("expected_key_count"), alignment
+          diagnostic = Path("out/hand_transfer_finger_rig_diagnostic.json")
+          qc_path = Path("out/qc_hand_pose_finger_rig_report.json")
+          assert diagnostic.is_file() and qc_path.is_file(), "post-rig hand audit artifacts are missing"
+          qc = json.loads(qc_path.read_text())
+          assert qc.get("pass") is True, qc
+          print("POST-RIG HAND SURFACE QC PASS")
+          PY
