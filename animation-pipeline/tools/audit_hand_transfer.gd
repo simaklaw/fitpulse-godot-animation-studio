@@ -1001,9 +1001,19 @@ func _hand_skin_weights(root: Node, sk: Skeleton3D, is_source: bool = false) -> 
 	var result := {"mesh_instances": 0, "surfaces": 0, "left_hand_weighted_vertices": 0, "right_hand_weighted_vertices": 0, "left_forearm_weighted_vertices": 0, "right_forearm_weighted_vertices": 0}
 	var lh := sk.find_bone("hand_l") if is_source else sk.find_bone("LeftHand")
 	var rh := sk.find_bone("hand_r") if is_source else sk.find_bone("RightHand")
-	var lf := sk.find_bone("lowerarm_l") if is_source else sk.find_bone("LeftForeArm")
-	var rf := sk.find_bone("lowerarm_r") if is_source else sk.find_bone("RightForeArm")
-	_count_skin_weights(root, sk, result, lh, rh, lf, rf)
+	var left_forearm_bones: Dictionary = {}
+	var right_forearm_bones: Dictionary = {}
+	var left_names := ["lowerarm_l", "lowerarm_twist_01_l", "lowerarm_twist_02_l", "lowerarm_correctiveRoot_l", "lowerarm_in_l", "lowerarm_out_l", "lowerarm_fwd_l", "lowerarm_bck_l"] if is_source else ["LeftForeArm"]
+	var right_names := ["lowerarm_r", "lowerarm_twist_01_r", "lowerarm_twist_02_r", "lowerarm_correctiveRoot_r", "lowerarm_in_r", "lowerarm_out_r", "lowerarm_fwd_r", "lowerarm_bck_r"] if is_source else ["RightForeArm"]
+	for bone_name in left_names:
+		var bone_index := sk.find_bone(str(bone_name))
+		if bone_index >= 0:
+			left_forearm_bones[bone_index] = true
+	for bone_name in right_names:
+		var bone_index := sk.find_bone(str(bone_name))
+		if bone_index >= 0:
+			right_forearm_bones[bone_index] = true
+	_count_skin_weights(root, sk, result, lh, rh, left_forearm_bones, right_forearm_bones)
 	return result
 
 func _forearm_geometry_report(root: Node, sk: Skeleton3D, is_source: bool, use_current_pose: bool = false) -> Dictionary:
@@ -1152,7 +1162,7 @@ func _collect_bone_weighted_surface_points(node: Node, sk: Skeleton3D, target_bo
 		_collect_bone_weighted_surface_points(child, sk, target_bone_indices, points, point_weights, use_current_pose)
 
 
-func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int, rh: int, lf: int, rf: int) -> void:
+func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int, rh: int, left_forearm_bones: Dictionary, right_forearm_bones: Dictionary) -> void:
 	if node is MeshInstance3D and node.mesh != null:
 		result["mesh_instances"] += 1
 		for surface in node.mesh.get_surface_count():
@@ -1167,6 +1177,8 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 			if weights.size() > 0 and bones.size() == weights.size() and vertices.size() > 0 and weights.size() % vertices.size() == 0:
 				var influences := weights.size() / vertices.size()
 				for vertex in vertices.size():
+					var left_forearm_weighted := false
+					var right_forearm_weighted := false
 					for slot in influences:
 						var offset := vertex * influences + slot
 						var bind_index := bones[offset]
@@ -1176,10 +1188,14 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 						var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index) if skin != null and bind_index >= 0 and bind_index < skin.get_bind_count() else -1
 						if bone_index == lh: result["left_hand_weighted_vertices"] += 1
 						if bone_index == rh: result["right_hand_weighted_vertices"] += 1
-						if bone_index == lf: result["left_forearm_weighted_vertices"] += 1
-						if bone_index == rf: result["right_forearm_weighted_vertices"] += 1
+						if left_forearm_bones.has(bone_index): left_forearm_weighted = true
+						if right_forearm_bones.has(bone_index): right_forearm_weighted = true
+					if left_forearm_weighted:
+						result["left_forearm_weighted_vertices"] += 1
+					if right_forearm_weighted:
+						result["right_forearm_weighted_vertices"] += 1
 	for child in node.get_children():
-		_count_skin_weights(child, sk, result, lh, rh, lf, rf)
+		_count_skin_weights(child, sk, result, lh, rh, left_forearm_bones, right_forearm_bones)
 
 func _indices(sk: Skeleton3D, names: Array) -> Array:
 	var result: Array = []
