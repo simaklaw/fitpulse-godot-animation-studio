@@ -15,6 +15,7 @@ on:
       - "animation-pipeline/tools/finger_rig_geometry.py"
       - "animation-pipeline/tests/test_finger_rig_geometry.py"
       - "animation-pipeline/tools/qc_glb_retarget.py"
+      - "animation-pipeline/tools/render_finger_rig_rest_pose.gd"
   workflow_dispatch:
 
 permissions:
@@ -133,6 +134,18 @@ jobs:
           test -s out/meshy_finger_bone_map.json
           test -s out/meshy_finger_rig_candidate_report.json
 
+      - name: Capture finger-rig bind pose before animation
+        run: |
+          set -euo pipefail
+          mkdir -p out/finger_rig_rest
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/render_finger_rig_rest_pose.gd -- \
+            --glb out/meshy_finger_rig_candidate.glb \
+            --out-dir out/finger_rig_rest
+          test -s out/finger_rig_rest/finger_rig_rest_front.png
+          test -s out/finger_rig_rest/finger_rig_rest_side.png
+          test -s out/finger_rig_rest/finger_rig_rest_pose_report.json
+
       - name: Retarget original squat and source finger tracks
         run: |
           set -euo pipefail
@@ -244,6 +257,8 @@ jobs:
             out/hand_transfer_diagnostic.json
             out/qc_hand_pose_report.json
             out/meshy_finger_rig_candidate_report.json
+            out/finger_rig_rest/*.png
+            out/finger_rig_rest/*.json
             out/meshy_finger_bone_map.json
             out/bodyweight_squat_meshy_finger_candidate_report.json
             out/qc_finger_rig_glb_report.json
