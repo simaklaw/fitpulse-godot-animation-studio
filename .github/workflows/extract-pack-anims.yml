@@ -23,10 +23,11 @@ concurrency:
 jobs:
   extract:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     container:
       image: barichello/godot-ci:4.7.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Prepare output dir
         run: mkdir -p out
@@ -53,7 +54,7 @@ jobs:
 
       - name: Upload extract report only (no pack GLB)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: extract-report-${{ inputs.exercise_id }}
           path: out/${{ inputs.exercise_id }}.extract.json

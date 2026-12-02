@@ -1,0 +1,98 @@
+name: T3.2 FINAL · Phase 0 hygiene (hand inspection + pinned Blender)
+
+# Фаза 0: проверка инструмента осмотра кисти и закреплённого Blender 4.5.x.
+# Платные сервисы не используются, секретов нет, GLB не публикуются (только отчёты и картинки).
+on:
+  push:
+    branches:
+      - agent-a/T3.2-final-0-hygiene
+    paths:
+      - "animation-pipeline/tools/inspect_hand_mesh.py"
+      - "animation-pipeline/tests/test_inspect_hand_mesh.py"
+      - ".github/actions/setup-blender/**"
+      - ".github/workflows/t32-final-hygiene.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "animation-pipeline/tools/inspect_hand_mesh.py"
+      - "animation-pipeline/tests/test_inspect_hand_mesh.py"
+      - ".github/actions/setup-blender/**"
+      - ".github/workflows/t32-final-hygiene.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-final-hygiene-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hand-inspection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install inspection dependencies
+        run: python -m pip install --disable-pip-version-check numpy scipy pillow matplotlib
+
+      - name: Unit tests (synthetic hands)
+        run: python -m unittest animation-pipeline/tests/test_inspect_hand_mesh.py -v
+
+      - name: Inspect hands of the old Meshy character (baseline)
+        run: |
+          set -euo pipefail
+          for side in Left Right; do
+            mkdir -p out/old_${side}
+            python animation-pipeline/tools/inspect_hand_mesh.py characters/meshy/meshy_rigged.glb \
+              --bones ${side}Hand --out out/old_${side} --steps 100 | tee out/old_${side}/summary.json
+          done
+          {
+            echo "### Old Meshy hands (baseline)"
+            for side in Left Right; do
+              echo "**${side}Hand**"
+              echo '```json'
+              cat out/old_${side}/summary.json
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports and images only
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: t32-final-hand-inspection
+          path: |
+            out/**/*.json
+            out/**/*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+  blender-pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup pinned Blender 4.5.x (official tarball, cached, checksum-verified)
+        uses: ./.github/actions/setup-blender
+        with:
+          version: "4.5.3"
+
+      - name: Blender runs headless and reports the pinned version
+        run: |
+          set -euo pipefail
+          v="$(blender -b --python-expr 'import bpy; print("BPY_VERSION=" + bpy.app.version_string)' | grep BPY_VERSION | head -n1)"
+          echo "$v"
+          echo "### Blender pin" >> "$GITHUB_STEP_SUMMARY"
+          echo "$v" >> "$GITHUB_STEP_SUMMARY"
+          case "$v" in BPY_VERSION=4.5.*) ;; *) echo "::error::unexpected Blender version"; exit 1;; esac
