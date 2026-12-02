@@ -7,6 +7,7 @@ from finger_rig_geometry import (
     finger_bone_names,
     hand_weight_for_finger,
     nearest_digit_segment,
+    weight_for_group,
     point_segment_distance,
 )
 
@@ -44,6 +45,14 @@ class FingerRigGeometryTests(unittest.TestCase):
         self.assertEqual(result["digit"], "middle")
         self.assertEqual(result["bone"], "middle_01_l")
         self.assertAlmostEqual(result["ratio"], 0.5)
+
+    def test_group_weight_lookup_returns_existing_assignment(self):
+        assignments = [(2, 0.15), (5, 0.65), (7, 0.20)]
+        self.assertAlmostEqual(weight_for_group(assignments, 5), 0.65)
+
+    def test_group_weight_lookup_returns_zero_when_group_is_absent(self):
+        assignments = [(2, 0.15), (5, 0.65)]
+        self.assertEqual(weight_for_group(assignments, 9), 0.0)
 
     def test_untrusted_vertices_keep_the_original_hand_weight(self):
         self.assertAlmostEqual(hand_weight_for_finger(0.7, 0.020, 0.020), 0.7)
