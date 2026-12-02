@@ -1191,14 +1191,9 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 						if left_forearm_bones.has(bone_index): left_forearm_weighted = true
 						if right_forearm_bones.has(bone_index): right_forearm_weighted = true
 					if left_forearm_weighted:
-						pass
+						result["left_forearm_weighted_vertices"] += 1
 					if right_forearm_weighted:
-						pass
-					if slot == influences - 1:
-						if left_forearm_weighted:
-							result["left_forearm_weighted_vertices"] += 1
-						if right_forearm_weighted:
-							result["right_forearm_weighted_vertices"] += 1
+						result["right_forearm_weighted_vertices"] += 1
 	for child in node.get_children():
 		_count_skin_weights(child, sk, result, lh, rh, left_forearm_bones, right_forearm_bones)
 
