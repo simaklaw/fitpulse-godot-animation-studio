@@ -63,11 +63,24 @@ func _retarget(a: Dictionary) -> void:
 		return
 	rep["scene_tree_ready"] = true
 	var pairs: Array = []; var missing: Array = []
-	for e in JSON.parse_string(FileAccess.get_file_as_string(a["map"]))["bone_map"]:
+	var finger_bone_names: Array[String] = []
+	var map_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["map"]))
+	for e in map_doc["bone_map"]:
 		if e["ue"] == null: continue
 		var si := sk_s.find_bone(str(e["ue"])); var di := sk_d.find_bone(str(e["meshy"]))
-		if si < 0 or di < 0: missing.append(e)
-		else: pairs.append({"si":si,"di":di,"name":str(e["meshy"])})
+		if si < 0 or di < 0:
+			missing.append(e)
+		else:
+			var bone_name := str(e["meshy"])
+			var is_finger_chain := str(e.get("chain", "")).begins_with("finger_")
+			pairs.append({
+				"si":si,
+				"di":di,
+				"name":bone_name,
+				"finger_chain":is_finger_chain
+			})
+			if is_finger_chain:
+				finger_bone_names.append(bone_name)
 	rep["mapped"]=pairs.size(); rep["missing"]=missing
 	var hs := sk_s.find_bone("pelvis"); var hd := sk_d.find_bone("Hips")
 	if hs < 0 or hd < 0: _fail(rep,a["report"],"pelvis/Hips missing"); return
@@ -183,6 +196,7 @@ func _retarget(a: Dictionary) -> void:
 	var arm_segment_alignments := 0
 	var hand_anatomical_orientation_keys := 0
 	var hand_anatomy_failures: Array[Dictionary] = []
+	var finger_rotation_frame_alignment_keys := 0
 	var rest_y: float = (sk_d.global_transform * dr[hd].origin).y
 	for f in (n+1 if loop_s > 0.0 else n):
 		var t: float = (t0 + (float(f)/float(n))*(t1-t0)) if loop_s > 0.0 else float(f)/FPS
@@ -200,6 +214,18 @@ func _retarget(a: Dictionary) -> void:
 		for pr in pairs:
 			var si:int=pr["si"]; var di:int=pr["di"]
 			var delta: Quaternion = g[si].basis.get_rotation_quaternion() * sr[si].basis.get_rotation_quaternion().inverse()
+			if bool(pr.get("finger_chain", false)):
+				# Blender finger bones use a local frame whose Y axis follows the
+				# physical digit segment. Source FBX finger bones use a different
+				# local-axis convention, so conjugate the source delta into the target
+				# bone's actual rest frame rather than applying world-space axes raw.
+				var source_to_target_bone_frame: Basis = (
+					dr[di].basis.orthonormalized()
+					* sr[si].basis.orthonormalized().inverse()
+				).orthonormalized()
+				var frame_q := source_to_target_bone_frame.get_rotation_quaternion()
+				delta = (frame_q * delta * frame_q.inverse()).normalized()
+				finger_rotation_frame_alignment_keys += 1
 			var want: Quaternion = delta * dr[di].basis.get_rotation_quaternion()
 			if String(pr["name"]) == "LeftHand" or String(pr["name"]) == "RightHand":
 				var side := "l" if String(pr["name"]) == "LeftHand" else "r"
@@ -273,8 +299,19 @@ func _retarget(a: Dictionary) -> void:
 	gates.append({"name":"arm segment alignment keys complete","pass":arm_segment_alignments == expected_arm_alignments,"value":{"actual":arm_segment_alignments,"expected":expected_arm_alignments}})
 	var expected_hand_keys: int = 2 * (n + 1 if loop_s > 0.0 else n)
 	gates.append({"name":"hand anatomical orientation keys complete","pass":hand_anatomical_orientation_keys == expected_hand_keys and hand_anatomy_failures.is_empty(),"value":{"actual":hand_anatomical_orientation_keys,"expected":expected_hand_keys,"failures":hand_anatomy_failures}})
+	var expected_finger_alignment_keys: int = finger_bone_names.size() * (n + 1 if loop_s > 0.0 else n)
+	gates.append({
+		"name":"finger rotation frame alignment keys complete",
+		"pass":finger_rotation_frame_alignment_keys == expected_finger_alignment_keys,
+		"value":{"actual":finger_rotation_frame_alignment_keys,"expected":expected_finger_alignment_keys}
+	})
 	rep["arm_segment_alignment"] = {"bones":arm_segment_names,"key_count":arm_segment_alignments}
 	rep["hand_anatomical_orientation_transfer"] = {"bones":["LeftHand","RightHand"],"key_count":hand_anatomical_orientation_keys,"failures":hand_anatomy_failures,"axis_convention":"X=palm normal, Y=finger direction, Z=index-to-pinky spread"}
+	rep["finger_rotation_frame_alignment"] = {
+		"bones":finger_bone_names,
+		"key_count":finger_rotation_frame_alignment_keys,
+		"expected_key_count":expected_finger_alignment_keys
+	}
 	if loop_s > 0.0:
 		var seam_rot: float = rad_to_deg(2.0*acos(minf(1.0, absf(q0.dot(qN)))))
 		var seam_pos: float = (sk_d.global_transform*p0).distance_to(sk_d.global_transform*pN)
