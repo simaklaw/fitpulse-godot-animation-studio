@@ -221,8 +221,14 @@ func _retarget(a: Dictionary) -> void:
 				# double-counts parent wrist/finger rotations and can fold the skinned
 				# digits back across the palm. Convert the source LOCAL rest-relative
 				# delta into the target bone's actual local rest frame.
+				var source_finger_name: String = sk_s.get_bone_name(si)
+				var source_local_rotation: Quaternion = (
+					anim.rotation_track_interpolate(rot_t[source_finger_name], t)
+					if rot_t.has(source_finger_name)
+					else sr[si].basis.get_rotation_quaternion()
+				)
 				delta = (
-					loc.basis.get_rotation_quaternion()
+					source_local_rotation
 					* sr[si].basis.get_rotation_quaternion().inverse()
 				).normalized()
 				var source_to_target_bone_frame: Basis = (
