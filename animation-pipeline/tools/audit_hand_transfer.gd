@@ -216,12 +216,14 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 		]
 		var source_max_radius := 0.0
 		var source_relative_origins: Dictionary = {}
+		var source_relative_transforms: Dictionary = {}
 		for bone_name in source_finger_names:
 			var bone_index := source_sk.find_bone(str(bone_name))
 			if bone_index < 0:
 				continue
 			var relative := source_hand_rest.affine_inverse() * source_sk.get_bone_global_rest(bone_index)
 			source_relative_origins[bone_name] = relative.origin
+			source_relative_transforms[bone_name] = relative
 			source_max_radius = maxf(source_max_radius, relative.origin.length())
 		if source_max_radius <= 0.0001 or target_radius <= 0.0001:
 			report["sides"][side] = {"available": false, "error": "invalid source/target hand dimensions"}
@@ -277,6 +279,7 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 		var best_thumb_score: int = -1
 		var best_variant: String = ""
 		var best_bone_origins: Dictionary = {}
+		var best_bone_rotations: Dictionary = {}
 		var best_digit_reports: Dictionary = {}
 		var inverse_target_hand := target_hand_rest_world.affine_inverse()
 		var thumb_root_name: String = "thumb_01_" + side
@@ -301,9 +304,14 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 			for thumb_flip_value in [false, true]:
 				var thumb_flip_180: bool = bool(thumb_flip_value)
 				var tested_origins: Dictionary = candidate_origins.duplicate(true)
+				var tested_bases: Dictionary = {}
+				for bone_name in source_relative_transforms:
+					var source_relative: Transform3D = source_relative_transforms[bone_name]
+					tested_bases[bone_name] = (alignment_basis * source_relative.basis).orthonormalized()
 				if thumb_flip_180 and tested_origins.has(thumb_root_name):
 					var thumb_base_local: Vector3 = inverse_target_hand * tested_origins[thumb_root_name]
 					var thumb_flip := Quaternion(target_finger_axis_local, PI)
+					var thumb_flip_basis := Basis(thumb_flip)
 					for thumb_bone_name in thumb_chain_names:
 						if not tested_origins.has(thumb_bone_name):
 							continue
@@ -311,6 +319,8 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 						var thumb_offset_local := thumb_joint_local - thumb_base_local
 						var flipped_joint_local := thumb_base_local + thumb_flip * thumb_offset_local
 						tested_origins[thumb_bone_name] = (target_hand_rest_world * Transform3D(Basis.IDENTITY, flipped_joint_local)).origin
+						if tested_bases.has(thumb_bone_name):
+							tested_bases[thumb_bone_name] = (thumb_flip_basis * tested_bases[thumb_bone_name]).orthonormalized()
 
 				var candidate_fit: Dictionary = _finger_surface_fit(
 					tested_origins,
@@ -338,7 +348,18 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 					best_thumb_score = thumb_score
 					best_variant = variant_key
 					best_bone_origins = tested_origins
+					best_bone_rotations = tested_bases
 					best_digit_reports = candidate_fit
+		var candidate_origins_hand_local: Dictionary = {}
+		var candidate_rotations_hand_local: Dictionary = {}
+		for bone_name in best_bone_origins:
+			var candidate_transform: Transform3D = best_bone_origins[bone_name]
+			candidate_origins_hand_local[bone_name] = _vec3(inverse_target_hand * candidate_transform.origin)
+			var candidate_basis: Basis = best_bone_rotations[bone_name]
+			var candidate_rotation: Quaternion = candidate_basis.get_rotation_quaternion()
+			candidate_rotations_hand_local[bone_name] = [
+				candidate_rotation.x, candidate_rotation.y, candidate_rotation.z, candidate_rotation.w
+			]
 		var overlay_path := _render_finger_fit_debug_png(
 			target_points,
 			target_hand_rest_world,
@@ -369,6 +390,8 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 			"debug_overlay_path": overlay_path,
 			"alignment_variants": alignment_variants,
 			"candidate_joint_origins_target_skeleton": best_bone_origins,
+			"candidate_joint_origins_target_hand_local": candidate_origins_hand_local,
+			"candidate_joint_rest_rotations_target_hand_local": candidate_rotations_hand_local,
 			"digit_surface_fit": best_digit_reports
 		}
 	return report
