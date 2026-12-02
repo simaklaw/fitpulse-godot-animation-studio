@@ -150,6 +150,22 @@ jobs:
           test -s out/forearm_candidate_preview.webm
           test -s out/forearm_candidate_contact_sheet.png
 
+      - name: Render standing oblique-twist source as an independent hand-pose reference
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p out/source_oblique_twist
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/preview_source_squat.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_044_Standing_Oblique_Twists.FBX-117eea9efdc871d5d758d25fd3a5582f.scn" \
+            --anim-name "Unreal Take" \
+            --map animation-pipeline/reports/meshy_bone_map.json \
+            --out-dir out/source_oblique_twist \
+            --report out/source_oblique_twist_report.json
+          test -s out/source_oblique_twist/source_front_contact.png
+          test -s out/source_oblique_twist/source_side_contact.png
+          test -s out/source_oblique_twist_report.json
+
       - name: Upload visual review only (no GLB)
         uses: actions/upload-artifact@v4
         with:
