@@ -43,6 +43,14 @@ def point_segment_distance(
     return distance, ratio
 
 
+def weight_for_group(assignments: Iterable[tuple[int, float]], group_index: int) -> float:
+    """Return one vertex's weight for a group without probing absent group memberships."""
+    for assigned_group, weight in assignments:
+        if int(assigned_group) == int(group_index):
+            return max(0.0, float(weight))
+    return 0.0
+
+
 def nearest_digit_segment(
     point: Sequence[float],
     segments: Iterable[tuple[str, str, Sequence[float], Sequence[float]]],
