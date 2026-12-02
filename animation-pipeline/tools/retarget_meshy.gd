@@ -215,10 +215,16 @@ func _retarget(a: Dictionary) -> void:
 			var si:int=pr["si"]; var di:int=pr["di"]
 			var delta: Quaternion = g[si].basis.get_rotation_quaternion() * sr[si].basis.get_rotation_quaternion().inverse()
 			if bool(pr.get("finger_chain", false)):
-				# Blender finger bones use a local frame whose Y axis follows the
-				# physical digit segment. Source FBX finger bones use a different
-				# local-axis convention, so conjugate the source delta into the target
-				# bone's actual rest frame rather than applying world-space axes raw.
+				# Finger chains are hierarchical on both rigs. Their animation is a
+				# local rotation relative to the parent digit joint, not the accumulated
+				# world/global rotation stored in g[si]. Using the global delta here
+				# double-counts parent wrist/finger rotations and can fold the skinned
+				# digits back across the palm. Convert the source LOCAL rest-relative
+				# delta into the target bone's actual local rest frame.
+				delta = (
+					loc.basis.get_rotation_quaternion()
+					* sr[si].basis.get_rotation_quaternion().inverse()
+				).normalized()
 				var source_to_target_bone_frame: Basis = (
 					dr[di].basis.orthonormalized()
 					* sr[si].basis.orthonormalized().inverse()
