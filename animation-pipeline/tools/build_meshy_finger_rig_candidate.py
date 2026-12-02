@@ -109,14 +109,23 @@ def create_finger_bones(armature, side, hand_bone, positions, rotations):
     hand_edit = edit_bones.get(hand_bone)
     if hand_edit is None:
         raise SystemExit(f"missing hand parent bone {hand_bone}")
-    hand_matrix = armature.data.bones[hand_bone].matrix_local.copy()
+    # Blender stores this armature in centimetre-like local units under a 0.01
+    # object scale. Godot's audit exports hand-local candidate positions in metres.
+    armature_scale = armature.matrix_world.to_scale()
+    if min(armature_scale) <= 0.0 or max(armature_scale) - min(armature_scale) > 1e-5:
+        raise SystemExit(f"expected a positive uniform armature scale, got {tuple(armature_scale)}")
+    hand_matrix = hand_edit.matrix.copy()
     hand_basis = hand_matrix.to_3x3().normalized()
     created = []
     axis_deviations = []
 
     for digit, stems in DIGIT_CHAINS.items():
         names = [f"{stem}_{side}" for stem in stems]
-        points_local = [Vector(required_vec3(positions[name], name)) for name in names]
+        points_local_m = [Vector(required_vec3(positions[name], name)) for name in names]
+        points_local = [
+            Vector((point.x / armature_scale.x, point.y / armature_scale.y, point.z / armature_scale.z))
+            for point in points_local_m
+        ]
         points_armature = [hand_matrix @ point for point in points_local]
         parent = hand_edit
         for index, name in enumerate(names):
@@ -178,6 +187,7 @@ def assign_finger_weights(mesh_obj, armature, side, geometry, positions):
         raise SystemExit(f"armature has no hand bone {hand_name}")
     hand_matrix_inverse = hand_bone.matrix_local.inverted()
     armature_world_inverse = armature.matrix_world.inverted()
+    armature_scale = armature.matrix_world.to_scale()
     mesh_world = mesh_obj.matrix_world
     axis = Vector(required_vec3(geometry["target_mesh_finger_axis_local"], f"{side} finger axis")).normalized()
     radius = float(geometry["target_hand_mesh_radius_m"])
@@ -203,7 +213,12 @@ def assign_finger_weights(mesh_obj, armature, side, geometry, positions):
             continue
         world_point = mesh_world @ vertex.co
         armature_point = armature_world_inverse @ world_point
-        hand_local_point = hand_matrix_inverse @ armature_point
+        hand_local_arm_units = hand_matrix_inverse @ armature_point
+        hand_local_point = Vector((
+            hand_local_arm_units.x * armature_scale.x,
+            hand_local_arm_units.y * armature_scale.y,
+            hand_local_arm_units.z * armature_scale.z,
+        ))
         if hand_local_point.dot(axis) < cutoff:
             palm_kept += 1
             continue
