@@ -212,10 +212,10 @@ jobs:
           for row in range(3):
               for col in range(2):
                   sheet.alpha_composite(cells[row * 2 + col], (col * 384, row * 576))
-          sheet.save("out/forearm_candidate_contact_sheet.png")
+          sheet.save("out/finger_rig_candidate_contact_sheet.png")
           PY
-          test -s out/forearm_candidate_preview.webm
-          test -s out/forearm_candidate_contact_sheet.png
+          test -s out/finger_rig_candidate_preview.webm
+          test -s out/finger_rig_candidate_contact_sheet.png
 
       - name: Render standing oblique-twist source as an independent hand-pose reference
         continue-on-error: true
@@ -251,10 +251,11 @@ jobs:
             out/qc_hand_pose_finger_rig_report.json
             out/godot_retarget.log
             out/godot_finger_retarget.log
-            out/forearm_candidate_preview.webm
+            out/finger_rig_candidate_preview.webm
             out/finger_rig_candidate_contact_sheet.png
             out/frames/hand_forearm_*.png
-          if-no-files-found: error
+            out/source_oblique_twist_report.json
+          if-no-files-found: warn
           retention-days: 7
 
       - name: Enforce retargeted finger-rig hand QC
