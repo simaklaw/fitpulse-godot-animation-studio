@@ -353,8 +353,8 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 		var candidate_origins_hand_local: Dictionary = {}
 		var candidate_rotations_hand_local: Dictionary = {}
 		for bone_name in best_bone_origins:
-			var candidate_transform: Transform3D = best_bone_origins[bone_name]
-			candidate_origins_hand_local[bone_name] = _vec3(inverse_target_hand * candidate_transform.origin)
+			var candidate_origin: Vector3 = best_bone_origins[bone_name]
+			candidate_origins_hand_local[bone_name] = _vec3(inverse_target_hand * candidate_origin)
 			var candidate_basis: Basis = best_bone_rotations[bone_name]
 			var candidate_rotation: Quaternion = candidate_basis.get_rotation_quaternion()
 			candidate_rotations_hand_local[bone_name] = [
