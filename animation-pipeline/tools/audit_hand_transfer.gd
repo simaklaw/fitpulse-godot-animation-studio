@@ -396,6 +396,17 @@ func _finger_geometry_fit_report(source_root: Node, target_root: Node, source_sk
 		}
 	return report
 
+func _is_bone_descendant_of(sk: Skeleton3D, bone_index: int, ancestor_index: int) -> bool:
+	if bone_index < 0 or ancestor_index < 0 or bone_index >= sk.get_bone_count():
+		return false
+	var parent_index := sk.get_bone_parent(bone_index)
+	while parent_index >= 0:
+		if parent_index == ancestor_index:
+			return true
+		parent_index = sk.get_bone_parent(parent_index)
+	return false
+
+
 func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3], min_hand_weight: float = 0.05) -> void:
 	if node is MeshInstance3D and node.mesh != null and node.skin != null:
 		var skin: Skin = node.skin
@@ -422,7 +433,7 @@ func _collect_hand_surface_points(node: Node, sk: Skeleton3D, hand_index: int, p
 					var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index)
 					if bone_index < 0 or bone_index >= sk.get_bone_count():
 						continue
-					if bone_index == hand_index:
+					if bone_index == hand_index or _is_bone_descendant_of(sk, bone_index, hand_index):
 						hand_weight = maxf(hand_weight, weight)
 					var skin_matrix: Transform3D = (
 						sk.global_transform
@@ -1200,6 +1211,8 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 			if weights.size() > 0 and bones.size() == weights.size() and vertices.size() > 0 and weights.size() % vertices.size() == 0:
 				var influences := weights.size() / vertices.size()
 				for vertex in vertices.size():
+					var left_hand_weighted := false
+					var right_hand_weighted := false
 					var left_forearm_weighted := false
 					var right_forearm_weighted := false
 					for slot in influences:
@@ -1209,10 +1222,16 @@ func _count_skin_weights(node: Node, sk: Skeleton3D, result: Dictionary, lh: int
 						if weight <= 0.05:
 							continue
 						var bone_index := _resolve_skin_bind_bone(skin, sk, bind_index) if skin != null and bind_index >= 0 and bind_index < skin.get_bind_count() else -1
-						if bone_index == lh: result["left_hand_weighted_vertices"] += 1
-						if bone_index == rh: result["right_hand_weighted_vertices"] += 1
+						if bone_index == lh or _is_bone_descendant_of(sk, bone_index, lh):
+							left_hand_weighted = true
+						if bone_index == rh or _is_bone_descendant_of(sk, bone_index, rh):
+							right_hand_weighted = true
 						if left_forearm_bones.has(bone_index): left_forearm_weighted = true
 						if right_forearm_bones.has(bone_index): right_forearm_weighted = true
+					if left_hand_weighted:
+						result["left_hand_weighted_vertices"] += 1
+					if right_hand_weighted:
+						result["right_hand_weighted_vertices"] += 1
 					if left_forearm_weighted:
 						result["left_forearm_weighted_vertices"] += 1
 					if right_forearm_weighted:
