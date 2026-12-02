@@ -68,10 +68,11 @@ jobs:
           godot --version
           blender --version | head -n 2
 
-      - name: Test forearm expansion profile
+      - name: Test forearm and finger rig geometry helpers
         run: |
           set -euo pipefail
           python3 -m unittest discover -s animation-pipeline/tests -p "test_forearm_profile.py" -v
+          python3 -m unittest discover -s animation-pipeline/tests -p "test_finger_rig_geometry.py" -v
 
       - name: Build temporary Meshy forearm candidate
         run: |
@@ -114,12 +115,60 @@ jobs:
           test -s out/hand_transfer_diagnostic.json
           test -s out/qc_hand_pose_report.json
 
+      - name: Build temporary Meshy finger-rig candidate
+        run: |
+          set -euo pipefail
+          blender --background --python animation-pipeline/tools/build_meshy_finger_rig_candidate.py -- \
+            --input out/meshy_forearm_candidate.glb \
+            --diagnostic out/hand_transfer_diagnostic.json \
+            --map-input animation-pipeline/reports/meshy_bone_map.json \
+            --output out/meshy_finger_rig_candidate.glb \
+            --map-output out/meshy_finger_bone_map.json \
+            --report out/meshy_finger_rig_candidate_report.json
+          test -s out/meshy_finger_rig_candidate.glb
+          test -s out/meshy_finger_bone_map.json
+          test -s out/meshy_finger_rig_candidate_report.json
+
+      - name: Retarget original squat and source finger tracks
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script animation-pipeline/tools/retarget_meshy.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --target out/meshy_finger_rig_candidate.glb \
+            --map out/meshy_finger_bone_map.json \
+            --out out/bodyweight_squat_meshy_finger_candidate.glb \
+            --report out/bodyweight_squat_meshy_finger_candidate_report.json \
+            --loop-seconds 3.2 2>&1 | tee out/godot_finger_retarget.log
+          test -s out/bodyweight_squat_meshy_finger_candidate.glb
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/bodyweight_squat_meshy_finger_candidate.glb \
+            out/meshy_finger_bone_map.json \
+            --exercise bodyweight_squat \
+            --expected-joints 62 \
+            --json out/qc_finger_rig_glb_report.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d = json.loads(Path("out/meshy_finger_rig_candidate_report.json").read_text())
+          assert d["bone_count_after"] == 62, d["bone_count_after"]
+          assert d["finger_bones_added"] == 38, d["finger_bones_added"]
+          assert d["source_asset_modified"] is False
+          assert d["human_approved"] is False
+          for side in ("l", "r"):
+              digits = d["weight_assignment"][side]["digits"]
+              assert all(row["vertices_reassigned"] >= 20 for row in digits.values()), (side, digits)
+          q = json.loads(Path("out/qc_finger_rig_glb_report.json").read_text())
+          assert q["verdict"] == "PASS", q
+          print("FINGER RIG CANDIDATE GATES PASS")
+          PY
+
       - name: Render candidate for visual review
         run: |
           set -euo pipefail
           xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
             --script animation-pipeline/tools/retarget_meshy.gd -- \
-            --render out/bodyweight_squat_meshy_forearm_candidate.glb \
+            --render out/bodyweight_squat_meshy_finger_candidate.glb \
             --render-dir out/frames \
             --preview-fps 15
           ffmpeg -y -v error -framerate 15 -i out/frames/front_%03d.png \
@@ -175,7 +224,12 @@ jobs:
             out/bodyweight_squat_forearm_candidate_report.json
             out/hand_transfer_diagnostic.json
             out/qc_hand_pose_report.json
+            out/meshy_finger_rig_candidate_report.json
+            out/meshy_finger_bone_map.json
+            out/bodyweight_squat_meshy_finger_candidate_report.json
+            out/qc_finger_rig_glb_report.json
             out/godot_retarget.log
+            out/godot_finger_retarget.log
             out/forearm_candidate_preview.webm
             out/forearm_candidate_contact_sheet.png
             out/frames/hand_forearm_*.png
