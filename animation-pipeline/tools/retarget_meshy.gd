@@ -231,9 +231,14 @@ func _retarget(a: Dictionary) -> void:
 					source_local_rotation
 					* sr[si].basis.get_rotation_quaternion().inverse()
 				).normalized()
+				# Animation rotation tracks are bone-local. The source/target
+				# rest-frame conversion must therefore use LOCAL rest bases too;
+				# global rest bases include every ancestor's orientation and apply
+				# those parent transforms a second time down a finger chain.
+				var source_local_rest: Basis = sk_s.get_bone_rest(si).basis.orthonormalized()
+				var target_local_rest: Basis = sk_d.get_bone_rest(di).basis.orthonormalized()
 				var source_to_target_bone_frame: Basis = (
-					dr[di].basis.orthonormalized()
-					* sr[si].basis.orthonormalized().inverse()
+					target_local_rest * source_local_rest.inverse()
 				).orthonormalized()
 				var frame_q := source_to_target_bone_frame.get_rotation_quaternion()
 				delta = (frame_q * delta * frame_q.inverse()).normalized()
