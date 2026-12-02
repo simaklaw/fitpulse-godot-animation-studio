@@ -375,6 +375,14 @@ func _target_hand_geometry_basis(root: Node, sk: Skeleton3D, hand_index: int) ->
 		"hand_weight_threshold": selected_weight_threshold
 	}
 
+func _is_bone_descendant_of(sk: Skeleton3D, bone_index: int, ancestor_index: int) -> bool:
+	var parent_index := sk.get_bone_parent(bone_index)
+	while parent_index >= 0:
+		if parent_index == ancestor_index:
+			return true
+		parent_index = sk.get_bone_parent(parent_index)
+	return false
+
 func _collect_hand_surface_points_rest(node: Node, sk: Skeleton3D, hand_index: int, points: Array[Vector3], min_hand_weight: float = 0.05) -> void:
 	if node is MeshInstance3D and node.mesh != null and node.skin != null:
 		var skin: Skin = node.skin
@@ -403,7 +411,10 @@ func _collect_hand_surface_points_rest(node: Node, sk: Skeleton3D, hand_index: i
 						bone_index = sk.find_bone(String(skin.get_bind_name(bind_index)))
 					if bone_index < 0 or bone_index >= sk.get_bone_count():
 						continue
-					if bone_index == hand_index:
+					# Include articulated finger descendants when the candidate rig
+					# replaces distal LeftHand/RightHand weights with finger groups.
+					# The base 24-bone rig is unchanged because it has no such children.
+					if bone_index == hand_index or _is_bone_descendant_of(sk, bone_index, hand_index):
 						hand_weight = maxf(hand_weight, weight)
 					var skin_matrix: Transform3D = (
 						sk.global_transform
