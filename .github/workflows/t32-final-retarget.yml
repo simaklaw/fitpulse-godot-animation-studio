@@ -250,10 +250,13 @@ jobs:
           print("## Skin inverse-bind / pivot audit (diagnostic only)")
           for side, data in p["results"].items():
               for mesh in data["inverse_bind_audit"]:
-                  palette = mesh.get("direct_rest_palette_identity_check")
-                  print(f"{side}: {mesh['relevant_binds']}/{mesh['total_mesh_binds']} bind entries in inventory; cross-bind basis residual {mesh['cross_bone_consistency']['max_basis_error']:.7f}")
+                  palette = mesh.get("runtime_rest_palette_cross_bind_consistency")
+                  print(f"{side}: relevant mapped/ancestor binds {mesh['relevant_binds_in_skeleton_inventory']}; runtime-resolved {mesh['runtime_resolved_binds']}/{mesh['total_mesh_binds']}")
                   if palette:
-                      print(f"  direct rest-palette checks {palette['bind_count_checked']}; max basis residual {palette['max_basis_error']:.7f}; max translation {palette['max_translation_error_torso_heights']:.7f} torso heights")
+                      print(f"  shared rest-palette consistency across {palette['bind_count_checked']} binds: translation {palette['max_translation_error']:.8f}, rotation {palette['max_rotation_error_degrees']:.6f} deg, scale {palette['max_scale_error']:.8f}, basis {palette['max_basis_error']:.8f}; worst bone {palette['worst_bone']}")
+                  common = mesh.get("relevant_bone_cross_bind_consistency")
+                  if common:
+                      print(f"  relevant inventory cross-bind basis residual {common['max_basis_error']:.8f}; inferred transform composition {mesh['composition_order_used_for_relevant_inventory']}")
           print("Unmapped source spine_03->spine_05 span: " + str(p["parent_chain_finding"]["unmapped_source_spine_03_to_spine_05_span_torso_heights"]) + " torso heights")
           PY
           fi
