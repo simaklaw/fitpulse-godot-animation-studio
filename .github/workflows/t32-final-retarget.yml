@@ -1,0 +1,148 @@
+name: T3.2 FINAL · Phase 3 GLB retarget
+
+on:
+  push:
+    branches: [agent-a/T3.2-final-3-retarget-glb]
+    paths:
+      - ".github/workflows/t32-final-retarget.yml"
+      - "animation-pipeline/tools/retarget_glb.gd"
+      - "animation-pipeline/tools/retarget_math.gd"
+      - "animation-pipeline/tests/test_retarget_math.gd"
+      - "animation-pipeline/reports/meshy_v2_bone_map.json"
+      - "animation-pipeline/tools/qc_glb_retarget.py"
+  pull_request:
+    branches: [agent-a/T3.2-final-2b-no-finger-bones]
+    paths:
+      - ".github/workflows/t32-final-retarget.yml"
+      - "animation-pipeline/tools/retarget_glb.gd"
+      - "animation-pipeline/tools/retarget_math.gd"
+      - "animation-pipeline/tests/test_retarget_math.gd"
+      - "animation-pipeline/reports/meshy_v2_bone_map.json"
+      - "animation-pipeline/tools/qc_glb_retarget.py"
+  workflow_dispatch:
+    inputs:
+      scn_path:
+        description: "AnimStack .scn path under assets sport/"
+        required: true
+        default: "assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn"
+      exercise_id:
+        description: "Catalog exercise id"
+        required: true
+        default: "bodyweight_squat"
+      loop_seconds:
+        description: "0 = preserve the full source take; non-zero = existing mocap-cycle extraction"
+        required: true
+        default: "0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-final-phase3-${{ github.ref }}-${{ inputs.exercise_id || 'bodyweight_squat' }}
+  cancel-in-progress: false
+
+jobs:
+  retarget:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Runtime libraries
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends xvfb ffmpeg python3-pil
+
+      - name: Restore Godot import-cache layout
+        run: |
+          mkdir -p .godot/imported
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+
+      - name: Verify Godot version and test quaternion rest-offset math
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          godot --version
+          godot --headless --path . --script animation-pipeline/tests/test_retarget_math.gd 2>&1 | tee out/retarget_math.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Retarget source take to owner Meshy v2 candidate
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          test -f "$SCN"
+          godot --headless --path . --script animation-pipeline/tools/retarget_glb.gd -- \
+            --pack "res://$SCN" --anim-name "Unreal Take" \
+            --target characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --map animation-pipeline/reports/meshy_v2_bone_map.json \
+            --out out/bodyweight_squat_meshy_v2.glb \
+            --report out/bodyweight_squat_meshy_v2_report.json \
+            --exercise-id "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --loop-seconds "${{ inputs.loop_seconds || '0' }}" 2>&1 | tee out/godot_retarget.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Independent exported-GLB QC (hard gate)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/bodyweight_squat_meshy_v2.glb animation-pipeline/reports/meshy_v2_bone_map.json \
+            --exercise "${{ inputs.exercise_id }}" --json out/qc_glb_report.json
+
+      - name: Preview render for owner review (not a technical gate)
+        continue-on-error: true
+        run: |
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/retarget_glb.gd -- \
+            --render out/bodyweight_squat_meshy_v2.glb --render-dir out/frames --preview-fps 15
+
+      - name: Create review media and checksums (no GLB upload)
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -f out/frames/front_000.png ]; then
+            ffmpeg -y -v error -framerate 15 -i out/frames/front_%03d.png \
+              -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 out/preview.webm
+            ffmpeg -y -v error -i out/frames/still_%d.png -filter_complex "scale=256:384,tile=4x2" -frames:v 1 out/contact_sheet.png
+            cp out/frames/still_0.png out/poster.png
+          else
+            echo "Preview frames absent; technical gates are not relaxed."
+          fi
+          (cd out && sha256sum *.webm *.png *.json 2>/dev/null > SHA256SUMS.txt || true)
+
+      - name: Upload reports and review media only (never upload intermediate GLB)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: t32-phase3-review
+          path: |
+            out/bodyweight_squat_meshy_v2_report.json
+            out/qc_glb_report.json
+            out/godot_retarget.log
+            out/retarget_math.log
+            out/preview.webm
+            out/contact_sheet.png
+            out/poster.png
+            out/frames/*.png
+            out/SHA256SUMS.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish CI summary
+        if: always()
+        run: |
+          {
+            echo "## T3.2 Phase 3 retarget report"
+            echo 'JSON'
+            cat out/bodyweight_squat_meshy_v2_report.json 2>/dev/null || echo missing
+            echo "## Independent exported-GLB QC"
+            echo 'JSON'
+            cat out/qc_glb_report.json 2>/dev/null || echo missing
+          } >> "$GITHUB_STEP_SUMMARY"

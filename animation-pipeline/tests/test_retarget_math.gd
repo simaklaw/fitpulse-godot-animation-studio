@@ -1,0 +1,57 @@
+extends SceneTree
+## Unit tests for the unified T3.2 quaternion rest-offset convention.
+
+const RetargetMath = preload("res://animation-pipeline/tools/retarget_math.gd")
+var failures := 0
+
+func _initialize() -> void:
+	_test_rest_identity()
+	_test_full_swing_and_twist()
+	_test_parent_local_reconstruction()
+	_test_offset_is_not_swing_only()
+	print("RETARGET MATH TESTS: %s" % ("PASS" if failures == 0 else "FAIL"))
+	quit(0 if failures == 0 else 1)
+
+func _check(condition: bool, label: String) -> void:
+	if condition:
+		print("PASS: " + label)
+	else:
+		failures += 1
+		push_error("FAIL: " + label)
+
+func _test_rest_identity() -> void:
+	var source_rest := Quaternion(Vector3.UP,deg_to_rad(17.0))
+	var target_rest := Quaternion(Vector3.RIGHT,deg_to_rad(-31.0))
+	var offset := RetargetMath.make_rest_offset(source_rest,target_rest)
+	var reconstructed := RetargetMath.retarget_global(source_rest,offset)
+	_check(RetargetMath.angular_distance_degrees(reconstructed,target_rest) <= 0.5,"rest pose identity <= 0.5 degrees")
+
+func _test_full_swing_and_twist() -> void:
+	var source_rest := Quaternion(Vector3.UP,deg_to_rad(12.0))
+	var target_rest := Quaternion(Vector3.RIGHT,deg_to_rad(28.0))
+	var offset := RetargetMath.make_rest_offset(source_rest,target_rest)
+	var swing := Quaternion(Vector3.RIGHT,deg_to_rad(43.0))
+	var twist := Quaternion(Vector3.UP,deg_to_rad(67.0))
+	var source_animated := (swing * twist * source_rest).normalized()
+	var actual := RetargetMath.retarget_global(source_animated,offset)
+	var expected := (source_animated * source_rest.inverse() * target_rest).normalized()
+	_check(RetargetMath.angular_distance_degrees(actual,expected) <= 0.001,"full quaternion transfer preserves swing + twist")
+
+func _test_parent_local_reconstruction() -> void:
+	var parent_global := Quaternion(Vector3.UP,deg_to_rad(39.0))
+	var desired_global := Quaternion(Vector3.RIGHT,deg_to_rad(-54.0)) * Quaternion(Vector3.FORWARD,deg_to_rad(21.0))
+	var local := RetargetMath.target_local(parent_global,desired_global)
+	var reconstructed := (parent_global * local).normalized()
+	_check(RetargetMath.angular_distance_degrees(reconstructed,desired_global) <= 0.001,"parent global * local reconstructs desired target global")
+
+func _test_offset_is_not_swing_only() -> void:
+	var source_rest := Quaternion(Vector3.UP,deg_to_rad(5.0))
+	var target_rest := Quaternion(Vector3.FORWARD,deg_to_rad(36.0))
+	var offset := RetargetMath.make_rest_offset(source_rest,target_rest)
+	var swing := Quaternion(Vector3.RIGHT,deg_to_rad(30.0))
+	var twist := Quaternion(Vector3.UP,deg_to_rad(80.0))
+	var animated := (swing * twist * source_rest).normalized()
+	var full_result := RetargetMath.retarget_global(animated,offset)
+	var swing_only := RetargetMath.retarget_global((swing * source_rest).normalized(),offset)
+	_check(RetargetMath.angular_distance_degrees(full_result,swing_only) > 10.0,"twist component is retained (not swing-only)")
+
