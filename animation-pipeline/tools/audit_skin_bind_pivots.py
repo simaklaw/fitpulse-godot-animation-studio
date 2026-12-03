@@ -65,33 +65,42 @@ def bind_audit(a,side,bones,torso_h):
    ibm=tfm(bind["bind_transform"])
    groups.setdefault(bind["mesh_node"],[]).append({"bone":name,"bind_index":bind["bind_index"],"name":bind["bind_name"],"rest_times_ibm":mm(rest,ibm),"ibm_times_rest":mm(ibm,rest)})
  out=[]
- for mesh,entries in groups.items():
+ for mesh_row in a["mesh_skin_summary"][side]["mesh_instances"]:
+  mesh=mesh_row["node"]; entries=groups.get(mesh,[])
   f=[e["rest_times_ibm"] for e in entries]; r=[e["ibm_times_rest"] for e in entries]
-  mf,mr=mean4(f),mean4(r)
-  ef=[m_err(x,mf,torso_h) for x in f]; er=[m_err(x,mr,torso_h) for x in r]
-  sf=max(max(x.values()) for x in ef); sr=max(max(x.values()) for x in er)
-  use_f=sf<=sr; ref=mf if use_f else mr; errs=ef if use_f else er
-  mesh_row=next((m for m in a["mesh_skin_summary"][side]["mesh_instances"] if m["node"]==mesh),None)
-  direct_m=tfm(mesh_row["mesh_to_skeleton_transform"]) if mesh_row and mesh_row.get("mesh_to_skeleton_transform") else None
-  direct_res=m_err(ref,direct_m,torso_h) if direct_m else None
-  checks=mesh_row.get("skin_bind_rest_pose_checks",[]) if mesh_row else []
-  world=a["rest_pose"][side]["skeleton_world_transform"]
-  world_scale=math.sqrt(sum(float(world["scale"][k])**2 for k in range(3))/3.0)
-  world_h=torso_h*world_scale
-  palette=None
+  inferred=None; inferred_err=None; composition=None
+  if f:
+   mf,mr=mean4(f),mean4(r)
+   ef=[m_err(x,mf,torso_h) for x in f]; er=[m_err(x,mr,torso_h) for x in r]
+   sf=max(max(x.values()) for x in ef); sr=max(max(x.values()) for x in er)
+   use_f=sf<=sr; inferred=mf if use_f else mr; errs=ef if use_f else er
+   composition="rest_global_times_inverse_bind" if use_f else "inverse_bind_times_rest_global"
+   inferred_err={"max_translation_error_torso_heights":max(x["translation_error_torso_heights"] for x in errs),"max_basis_error":max(x["max_abs_basis_element_error"] for x in errs)}
+  checks=mesh_row.get("runtime_rest_palette_checks",[])
   if checks:
-   palette={"bind_count_checked":len(checks),
-    "max_translation_error_torso_heights":max(float(c["rest_palette_residual"]["translation_error_m"])/max(world_h,1e-12) for c in checks),
-    "max_rotation_error_degrees":max(float(c["rest_palette_residual"]["rotation_error_degrees"]) for c in checks),
-    "max_scale_error":max(float(c["rest_palette_residual"]["scale_error"]) for c in checks),
-    "max_basis_error":max(float(c["rest_palette_residual"]["max_abs_basis_element_error"]) for c in checks),
-    "worst_bones":sorted([{"bone":c["bone_name"],"basis_error":c["rest_palette_residual"]["max_abs_basis_element_error"],"translation_error_m":c["rest_palette_residual"]["translation_error_m"]} for c in checks],key=lambda x:x["basis_error"],reverse=True)[:5]}
-  out.append({"mesh_node":mesh,"relevant_binds":len(entries),"total_mesh_binds":mesh_row.get("skin_bind_count") if mesh_row else None,
-   "composition_order":"rest_global_times_inverse_bind" if use_f else "inverse_bind_times_rest_global",
-   "inferred_mesh_to_skeleton_transform":matrix_json(ref),"direct_mesh_to_skeleton_transform":mesh_row.get("mesh_to_skeleton_transform") if mesh_row else None,
-   "inferred_vs_direct_transform_residual":direct_res,
-   "cross_bone_consistency":{"max_translation_error_torso_heights":max(x["translation_error_torso_heights"] for x in errs),"max_basis_error":max(x["max_abs_basis_error"] for x in errs)},
-   "direct_rest_palette_identity_check":palette})
+   residuals=[c.get("cross_bind_palette_residual",{}) for c in checks]
+   cohesion={
+    "bind_count_checked":len(checks),
+    "max_translation_error":max(float(e.get("translation_error_m",0)) for e in residuals),
+    "max_rotation_error_degrees":max(float(e.get("rotation_error_degrees",0)) for e in residuals),
+    "max_scale_error":max(float(e.get("scale_error",0)) for e in residuals),
+    "max_basis_error":max(float(e.get("max_abs_basis_element_error",0)) for e in residuals),
+    "worst_bone":mesh_row.get("worst_cross_bind_palette_bone"),
+    "reference_palette_transform":mesh_row.get("runtime_rest_palette_reference_transform")
+   }
+  else:
+   cohesion=None
+  out.append({
+   "mesh_node":mesh,"relevant_binds_in_skeleton_inventory":len(entries),
+   "total_mesh_binds":mesh_row.get("skin_bind_count"),
+   "runtime_resolved_binds":mesh_row.get("resolved_bind_count"),
+   "composition_order_used_for_relevant_inventory":composition,
+   "inferred_common_transform_from_relevant_bones":matrix_json(inferred) if inferred else None,
+   "relevant_bone_cross_bind_consistency":inferred_err,
+   "mesh_to_skeleton_node_transform":mesh_row.get("mesh_to_skeleton_node_transform"),
+   "runtime_rest_palette_cross_bind_consistency":cohesion,
+   "interpretation":"The runtime palette B_global_rest * inverse_bind is expected to be a shared mesh-vertex-to-skeleton transform for all binds in one mesh. It is not required to be identity; only per-bind agreement is tested here."
+  })
  return out
 
 def pivot_height(bones,side):
