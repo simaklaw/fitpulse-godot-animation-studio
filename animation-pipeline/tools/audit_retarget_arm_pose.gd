@@ -268,7 +268,8 @@ func _sample_diagnostic_bones(skeleton: Skeleton3D, torso_inverse: Transform3D, 
 		var parent_index := skeleton.get_bone_parent(index)
 		var local_transform := skeleton.get_bone_rest(index) if use_rest else skeleton.get_bone_pose(index)
 		var global_transform := skeleton.get_bone_global_rest(index) if use_rest else skeleton.get_bone_global_pose(index)
-		var torso_relative := torso_inverse * global_transform
+		var world_transform: Transform3D = skeleton.global_transform * global_transform
+		var torso_relative := torso_inverse * world_transform
 		result[name] = {
 			"index": index,
 			"parent": str(skeleton.get_bone_name(parent_index)) if parent_index >= 0 else null,
