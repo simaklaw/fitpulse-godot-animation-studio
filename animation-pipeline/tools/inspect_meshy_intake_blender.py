@@ -101,6 +101,7 @@ def weighted_group_summary(meshes, group_name, threshold=0.05):
     hi = [max(point[i] for point in points) for i in range(3)]
     return {
         "weighted_vertices": len(points),
+        "minimum_group_weight": threshold,
         "world_bounds_min": [round(float(value), 6) for value in lo],
         "world_bounds_max": [round(float(value), 6) for value in hi],
         "center": [round(float((lo[i] + hi[i]) * 0.5), 6) for i in range(3)],
@@ -171,6 +172,8 @@ def render_views(scene, meshes, armatures, out_dir):
     for side in ("Left", "Right"):
         geometry = weighted_group_summary(meshes, f"{side}Hand")
         if geometry["center"] is None:
+            if armatures:
+                raise RuntimeError(f"rigged intake has no weighted mesh vertices for {side}Hand; close-up cannot be rendered")
             continue
         focus = Vector(geometry["center"])
         lo = Vector(geometry["world_bounds_min"])

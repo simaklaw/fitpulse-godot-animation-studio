@@ -59,7 +59,7 @@ jobs:
 
       - name: Upload diagnostic reports and review images
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: t32-final-meshy-blender-${{ github.run_id }}
           path: artifacts/t32-final-meshy-blender/
