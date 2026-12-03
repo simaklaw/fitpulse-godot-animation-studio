@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Read-only T3.2 inverse-bind consistency and arm-chain pivot diagnostic."""
+import argparse, json, math
+from pathlib import Path
+
+CFG = {
+ "source": {"torso":"spine_03","hips":"pelvis","head":"head",
+   "chains":{"left":[("spine_05","clavicle_l","Spine","LeftShoulder"),("clavicle_l","upperarm_l","LeftShoulder","LeftArm"),("upperarm_l","lowerarm_l","LeftArm","LeftForeArm"),("lowerarm_l","hand_l","LeftForeArm","LeftHand")],
+             "right":[("spine_05","clavicle_r","Spine","RightShoulder"),("clavicle_r","upperarm_r","RightShoulder","RightArm"),("upperarm_r","lowerarm_r","RightArm","RightForeArm"),("lowerarm_r","hand_r","RightForeArm","RightHand")]}},
+ "target": {"torso":"Spine","hips":"Hips","head":"Head"}}
+
+def ident(): return [[float(i==j) for j in range(4)] for i in range(4)]
+def mm(a,b,n=4): return [[sum(a[i][k]*b[k][j] for k in range(n)) for j in range(n)] for i in range(n)]
+def qnorm(q):
+ n=math.sqrt(sum(float(x)*float(x) for x in q))
+ if n<1e-12: raise ValueError("zero quaternion")
+ return [float(x)/n for x in q]
+def qmul(a,b):
+ x,y,z,w=qnorm(a); X,Y,Z,W=qnorm(b)
+ return qnorm([w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Z])
+def qinv(q):
+ x,y,z,w=qnorm(q); return [-x,-y,-z,w]
+def qrot(q,v):
+ x,y,z,w=qnorm(q); vx,vy,vz=v
+ tx,ty,tz=2*(y*vz-z*vy),2*(z*vx-x*vz),2*(x*vy-y*vx)
+ return [vx+w*tx+y*tz-z*ty,vy+w*ty+z*tx-x*tz,vz+w*tz+x*ty-y*tx]
+def qangle(q): return math.degrees(2*math.acos(max(-1,min(1,abs(qnorm(q)[3])))))
+def qmat(q):
+ x,y,z,w=qnorm(q)
+ return [[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)], [2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)], [2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]]
+def tfm(t):
+ r=qmat(t["rotation_xyzw"]); s=t["scale"]; o=t["origin"]; m=ident()
+ for i in range(3):
+  for j in range(3): m[i][j]=r[i][j]*float(s[j])
+  m[i][3]=float(o[i])
+ return m
+def inv3(a):
+ d=a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1])-a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0])+a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0])
+ if abs(d)<1e-15: raise ValueError("singular basis")
+ d=1/d
+ return [[(a[1][1]*a[2][2]-a[1][2]*a[2][1])*d,(a[0][2]*a[2][1]-a[0][1]*a[2][2])*d,(a[0][1]*a[1][2]-a[0][2]*a[1][1])*d],[(a[1][2]*a[2][0]-a[1][0]*a[2][2])*d,(a[0][0]*a[2][2]-a[0][2]*a[2][0])*d,(a[0][2]*a[1][0]-a[0][0]*a[1][2])*d],[(a[1][0]*a[2][1]-a[1][1]*a[2][0])*d,(a[0][1]*a[2][0]-a[0][0]*a[2][1])*d,(a[0][0]*a[1][1]-a[0][1]*a[1][0])*d]]
+def invt(m):
+ a=inv3([r[:3] for r in m[:3]]); o=[m[i][3] for i in range(3)]; out=ident()
+ for i in range(3):
+  for j in range(3): out[i][j]=a[i][j]
+  out[i][3]=-sum(a[i][j]*o[j] for j in range(3))
+ return out
+def point(m,p): return [sum(m[i][j]*p[j] for j in range(3))+m[i][3] for i in range(3)]
+def sub(a,b): return [x-y for x,y in zip(a,b)]
+def norm(v): return math.sqrt(sum(x*x for x in v))
+def dist(a,b): return norm(sub(a,b))
+def angle(a,b):
+ d=sum(x*y for x,y in zip(a,b))/(max(norm(a)*norm(b),1e-12)); return math.degrees(math.acos(max(-1,min(1,d))))
+def mean4(ms): return [[sum(m[i][j] for m in ms)/len(ms) for j in range(4)] for i in range(4)]
+def m_err(a,b,h):
+ return {"translation_error_torso_heights":dist([a[i][3] for i in range(3)],[b[i][3] for i in range(3)])/max(h,1e-12),"max_abs_basis_error":max(abs(a[i][j]-b[i][j]) for i in range(3) for j in range(3))}
+def matrix_json(m): return {"basis_rows":[[m[i][j] for j in range(3)] for i in range(3)],"origin":[m[i][3] for i in range(3)]}
+def getbones(a,side): return {b["name"]:b for b in a["skeleton_inventory"][side]["relevant_bones"]}
+
+def bind_audit(a,side,bones,torso_h):
+ groups={}
+ for name,b in bones.items():
+  rest=tfm(b["rest_global_skeleton"])
+  for bind in b.get("skin_bind_entries",[]):
+   ibm=tfm(bind["bind_transform"])
+   groups.setdefault(bind["mesh_node"],[]).append({"bone":name,"bind_index":bind["bind_index"],"name":bind["bind_name"],"rest_times_ibm":mm(rest,ibm),"ibm_times_rest":mm(ibm,rest)})
+ out=[]
+ for mesh,entries in groups.items():
+  f=[e["rest_times_ibm"] for e in entries]; r=[e["ibm_times_rest"] for e in entries]
+  mf,mr=mean4(f),mean4(r)
+  ef=[m_err(x,mf,torso_h) for x in f]; er=[m_err(x,mr,torso_h) for x in r]
+  sf=max(max(x.values()) for x in ef); sr=max(max(x.values()) for x in er)
+  use_f=sf<=sr; ref=mf if use_f else mr; errs=ef if use_f else er
+  mesh_row=next((m for m in a["mesh_skin_summary"][side]["mesh_instances"] if m["node"]==mesh),None)
+  direct_m=tfm(mesh_row["mesh_to_skeleton_transform"]) if mesh_row and mesh_row.get("mesh_to_skeleton_transform") else None
+  direct_res=m_err(ref,direct_m,torso_h) if direct_m else None
+  checks=mesh_row.get("skin_bind_rest_pose_checks",[]) if mesh_row else []
+  world=a["rest_pose"][side]["skeleton_world_transform"]
+  world_scale=math.sqrt(sum(float(world["scale"][k])**2 for k in range(3))/3.0)
+  world_h=torso_h*world_scale
+  palette=None
+  if checks:
+   palette={"bind_count_checked":len(checks),
+    "max_translation_error_torso_heights":max(float(c["rest_palette_residual"]["translation_error_m"])/max(world_h,1e-12) for c in checks),
+    "max_rotation_error_degrees":max(float(c["rest_palette_residual"]["rotation_error_degrees"]) for c in checks),
+    "max_scale_error":max(float(c["rest_palette_residual"]["scale_error"]) for c in checks),
+    "max_basis_error":max(float(c["rest_palette_residual"]["max_abs_basis_element_error"]) for c in checks),
+    "worst_bones":sorted([{"bone":c["bone_name"],"basis_error":c["rest_palette_residual"]["max_abs_basis_element_error"],"translation_error_m":c["rest_palette_residual"]["translation_error_m"]} for c in checks],key=lambda x:x["basis_error"],reverse=True)[:5]}
+  out.append({"mesh_node":mesh,"relevant_binds":len(entries),"total_mesh_binds":mesh_row.get("skin_bind_count") if mesh_row else None,
+   "composition_order":"rest_global_times_inverse_bind" if use_f else "inverse_bind_times_rest_global",
+   "inferred_mesh_to_skeleton_transform":matrix_json(ref),"direct_mesh_to_skeleton_transform":mesh_row.get("mesh_to_skeleton_transform") if mesh_row else None,
+   "inferred_vs_direct_transform_residual":direct_res,
+   "cross_bone_consistency":{"max_translation_error_torso_heights":max(x["translation_error_torso_heights"] for x in errs),"max_basis_error":max(x["max_abs_basis_error"] for x in errs)},
+   "direct_rest_palette_identity_check":palette})
+ return out
+
+def pivot_height(bones,side):
+ c=CFG[side]; torso=tfm(bones[c["torso"]]["rest_global_skeleton"]); inv=invt(torso)
+ hips=tfm(bones[c["hips"]]["rest_global_skeleton"]); head=tfm(bones[c["head"]]["rest_global_skeleton"])
+ return dist(point(inv,[hips[i][3] for i in range(3)]),point(inv,[head[i][3] for i in range(3)]))
+
+def compare_local_offsets(a,sb,tb,hs,ht):
+ rows={}; src_node_q=a["rest_pose"]["source"]["skeleton_world_transform"]["rotation_xyzw"]; tgt_node_q=a["rest_pose"]["target"]["skeleton_world_transform"]["rotation_xyzw"]
+ defs={"left":[("shoulder_parent_to_joint","spine_05","clavicle_l","Spine","LeftShoulder"),("shoulder_to_upperarm","clavicle_l","upperarm_l","LeftShoulder","LeftArm"),("upperarm_to_forearm","upperarm_l","lowerarm_l","LeftArm","LeftForeArm"),("forearm_to_hand","lowerarm_l","hand_l","LeftForeArm","LeftHand")],
+       "right":[("shoulder_parent_to_joint","spine_05","clavicle_r","Spine","RightShoulder"),("shoulder_to_upperarm","clavicle_r","upperarm_r","RightShoulder","RightArm"),("upperarm_to_forearm","upperarm_r","lowerarm_r","RightArm","RightForeArm"),("forearm_to_hand","lowerarm_r","hand_r","RightForeArm","RightHand")]}
+ for side,edges in defs.items():
+  rows[side]=[]
+  for label,spn,sc,tpn,tc in edges:
+   spq=qmul(src_node_q,sb[spn]["rest_global_skeleton"]["rotation_xyzw"]); tpq=qmul(tgt_node_q,tb[tpn]["rest_global_skeleton"]["rotation_xyzw"])
+   basis=qmul(qinv(tpq),spq)
+   sv=[float(x)/hs for x in sb[sc]["rest_local"]["origin"]]; tv=[float(x)/ht for x in tb[tc]["rest_local"]["origin"]]
+   mapped=qrot(basis,sv)
+   rows[side].append({"segment":label,"source_parent":spn,"source_child":sc,"target_parent":tpn,"target_child":tc,
+    "parent_frame_rest_alignment_angle_deg":qangle(basis),"source_translation_in_target_parent_frame":mapped,"target_local_translation":tv,
+    "source_length_torso_heights":norm(mapped),"target_length_torso_heights":norm(tv),"target_over_source_length_ratio":norm(tv)/max(norm(mapped),1e-12),
+    "pivot_direction_difference_deg":angle(mapped,tv),"pivot_vector_error_torso_heights":dist(mapped,tv)})
+ src_torso=tfm(sb["spine_03"]["rest_global_skeleton"]); src_inv=invt(src_torso)
+ a3=tfm(sb["spine_03"]["rest_global_skeleton"]); a5=tfm(sb["spine_05"]["rest_global_skeleton"])
+ span=dist(point(src_inv,[a3[i][3] for i in range(3)]),point(src_inv,[a5[i][3] for i in range(3)]))/hs
+ return {"child_local_translation_comparison":rows,"unmapped_source_spine_03_to_spine_05_span_torso_heights":span}
+
+def run(a,bm):
+ res={}; bones={}
+ for side in ("source","target"):
+  bones[side]=getbones(a,side)
+  required={CFG[side]["torso"],CFG[side]["hips"],CFG[side]["head"]}
+  if side=="source": required.update(["spine_04","spine_05","clavicle_l","clavicle_r","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","hand_l","hand_r"])
+  else: required.update(["LeftShoulder","RightShoulder","LeftArm","RightArm","LeftForeArm","RightForeArm","LeftHand","RightHand"])
+  missing=sorted(required-set(bones[side]))
+  if missing: raise ValueError(f"{side} inventory missing bones: {missing}")
+  h=pivot_height(bones[side],side)
+  res[side]={"inverse_bind_audit":bind_audit(a,side,bones[side],h),"torso_height_rest_skeleton_units":h}
+ pivots=compare_local_offsets(a,bones["source"],bones["target"],res["source"]["torso_height_rest_skeleton_units"],res["target"]["torso_height_rest_skeleton_units"])
+ return {"task":"T3.2_PHASE3_SKIN_BIND_AND_PIVOT_AUDIT","diagnostic_only":True,"production_retargeter_modified":False,"animation_keys_created":False,"glb_or_fbx_written":False,
+  "source_scene_sha256":a.get("source_scene_sha256"),"target_glb_sha256":a.get("target_glb_sha256"),"results":res,
+  "parent_chain_finding":{"target_shoulder_parent":"Spine (mapped from source spine_03)","source_clavicle_parent":"spine_05 (unmapped)","unmapped_intermediates":["spine_04","spine_05"],"unmapped_source_spine_03_to_spine_05_span_torso_heights":pivots["unmapped_source_spine_03_to_spine_05_span_torso_heights"]},
+  "parent_frame_local_offset_comparison":pivots["child_local_translation_comparison"],
+  "limits":"Bind residuals test inverse-bind/rest consistency, not vertex deformation quality. Pivot comparisons use the static rest pose and do not alone prove the complete cause of the raised-arm animation mismatch."}
+
+def main():
+ p=argparse.ArgumentParser(description=__doc__); p.add_argument("--audit",required=True,type=Path); p.add_argument("--bone-map",required=True,type=Path); p.add_argument("--json",required=True,type=Path); a=p.parse_args()
+ audit=json.loads(a.audit.read_text()); bone_map=json.loads(a.bone_map.read_text()); report=run(audit,bone_map)
+ a.json.parent.mkdir(parents=True,exist_ok=True); a.json.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
+ print("SKIN BIND / PIVOT AUDIT GENERATED (diagnostic only; not production acceptance)")
+ for side in ("source","target"):
+  for m in report["results"][side]["inverse_bind_audit"]:
+   pal=m["direct_rest_palette_identity_check"]
+   print(f"{side} {m['mesh_node']}: relevant binds={m['relevant_binds']}/{m['total_mesh_binds']}; cross-bind residual={m['cross_bone_consistency']['max_basis_error']:.8f}; direct rest-palette basis residual={(pal['max_basis_error'] if pal else float('nan')):.8f}")
+ for side,rows in report["parent_frame_local_offset_comparison"].items():
+  for row in rows:
+   print(f"{side} {row['segment']}: target/source length={row['target_over_source_length_ratio']:.4f}; pivot angle delta={row['pivot_direction_difference_deg']:.2f} deg; parent frame delta={row['parent_frame_rest_alignment_angle_deg']:.2f} deg")
+ print(f"Unmapped source spine_03->spine_05 span: {report['parent_chain_finding']['unmapped_source_spine_03_to_spine_05_span_torso_heights']:.4f} torso heights")
+if __name__=="__main__": main()
