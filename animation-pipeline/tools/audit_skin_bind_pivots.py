@@ -219,10 +219,15 @@ def main():
  print("SKIN BIND / PIVOT AUDIT GENERATED (diagnostic only; not production acceptance)")
  for side in ("source","target"):
   for m in report["results"][side]["inverse_bind_audit"]:
-   pal=m["direct_rest_palette_identity_check"]
-   print(f"{side} {m['mesh_node']}: relevant binds={m['relevant_binds']}/{m['total_mesh_binds']}; cross-bind residual={m['cross_bone_consistency']['max_basis_error']:.8f}; direct rest-palette basis residual={(pal['max_basis_error'] if pal else float('nan')):.8f}")
+   pal=m.get("runtime_rest_palette_cross_bind_consistency")
+   print(f"{side} {m['mesh_node']}: runtime binds={m['runtime_resolved_binds']}/{m['total_mesh_binds']}; shared palette basis residual={(pal['max_basis_error'] if pal else float('nan')):.8g}; translation residual={(pal['max_translation_error'] if pal else float('nan')):.8g}")
  for side,rows in report["parent_frame_local_offset_comparison"].items():
   for row in rows:
    print(f"{side} {row['segment']}: target/source length={row['target_over_source_length_ratio']:.4f}; pivot angle delta={row['pivot_direction_difference_deg']:.2f} deg; parent frame delta={row['parent_frame_rest_alignment_angle_deg']:.2f} deg")
+ for side,row in report["effective_shoulder_offsets_relative_to_torso"].items():
+  print(f"{side} shoulder offset: source={row['source_offset_length_torso_heights']:.5f}H; target={row['target_offset_length_torso_heights']:.5f}H; position error={row['position_difference_torso_heights']:.5f}H; direction error={row['direction_difference_degrees']:.2f} deg")
+ for side,row in report["source_target_arm_animation_track_summary"].items():
+  print(f"{side} arm tracks: {row['matching_track_count']} total; position={row['position_track_count']}; rotation={row['rotation_track_count']}; scale={row['scale_track_count']}")
+ print(f"Max sampled local arm translation delta: source={report['animated_arm_local_translation_deltas']['source']['max_local_translation_delta_torso_heights']:.8g}H; target={report['animated_arm_local_translation_deltas']['target']['max_local_translation_delta_torso_heights']:.8g}H")
  print(f"Unmapped source spine_03->spine_05 span: {report['parent_chain_finding']['unmapped_source_spine_03_to_spine_05_span_torso_heights']:.4f} torso heights")
 if __name__=="__main__": main()
