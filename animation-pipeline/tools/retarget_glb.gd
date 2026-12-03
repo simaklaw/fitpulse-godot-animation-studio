@@ -131,6 +131,14 @@ func _retarget(a: Dictionary) -> void:
 	# This accounts for rotations on the source/target Skeleton3D nodes, not only their internal bones.
 	var source_skeleton_world_q: Quaternion = sk_s.global_transform.basis.get_rotation_quaternion()
 	var target_skeleton_world_q: Quaternion = sk_d.global_transform.basis.get_rotation_quaternion()
+	if a.has("diagnostic-arm-rest-translation-remap"):
+		var rest_remap := _apply_diagnostic_arm_rest_translation_remap(sk_s, sk_d, dst, pairs, sr, dr, source_skeleton_world_q, target_skeleton_world_q)
+		if not bool(rest_remap.get("pass", false)):
+			rep["diagnostic_arm_rest_translation_remap"] = rest_remap
+			_fail(rep, a["report"], "diagnostic arm rest-translation remap failed")
+			return
+		rep["diagnostic_arm_rest_translation_remap"] = rest_remap
+		for i in sk_d.get_bone_count(): dr[i] = sk_d.get_bone_global_rest(i)
 	rep["skeleton_world_rotations"] = {
 		"source":_quat_array(source_skeleton_world_q),
 		"target":_quat_array(target_skeleton_world_q),
@@ -268,6 +276,158 @@ func _retarget(a: Dictionary) -> void:
 		if e2 != OK: rep["verdict"]="FAIL"; rep["export_error"]=error_string(e2); ok=false
 	rep["exercise_id"] = str(a.get("exercise-id","bodyweight_squat"))
 	_write(rep, a["report"]); print("VERDICT %s"%rep["verdict"]); quit(0 if ok else 1)
+
+
+func _apply_diagnostic_arm_rest_translation_remap(sk_s: Skeleton3D, sk_d: Skeleton3D, target_root: Node, pairs: Array, source_rest_global: Array[Transform3D], target_rest_global: Array[Transform3D], source_world_q: Quaternion, target_world_q: Quaternion) -> Dictionary:
+	# Diagnostic-only static rest-vector remap. No arm position animation tracks are created.
+	var pair_by_source: Dictionary = {}
+	for pair in pairs:
+		pair_by_source[int(pair["si"])] = int(pair["di"])
+	var source_hips := sk_s.find_bone("pelvis")
+	var source_head := sk_s.find_bone("head")
+	var target_hips := sk_d.find_bone("Hips")
+	var target_head := sk_d.find_bone("Head")
+	if min(source_hips, source_head, target_hips, target_head) < 0:
+		return {"pass": false, "error": "missing Hips/Head anchors for scale normalization"}
+	var source_height := source_rest_global[source_head].origin.distance_to(source_rest_global[source_hips].origin)
+	var target_height := target_rest_global[target_head].origin.distance_to(target_rest_global[target_hips].origin)
+	if source_height <= 0.0001 or target_height <= 0.0001:
+		return {"pass": false, "error": "invalid rest torso height"}
+	var scale_ratio := target_height / source_height
+	var arm_bones := ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"]
+	var details: Array = []
+	var changed_indices: Dictionary = {}
+	for target_name in arm_bones:
+		var target_index := sk_d.find_bone(target_name)
+		if target_index < 0:
+			return {"pass": false, "error": "missing target arm bone " + target_name}
+		var source_index := -1
+		for pair in pairs:
+			if int(pair["di"]) == target_index:
+				source_index = int(pair["si"])
+				break
+		if source_index < 0:
+			return {"pass": false, "error": "missing mapped source arm bone for " + target_name}
+		var source_parent := sk_s.get_bone_parent(source_index)
+		var target_parent := sk_d.get_bone_parent(target_index)
+		if source_parent < 0 or target_parent < 0:
+			return {"pass": false, "error": "arm chain parent missing for " + target_name}
+		if not pair_by_source.has(source_parent) or int(pair_by_source[source_parent]) != target_parent:
+			return {"pass": false, "error": "source/target arm parent mapping mismatch for " + target_name}
+		var source_parent_world_q := (source_world_q * source_rest_global[source_parent].basis.get_rotation_quaternion()).normalized()
+		var target_parent_world_q := (target_world_q * target_rest_global[target_parent].basis.get_rotation_quaternion()).normalized()
+		var parent_frame_basis := (target_parent_world_q.inverse() * source_parent_world_q).normalized()
+		var source_local_rest := sk_s.get_bone_rest(source_index)
+		var target_local_rest := sk_d.get_bone_rest(target_index)
+		var original_target_origin := target_local_rest.origin
+		var candidate_target_origin := parent_frame_basis * (source_local_rest.origin * scale_ratio)
+		target_local_rest.origin = candidate_target_origin
+		sk_d.set_bone_rest(target_index, target_local_rest)
+		changed_indices[target_index] = true
+		details.append({
+			"target_bone": target_name,
+			"source_bone": str(sk_s.get_bone_name(source_index)),
+			"source_parent": str(sk_s.get_bone_name(source_parent)),
+			"target_parent": str(sk_d.get_bone_name(target_parent)),
+			"source_local_rest_translation": _vec3_array(source_local_rest.origin),
+			"original_target_local_rest_translation": _vec3_array(original_target_origin),
+			"candidate_target_local_rest_translation": _vec3_array(candidate_target_origin),
+			"original_target_to_candidate_shift_skeleton_units": original_target_origin.distance_to(candidate_target_origin),
+			"scale_ratio_target_per_source": scale_ratio
+		})
+	# Preserve the original rest mesh deformation exactly by keeping each runtime
+	# rest-palette transform P = global_bone_rest * inverse_bind unchanged.
+	var bind_records := _capture_skin_palette_records(target_root, sk_d)
+	if bind_records.is_empty():
+		return {"pass": false, "error": "no target Skin bind records were captured"}
+	sk_d.force_update_all_bone_transforms()
+	var max_basis_error := 0.0
+	var max_translation_error := 0.0
+	var max_rotation_error := 0.0
+	var max_scale_error := 0.0
+	for record in bind_records:
+		var skin: Skin = record["skin"]
+		var bind_index: int = int(record["bind_index"])
+		var bone_index: int = int(record["bone_index"])
+		var original_palette: Transform3D = record["original_palette"]
+		var new_global_rest := sk_d.get_bone_global_rest(bone_index)
+		var new_inverse_bind := new_global_rest.affine_inverse() * original_palette
+		skin.set_bind_pose(bind_index, new_inverse_bind)
+		var reconstructed := new_global_rest * skin.get_bind_pose(bind_index)
+		var error := _transform_residual(original_palette, reconstructed)
+		max_basis_error = maxf(max_basis_error, float(error["max_abs_basis_error"]))
+		max_translation_error = maxf(max_translation_error, float(error["translation_error"]))
+		max_rotation_error = maxf(max_rotation_error, float(error["rotation_error_degrees"]))
+		max_scale_error = maxf(max_scale_error, float(error["scale_error"]))
+	var compensation_pass := max_basis_error <= 0.00001 and max_translation_error <= 0.00001 and max_rotation_error <= 0.01 and max_scale_error <= 0.00001
+	if not compensation_pass:
+		return {"pass": false, "error": "Skin inverse-bind compensation did not preserve the original rest palette", "max_basis_error": max_basis_error, "max_translation_error": max_translation_error, "max_rotation_error_degrees": max_rotation_error, "max_scale_error": max_scale_error, "changed_bones": details}
+	var updated_skins: Dictionary = {}
+	for record in bind_records:
+		var skin: Skin = record["skin"]
+		var skin_id := skin.get_instance_id()
+		if not updated_skins.has(skin_id):
+			updated_skins[skin_id] = true
+			sk_d.register_skin(skin)
+	return {
+		"pass": true,
+		"diagnostic_only": true,
+		"static_rest_translation_remap": true,
+		"animation_keys_created": false,
+		"arm_position_tracks_created": false,
+		"source_torso_height_local_units": source_height,
+		"target_torso_height_local_units": target_height,
+		"scale_ratio_target_per_source": scale_ratio,
+		"changed_target_bone_count": changed_indices.size(),
+		"changed_bones": details,
+		"skin_bind_entries_compensated": bind_records.size(),
+		"skin_rest_palette_preservation": {
+			"pass": compensation_pass,
+			"max_basis_error": max_basis_error,
+			"max_translation_error": max_translation_error,
+			"max_rotation_error_degrees": max_rotation_error,
+			"max_scale_error": max_scale_error
+		}
+	}
+
+func _capture_skin_palette_records(root: Node, skeleton: Skeleton3D) -> Array:
+	var records: Array = []
+	var seen: Dictionary = {}
+	var queue: Array[Node] = [root]
+	while not queue.is_empty():
+		var node: Node = queue.pop_back()
+		if node is MeshInstance3D:
+			var skin: Skin = node.get_skin()
+			if skin != null:
+				for bind_index in skin.get_bind_count():
+					var bind_name := str(skin.get_bind_name(bind_index))
+					var bone_index := skeleton.find_bone(bind_name) if bind_name != "" else -1
+					if bone_index < 0:
+						bone_index = skin.get_bind_bone(bind_index)
+					if bone_index < 0 or bone_index >= skeleton.get_bone_count():
+						return []
+					var palette := skeleton.get_bone_global_rest(bone_index) * skin.get_bind_pose(bind_index)
+					var key := "%d:%d" % [skin.get_instance_id(), bind_index]
+					if not seen.has(key):
+						seen[key] = true
+						records.append({"skin": skin, "bind_index": bind_index, "bone_index": bone_index, "original_palette": palette})
+		for child in node.get_children():
+			queue.append(child)
+	return records
+
+func _transform_residual(reference: Transform3D, candidate: Transform3D) -> Dictionary:
+	var residual := reference.affine_inverse() * candidate
+	var max_basis_error := 0.0
+	for axis_index in 3:
+		for component_index in 3:
+			max_basis_error = maxf(max_basis_error, absf(residual.basis[axis_index][component_index] - Basis.IDENTITY[axis_index][component_index]))
+	return {
+		"translation_error": residual.origin.length(),
+		"rotation_error_degrees": RetargetMath.angular_distance_degrees(residual.basis.get_rotation_quaternion(), Quaternion.IDENTITY),
+		"scale_error": residual.basis.get_scale().distance_to(Vector3.ONE),
+		"max_abs_basis_error": max_basis_error
+	}
+
 
 func _render(a: Dictionary) -> void:
 	var dir: String = a.get("render-dir","out/frames")
