@@ -329,6 +329,10 @@ func _apply_diagnostic_arm_rest_translation_remap(sk_s: Skeleton3D, sk_d: Skelet
 		var candidate_target_origin := parent_frame_basis * (source_local_rest.origin * scale_ratio)
 		target_local_rest.origin = candidate_target_origin
 		sk_d.set_bone_rest(target_index, target_local_rest)
+		# Godot 4 Bone Pose includes Bone Rest. GLTFDocument exports the Skeleton3D
+		# joint node transform from get_bone_pose(), not get_bone_rest().
+		# Reset this bone pose to the newly authored rest before GLB export.
+		sk_d.reset_bone_pose(target_index)
 		changed_indices[target_index] = true
 		details.append({
 			"target_bone": target_name,
