@@ -86,6 +86,27 @@ def object_metrics(obj):
     }
 
 
+def weighted_group_summary(meshes, group_name, threshold=0.05):
+    points = []
+    for obj in meshes:
+        group = obj.vertex_groups.get(group_name)
+        if group is None:
+            continue
+        for vertex in obj.data.vertices:
+            if any(item.group == group.index and item.weight >= threshold for item in vertex.groups):
+                points.append(obj.matrix_world @ vertex.co)
+    if not points:
+        return {"weighted_vertices": 0, "world_bounds_min": None, "world_bounds_max": None, "center": None}
+    lo = [min(point[i] for point in points) for i in range(3)]
+    hi = [max(point[i] for point in points) for i in range(3)]
+    return {
+        "weighted_vertices": len(points),
+        "world_bounds_min": [round(float(value), 6) for value in lo],
+        "world_bounds_max": [round(float(value), 6) for value in hi],
+        "center": [round(float((lo[i] + hi[i]) * 0.5), 6) for i in range(3)],
+    }
+
+
 def set_camera(scene, target, position, ortho_scale, output_path):
     camera_data = bpy.data.cameras.new("ReviewCamera")
     camera = bpy.data.objects.new("ReviewCamera", camera_data)
@@ -98,8 +119,15 @@ def set_camera(scene, target, position, ortho_scale, output_path):
     scene.camera = camera
     scene.render.filepath = str(output_path)
     bpy.ops.render.render(write_still=True)
+    result = bpy.data.images.get("Render Result")
+    pixels = result.pixels if result is not None else []
+    red_samples = [float(pixels[i]) for i in range(0, len(pixels), 4 * 32)]
+    contrast_range = round(max(red_samples) - min(red_samples), 5) if red_samples else 0.0
+    if "_hand_" in output_path.name and contrast_range < 0.02:
+        raise RuntimeError(f"empty or nearly uniform hand render: {output_path.name} ({contrast_range})")
     bpy.data.objects.remove(camera, do_unlink=True)
     bpy.data.cameras.remove(camera_data)
+    return contrast_range
 
 
 def configure_render(scene):
@@ -125,37 +153,40 @@ def render_views(scene, meshes, armatures, out_dir):
     out_dir.mkdir(parents=True, exist_ok=True)
     all_points = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
     if not all_points:
-        return []
+        return [], {}
     lo = Vector(tuple(min(p[i] for p in all_points) for i in range(3)))
     hi = Vector(tuple(max(p[i] for p in all_points) for i in range(3)))
     center = (lo + hi) * 0.5
     dims = hi - lo
     span = max(dims.x, dims.y, dims.z, 0.1)
     outputs = []
-    set_camera(scene, center, center + Vector((0, -span * 2.5, 0)), max(dims.x, dims.z) * 1.18, out_dir / "full_body_front.png")
-    outputs.append("full_body_front.png")
-    set_camera(scene, center, center + Vector((span * 2.5, 0, 0)), max(dims.y, dims.z) * 1.18, out_dir / "full_body_side.png")
-    outputs.append("full_body_side.png")
+    render_contrast = {}
+    name = "full_body_front.png"
+    render_contrast[name] = set_camera(scene, center, center + Vector((0, -span * 2.5, 0)), max(dims.x, dims.z) * 1.18, out_dir / name)
+    outputs.append(name)
+    name = "full_body_side.png"
+    render_contrast[name] = set_camera(scene, center, center + Vector((span * 2.5, 0, 0)), max(dims.y, dims.z) * 1.18, out_dir / name)
+    outputs.append(name)
 
-    if armatures:
-        arm = armatures[0]
-        for side in ("Left", "Right"):
-            bone = arm.data.bones.get(f"{side}Hand")
-            if bone is None:
-                continue
-            wrist = arm.matrix_world @ bone.head_local
-            focus = wrist + Vector((0.0, 0.0, 0.045))
-            scale = max(span * 0.25, 0.22)
-            views = (
-                ("front", focus + Vector((0, -scale * 3, 0))),
-                ("side", focus + Vector((scale * 3, 0, 0))),
-                ("top", focus + Vector((0, 0, scale * 3))),
-            )
-            for name, position in views:
-                filename = f"{side.lower()}_hand_{name}.png"
-                set_camera(scene, focus, position, scale, out_dir / filename)
-                outputs.append(filename)
-    return outputs
+    for side in ("Left", "Right"):
+        geometry = weighted_group_summary(meshes, f"{side}Hand")
+        if geometry["center"] is None:
+            continue
+        focus = Vector(geometry["center"])
+        lo = Vector(geometry["world_bounds_min"])
+        hi = Vector(geometry["world_bounds_max"])
+        hand_span = max((hi - lo).x, (hi - lo).y, (hi - lo).z, 0.08)
+        scale = max(hand_span * 2.2, 0.18)
+        views = (
+            ("front", focus + Vector((0, -scale * 3, 0))),
+            ("side", focus + Vector((scale * 3, 0, 0))),
+            ("top", focus + Vector((0, 0, scale * 3))),
+        )
+        for name, position in views:
+            filename = f"{side.lower()}_hand_{name}.png"
+            render_contrast[filename] = set_camera(scene, focus, position, scale, out_dir / filename)
+            outputs.append(filename)
+    return outputs, render_contrast
 
 
 def main():
@@ -174,7 +205,7 @@ def main():
     mesh_data = [object_metrics(obj) for obj in meshes]
     scene = bpy.context.scene
     configure_render(scene)
-    images = render_views(scene, meshes, armatures, out_dir)
+    images, render_contrast = render_views(scene, meshes, armatures, out_dir)
     report = {
         "source": source.name,
         "source_sha256": digest,
@@ -188,8 +219,12 @@ def main():
         "joints": len(bones),
         "joint_names": bones,
         "finger_bone_names": [name for name in bones if any(token in name.lower() for token in ("finger", "thumb", "index", "middle", "ring", "pinky", "little", "metacarpal"))],
+        "hand_geometry_by_weight_group": {
+            side: weighted_group_summary(meshes, f"{side}Hand") for side in ("Left", "Right")
+        },
         "meshes": mesh_data,
         "images": images,
+        "render_contrast_range": render_contrast,
     }
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"report": str(report_path), "meshes": len(meshes), "armatures": len(armatures), "joints": len(bones), "finger_bones": report["finger_bone_names"], "images": images}, ensure_ascii=False))
