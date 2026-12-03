@@ -47,6 +47,7 @@ def invt(m):
  return out
 def point(m,p): return [sum(m[i][j]*p[j] for j in range(3))+m[i][3] for i in range(3)]
 def sub(a,b): return [x-y for x,y in zip(a,b)]
+def scale(v,k): return [float(x)*float(k) for x in v]
 def norm(v): return math.sqrt(sum(x*x for x in v))
 def dist(a,b): return norm(sub(a,b))
 def angle(a,b):
