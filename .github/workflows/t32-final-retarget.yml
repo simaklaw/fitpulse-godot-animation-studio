@@ -480,6 +480,9 @@ jobs:
           print(f"All influences resolved={p['all_resolved']}; nonzero influence slots={p['nonzero_influence_slots']}; unknown={p['unknown_nonzero_influence_slots']}.")
           for b in p["mapped_arm_and_torso_bones"]:
               print(f"- {b['bone']}: {b['weighted_vertex_count']} vertices; weight share={100*b['share_of_all_nonzero_weight']:.4f}%; max vertex weight={b['max_single_vertex_weight']:.4f}.")
+              a = b.get("pivot_alignment", {})
+              if a.get("available"):
+                  print(f"  - weighted centroid offset from rest pivot={a['pivot_to_weighted_centroid_distance_in_torso_heights']:.4f}H; offset/child-segment={a['offset_to_child_segment_length_ratio']}.")
           PY
           fi
           if [ -f out/unmapped_helper_skin_weights_report.json ]; then
