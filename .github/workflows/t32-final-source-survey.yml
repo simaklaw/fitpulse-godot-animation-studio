@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           apt-get update
-          apt-get install -y --no-install-recommends xvfb libxcursor1 libfontconfig1 libxkbcommon0 libxinerama1 libxi6
+          apt-get install -y --no-install-recommends python3 xvfb libxcursor1 libfontconfig1 libxkbcommon0 libxinerama1 libxi6
 
       - name: Restore committed Godot import cache
         run: |
