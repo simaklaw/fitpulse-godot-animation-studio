@@ -48,3 +48,51 @@ jobs:
 
       - name: Verify intake assets and hand-inspection regression tests
         run: python -m unittest animation-pipeline/tests/test_meshy_v2_intake.py animation-pipeline/tests/test_inspect_hand_mesh.py animation-pipeline/tests/test_assets_manifest.py -v
+
+      - name: Audit full hand surface from weight-anchored spatial crops
+        run: |
+          set -euo pipefail
+          asset="characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb"
+          root="artifacts/t32-final-spatial-hand-crops"
+          mkdir -p "$root"
+          for side in Left Right; do
+            lower="$(echo "$side" | tr '[:upper:]' '[:lower:]')"
+            for ratio in 0.75 1.0; do
+              if [[ "$ratio" == "0.75" ]]; then tag="p075"; else tag="p100"; fi
+              out="$root/${lower}_${tag}"
+              args=( "$asset" --out "$out" --crop-bone "${side}Hand" --crop-padding-ratio "$ratio" --weight-threshold 0.05 --steps 180 )
+              if [[ "$ratio" == "0.75" ]]; then args+=( --no-render ); fi
+              python animation-pipeline/tools/inspect_hand_mesh.py "${args[@]}"
+            done
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("artifacts/t32-final-spatial-hand-crops")
+          for side in ("left", "right"):
+              for tag in ("p075", "p100"):
+                  path = root / f"{side}_{tag}" / "meshy_v2_rigged_candidate_with_running_hand_inspection.json"
+                  data = json.loads(path.read_text(encoding="utf-8"))
+                  selection = data["region_selection"]
+                  assert selection["mode"] == "spatial_crop_from_hand_weight_anchor"
+                  assert selection["selected_faces"] > 0
+                  print(json.dumps({
+                      "side": side,
+                      "padding_ratio": selection["padding_ratio"],
+                      "anchor_vertices": selection["anchor_vertices"],
+                      "triangles": data["triangles_in_region"],
+                      "components": data["components"]["count"],
+                      "max_lobes": data["sections"]["max_lobes"],
+                      "max_digits": data["digits"]["max_digits"],
+                      "verdict": data["verdict_geometry"],
+                  }, ensure_ascii=False))
+          PY
+
+      - name: Upload spatial hand inspection evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: t32-final-spatial-hand-crops-${{ github.run_id }}
+          path: artifacts/t32-final-spatial-hand-crops/
+          if-no-files-found: warn
+          retention-days: 30

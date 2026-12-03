@@ -205,6 +205,71 @@ def edge_use(Fw: np.ndarray) -> dict:
     }
 
 
+def spatial_crop_face_mask(
+    P: np.ndarray,
+    F: np.ndarray,
+    J: np.ndarray,
+    W: np.ndarray,
+    joint_names: list[str],
+    bone_name: str,
+    weight_threshold: float = 0.05,
+    padding_ratio: float = 1.0,
+) -> tuple[np.ndarray, dict]:
+    """Select the whole mesh surface around a weighted hand anchor, not just hand-weighted faces.
+
+    The selected joint is used only to locate a spatial crop. Every triangle intersecting
+    that crop is retained regardless of its per-vertex skin weights, so fingers whose
+    vertices are weighted to the forearm are still measured.
+    """
+    if bone_name not in joint_names:
+        raise ValueError(f"joint {bone_name!r} not found in skin joints: {joint_names}")
+    if not 0.0 <= weight_threshold <= 1.0:
+        raise ValueError("weight_threshold must be between 0 and 1")
+    if padding_ratio < 0.0:
+        raise ValueError("padding_ratio must be non-negative")
+
+    joint_index = joint_names.index(bone_name)
+    anchors_mask = np.any((J == joint_index) & (W >= weight_threshold), axis=1)
+    if not anchors_mask.any():
+        raise ValueError(f"no vertices have {bone_name!r} weight >= {weight_threshold}")
+
+    anchors = P[anchors_mask]
+    lo = anchors.min(axis=0)
+    hi = anchors.max(axis=0)
+    spans = hi - lo
+    longest_span = float(spans.max())
+    padding = max(longest_span * padding_ratio, 1e-6)
+    crop_lo = lo - padding
+    crop_hi = hi + padding
+
+    tri_min = P[F].min(axis=1)
+    tri_max = P[F].max(axis=1)
+    face_mask = np.all(tri_max >= crop_lo[None, :], axis=1) & np.all(
+        tri_min <= crop_hi[None, :], axis=1
+    )
+    if not face_mask.any():
+        raise ValueError(
+            f"spatial crop around {bone_name!r} selected no triangles "
+            f"(padding_ratio={padding_ratio})"
+        )
+
+    metadata = {
+        "mode": "spatial_crop_from_hand_weight_anchor",
+        "anchor_bone": bone_name,
+        "weight_threshold": weight_threshold,
+        "padding_ratio": padding_ratio,
+        "anchor_vertices": int(anchors_mask.sum()),
+        "anchor_bounds_min": lo.round(6).tolist(),
+        "anchor_bounds_max": hi.round(6).tolist(),
+        "padding": round(float(padding), 8),
+        "crop_bounds_min": crop_lo.round(6).tolist(),
+        "crop_bounds_max": crop_hi.round(6).tolist(),
+        "selected_faces": int(face_mask.sum()),
+        "selection_rule": "triangle AABB intersects crop; selected faces are independent of skin weights",
+    }
+    return face_mask, metadata
+
+
 # ----------------------------------------------------------------------------- сечения
 def section_loops(Pw: np.ndarray, Fw: np.ndarray, axis: np.ndarray, pos: float) -> list[np.ndarray]:
     """Контуры сечения плоскостью (n·x = pos). Возвращает список массивов точек (K,3) по контурам."""
@@ -512,22 +577,38 @@ def render_all(mesh: dict, sel_faces: np.ndarray, sec: dict, out: Path, stem: st
 
 
 # ----------------------------------------------------------------------------- основной
-def inspect(path: Path, out: Path, bones: list[str], axis_mode: str, render: bool, steps: int) -> dict:
+def inspect(path: Path, out: Path, bones: list[str], axis_mode: str, render: bool, steps: int, crop_bone: str | None = None, crop_padding_ratio: float = 1.0, weight_threshold: float = 0.05) -> dict:
     mesh = load_mesh(path)
     P, F = mesh["P"], mesh["F"]
     n_tris_raw = int(len(F))
-    sel = np.ones(len(P), bool)
+    if bones and crop_bone:
+        raise SystemExit("--bones and --crop-bone are mutually exclusive")
+    region_selection = {"mode": "whole_mesh"}
     region = "whole_mesh"
-    if bones:
+    if crop_bone:
+        face_ok, region_selection = spatial_crop_face_mask(
+            P, F, mesh["J"], mesh["W"], mesh["joint_names"],
+            crop_bone, weight_threshold, crop_padding_ratio,
+        )
+        region = (
+            f"spatial crop around {crop_bone} weights>={weight_threshold} "
+            f"padding={crop_padding_ratio}"
+        )
+    elif bones:
         names = mesh["joint_names"]
         want = {i for i, nm in enumerate(names) if nm in bones}
         if not want:
             raise SystemExit(f"bones {bones} not found in skin joints {names}")
         dom = mesh["J"][np.arange(len(P)), mesh["W"].argmax(axis=1)]
         sel = np.isin(dom, list(want))
+        face_ok = sel[F].all(axis=1)
         region = f"dominant_joint in {sorted(bones)}"
-    face_ok = sel[F].all(axis=1)
+        region_selection = {"mode": "dominant_joint", "bones": sorted(bones)}
+    else:
+        face_ok = np.ones(len(F), dtype=bool)
     Fsel = F[face_ok]
+    if len(Fsel) == 0:
+        raise SystemExit(f"no triangles selected for region {region!r}")
     used = np.unique(Fsel)
     extent = float((P[used].max(axis=0) - P[used].min(axis=0)).max())
     tol = max(extent * 1e-6, 1e-9)
@@ -542,11 +623,18 @@ def inspect(path: Path, out: Path, bones: list[str], axis_mode: str, render: boo
     for c in np.argsort(-sizes)[:20]:
         m = lab == c
         comps.append({"id": int(c), "welded_vertices": int(sizes[c]), "bbox_min": Pw2[m].min(0).round(5).tolist(), "bbox_max": Pw2[m].max(0).round(5).tolist()})
-    # оси/сечения считаем по крупнейшей оболочке, остальное — отчётом
+    # Оси, сечения и ветви считаем только по крупнейшей связной оболочке.
+    # Мелкие отделённые детали одежды/аксессуаров не должны добавлять «пальцы».
     main = int(np.argmax(sizes))
-    axis = detect_axis(Pw2[lab == main], axis_mode)
-    sec = analyse_sections(Pw2, Fw2, axis, steps=steps)
-    digits = digit_branches(Pw2, Fw2, axis, sec["fingers_end"])
+    main_mask = lab == main
+    main_remap = -np.ones(len(Pw2), dtype=np.int64)
+    main_remap[main_mask] = np.arange(int(main_mask.sum()))
+    Fmain = main_remap[Fw2]
+    Fmain = Fmain[np.all(Fmain >= 0, axis=1)]
+    Pmain = Pw2[main_mask]
+    axis = detect_axis(Pmain, axis_mode)
+    sec = analyse_sections(Pmain, Fmain, axis, steps=steps)
+    digits = digit_branches(Pmain, Fmain, axis, sec["fingers_end"])
     verdict = verdict_from_sections(sec, digits)
     has_skin = bool(mesh["js"].get("skins"))
     rep = {
@@ -556,6 +644,12 @@ def inspect(path: Path, out: Path, bones: list[str], axis_mode: str, render: boo
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "generator": (mesh["js"].get("asset") or {}).get("generator"),
         "region": region,
+        "region_selection": region_selection,
+        "analysis_component": {
+            "id": main,
+            "vertices": int(main_mask.sum()),
+            "triangles": int(len(Fmain)),
+        },
         "triangles_total": n_tris_raw,
         "triangles_in_region": int(len(Fsel)),
         "vertices_raw_in_region": int(len(used)),
@@ -582,12 +676,22 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("glb", type=Path)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--bones", nargs="*", default=[], help="имена костей: брать вершины, у которых доминирует эта кость")
+    ap.add_argument("--bones", nargs="*", default=[], help="режим legacy: брать только вершины с доминирующей указанной костью")
+    ap.add_argument("--crop-bone", default=None, help="найти участок по весам этой кости, но измерить всю поверхность в пространственном crop")
+    ap.add_argument("--crop-padding-ratio", type=float, default=1.0, help="отступ crop относительно наибольшего размера группы-якоря (default: 1.0)")
+    ap.add_argument("--weight-threshold", type=float, default=0.05, help="минимальный вес кости-якоря (default: 0.05)")
     ap.add_argument("--axis", default="auto", choices=["auto", "x", "y", "z"])
     ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--steps", type=int, default=120, help="число сечений вдоль оси")
     a = ap.parse_args()
-    rep = inspect(a.glb, a.out, a.bones, a.axis, not a.no_render, a.steps)
+    if a.bones and a.crop_bone:
+        ap.error("--bones and --crop-bone are mutually exclusive")
+    if a.crop_padding_ratio < 0:
+        ap.error("--crop-padding-ratio must be non-negative")
+    rep = inspect(
+        a.glb, a.out, a.bones, a.axis, not a.no_render, a.steps,
+        a.crop_bone, a.crop_padding_ratio, a.weight_threshold,
+    )
     s = rep["sections"]
     print(
         json.dumps(

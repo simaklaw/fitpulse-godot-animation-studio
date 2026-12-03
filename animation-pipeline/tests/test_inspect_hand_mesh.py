@@ -110,6 +110,33 @@ class InspectHandMeshTests(unittest.TestCase):
         e = ihm.edge_use(Fw)
         self.assertEqual((e["boundary_edges"], e["nonmanifold_edges"]), (0, 0))
 
+    def test_spatial_weight_crop_includes_unweighted_fingers(self):
+        # Only the wrist/palm anchor is assigned to LeftHand. Finger vertices are
+        # deliberately weighted to ForeArm; the spatial crop must still include them.
+        V, F = sheet(hand_mask)
+        J = np.zeros((len(V), 4), dtype=np.int64)
+        W = np.zeros((len(V), 4), dtype=np.float64)
+        anchor = (V[:, 1] <= 1.0) & (np.abs(V[:, 0]) <= 0.6)
+        J[:, 0] = 0  # ForeArm
+        W[:, 0] = 1.0
+        J[anchor, 0] = 1  # LeftHand
+        face_mask, meta = ihm.spatial_crop_face_mask(
+            V, F, J, W, ["ForeArm", "LeftHand"], "LeftHand",
+            weight_threshold=0.05, padding_ratio=1.0,
+        )
+        self.assertEqual(meta["mode"], "spatial_crop_from_hand_weight_anchor")
+        self.assertLess(meta["anchor_vertices"], len(V))
+        self.assertGreater(int(face_mask.sum()), 0)
+        Fcrop = F[face_mask]
+        Pw, inv, Fw = ihm.weld(V, Fcrop, 1e-7)
+        keep = np.unique(Fw)
+        remap = -np.ones(len(Pw), dtype=np.int64)
+        remap[keep] = np.arange(len(keep))
+        Pw, Fw = Pw[keep], remap[Fw]
+        sec = ihm.analyse_sections(Pw, Fw, np.array([0.0, 1.0, 0.0]), steps=120)
+        digits = ihm.digit_branches(Pw, Fw, np.array([0.0, 1.0, 0.0]), sec["fingers_end"])
+        self.assertEqual(digits["max_digits"], 5)
+
     def test_digit_count_five_with_short_side_thumb(self):
         V, F = sheet(hand_mask)
         Pw, inv, Fw = ihm.weld(V, F, 1e-7)
