@@ -119,8 +119,9 @@ func _compare_pose_maps(meshes: Array, before: Dictionary, after: Dictionary) ->
 	var vertices_over_5mm := 0
 	var vertices_over_10mm := 0
 	var mesh_rows: Array = []
-	for instance in meshes:
-		var key := str(instance.get_path())
+	for instance_value in meshes:
+		var mesh_instance: MeshInstance3D = instance_value as MeshInstance3D
+		var key := str(mesh_instance.get_path())
 		if not before.has(key) or not after.has(key):
 			continue
 		var mesh_a: ArrayMesh = before[key]
@@ -136,9 +137,10 @@ func _compare_pose_maps(meshes: Array, before: Dictionary, after: Dictionary) ->
 			if vertices_a.size() != vertices_b.size():
 				continue
 			for vertex_index in vertices_a.size():
-				var world_a := instance.global_transform * vertices_a[vertex_index]
-				var world_b := instance.global_transform * vertices_b[vertex_index]
-				var displacement := world_a.distance_to(world_b)
+				var mesh_world_transform: Transform3D = mesh_instance.global_transform
+				var world_a: Vector3 = mesh_world_transform * vertices_a[vertex_index]
+				var world_b: Vector3 = mesh_world_transform * vertices_b[vertex_index]
+				var displacement: float = world_a.distance_to(world_b)
 				all_displacements.append(displacement)
 				max_displacement = maxf(max_displacement, displacement)
 				mesh_max = maxf(mesh_max, displacement)
