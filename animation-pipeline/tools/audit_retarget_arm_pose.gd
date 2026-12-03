@@ -402,8 +402,16 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 					var bind_name := str(skin.get_bind_name(bind_index))
 					var named_index := skeleton.find_bone(bind_name) if bind_name != "" else -1
 					var index_is_valid := bind_bone >= 0 and bind_bone < skeleton.get_bone_count()
-					var resolved_index := named_index if named_index >= 0 else bind_bone if index_is_valid else -1
-					var resolution := "bind_name" if named_index >= 0 else "bind_bone_index" if index_is_valid else "unresolved"
+					var resolved_index := -1
+					var resolution := "unresolved"
+					# Godot resolves a non-empty named bind by name before it considers
+					# the stored numeric index; keep the audit aligned with runtime.
+					if named_index >= 0:
+						resolved_index = named_index
+						resolution = "bind_name"
+					elif index_is_valid:
+						resolved_index = bind_bone
+						resolution = "bind_bone_index"
 					if index_is_valid or named_index >= 0:
 						resolved_bind_count += 1
 						mesh_resolved += 1
