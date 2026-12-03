@@ -10,8 +10,9 @@ on:
       - "animation-pipeline/tests/test_retarget_math.gd"
       - "animation-pipeline/reports/meshy_v2_bone_map.json"
       - "animation-pipeline/tools/qc_glb_retarget.py"
+      - "animation-pipeline/tools/audit_retarget_arm_pose.gd"
   pull_request:
-    branches: [agent-a/T3.2-final-2b-no-finger-bones]
+    branches: [agent-a/T3.2-final-2b-no-finger-bones, agent-a/T3.2-final-3-retarget-glb]
     paths:
       - ".github/workflows/t32-final-retarget.yml"
       - "animation-pipeline/tools/retarget_glb.gd"
@@ -19,6 +20,7 @@ on:
       - "animation-pipeline/tests/test_retarget_math.gd"
       - "animation-pipeline/reports/meshy_v2_bone_map.json"
       - "animation-pipeline/tools/qc_glb_retarget.py"
+      - "animation-pipeline/tools/audit_retarget_arm_pose.gd"
   workflow_dispatch:
     inputs:
       scn_path:
@@ -96,6 +98,17 @@ jobs:
             out/bodyweight_squat_meshy_v2.glb animation-pipeline/reports/meshy_v2_bone_map.json \
             --exercise "${{ inputs.exercise_id }}" --json out/qc_glb_report.json
 
+      - name: Paired source/target arm-pose audit (diagnostic only)
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          godot --headless --path . --script animation-pipeline/tools/audit_retarget_arm_pose.gd -- \
+            --source "res://$SCN" --source-anim "Unreal Take" \
+            --target out/bodyweight_squat_meshy_v2.glb --target-anim "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --map animation-pipeline/reports/meshy_v2_bone_map.json \
+            --report out/arm_pose_audit.json 2>&1 | tee out/arm_pose_audit.log
+          test "${PIPESTATUS[0]}" -eq 0
+
       - name: Preview render for owner review (not a technical gate)
         continue-on-error: true
         run: |
@@ -125,8 +138,10 @@ jobs:
           path: |
             out/bodyweight_squat_meshy_v2_report.json
             out/qc_glb_report.json
+            out/arm_pose_audit.json
             out/godot_retarget.log
             out/retarget_math.log
+            out/arm_pose_audit.log
             out/preview.webm
             out/contact_sheet.png
             out/poster.png
@@ -146,3 +161,25 @@ jobs:
             echo 'JSON'
             cat out/qc_glb_report.json 2>/dev/null || echo missing
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f out/arm_pose_audit.json ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p = json.load(open("out/arm_pose_audit.json"))
+          print("## Matched-time arm pose audit (diagnostic only)")
+          print(f"Matched samples: {len(p['samples'])}; Hips minimum scan: {p['hips_minimum_scan_fps']} fps; common duration {p['common_duration_s']:.4f}s; source Hips minimum {p['source_hips_minimum_time_s']:.4f}s.")
+          print("Matched times: " + ", ".join(f"{x['landmark']}={x['time_s']:.4f}s" for x in p['samples']))
+          for side, summary in p['mesh_skin_summary'].items():
+              print(f"{side} mesh/skin inventory: {summary['mesh_instance_count']} MeshInstance3D; {summary['mesh_instances_with_skin']} with Skin; {summary['resolved_skin_bind_count']}/{summary['total_skin_bind_count']} binds resolved; {len(summary['unresolved_binds'])} unresolved; {len(summary['index_name_conflicts'])} index/name conflicts.")
+          bad = [x for x in p['mapped_arm_chain'] if not x['mapped_parent_matches_target_parent']]
+          print("Source/target arm parent-chain mismatches:")
+          for x in bad:
+              print(f"- {x['source']} (parent {x['source_parent']}) → {x['target']} (parent {x['target_parent']}); mapped source parent: {x['source_parent_mapped_to']}")
+          for label, row in [("rest", p['rest_pose']), ("start", p['samples'][0]), ("0.3667s", next(x for x in p['samples'] if x['landmark'] == 'known_source_wrist_sample_0.3667s')), ("Hips minimum", next(x for x in p['samples'] if x['landmark'] == 'source_hips_minimum')), ("recovery", next(x for x in p['samples'] if x['landmark'] == 'recovery'))]:
+              print(f"\n{label} segment world-angle differences:")
+              for name, value in row['comparison'].items():
+                  print(f"- {name}: {value['world_angular_difference_deg']:.1f}°")
+          for label, row in [("start", p['samples'][0]), ("Hips minimum", next(x for x in p['samples'] if x['landmark'] == 'source_hips_minimum'))]:
+              errors = [x['angular_error_deg'] for x in row['expected_vs_actual_retargeted_global_rotations'].values()]
+              print(f"\n{label}: max expected-vs-actual mapped global rotation error: {max(errors):.4f}°.")
+          PY
+          fi
