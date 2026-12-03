@@ -205,6 +205,30 @@ def render_views(scene, meshes, armatures, out_dir):
     return outputs, render_contrast
 
 
+def set_scene_to_armature_rest_pose(scene, armatures):
+    """Render the imported mesh in its authored bind/rest pose, never in a Meshy preview clip."""
+    disabled_actions = []
+    for obj in list(scene.objects):
+        animation_data = obj.animation_data
+        if animation_data is None:
+            continue
+        if animation_data.action is not None:
+            disabled_actions.append({
+                "object": obj.name,
+                "action": animation_data.action.name,
+            })
+            animation_data.action = None
+        for track in animation_data.nla_tracks:
+            track.mute = True
+
+    for armature in armatures:
+        armature.data.pose_position = "REST"
+
+    # Evaluate object transforms at the first scene frame after animations are disabled.
+    scene.frame_set(scene.frame_start)
+    return disabled_actions
+
+
 def main():
     source, report_path, out_dir = arguments()
     source = source.resolve()
@@ -221,6 +245,7 @@ def main():
     mesh_data = [object_metrics(obj) for obj in meshes]
     scene = bpy.context.scene
     configure_render(scene)
+    disabled_actions = set_scene_to_armature_rest_pose(scene, armatures)
     images, render_contrast = render_views(scene, meshes, armatures, out_dir)
     report = {
         "source": source.name,
@@ -230,6 +255,12 @@ def main():
         "diagnostic_only": True,
         "source_asset_modified": False,
         "production_animation_created": False,
+        "render_pose": {
+            "mode": "REST",
+            "scene_frame": scene.frame_current,
+            "disabled_actions": disabled_actions,
+            "diagnostic_only": True,
+        },
         "mesh_object_count": len(meshes),
         "armature_count": len(armatures),
         "joints": len(bones),
