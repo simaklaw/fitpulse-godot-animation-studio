@@ -137,6 +137,16 @@ class InspectHandMeshTests(unittest.TestCase):
         digits = ihm.digit_branches(Pw, Fw, np.array([0.0, 1.0, 0.0]), sec["fingers_end"])
         self.assertEqual(digits["max_digits"], 5)
 
+    def test_sections_respect_explicit_finger_end_direction(self):
+        V, F = sheet(hand_mask)
+        Pw, inv, Fw = ihm.weld(V, F, 1e-7)
+        sec = ihm.analyse_sections(
+            Pw, Fw, np.array([0.0, 1.0, 0.0]),
+            steps=120, fingers_end_override="+axis",
+        )
+        self.assertEqual(sec["fingers_end"], "+axis")
+        self.assertGreaterEqual(sec["max_lobes"], 4)
+
     def test_digit_count_five_with_short_side_thumb(self):
         V, F = sheet(hand_mask)
         Pw, inv, Fw = ihm.weld(V, F, 1e-7)

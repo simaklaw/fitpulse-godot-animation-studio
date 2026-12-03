@@ -339,7 +339,7 @@ def detect_axis(V: np.ndarray, mode: str) -> np.ndarray:
     return v[:, np.argmax(w)]
 
 
-def analyse_sections(Pw: np.ndarray, Fw: np.ndarray, axis: np.ndarray, steps: int = 120) -> dict:
+def analyse_sections(Pw: np.ndarray, Fw: np.ndarray, axis: np.ndarray, steps: int = 120, fingers_end_override: str | None = None) -> dict:
     proj = Pw @ axis
     lo, hi = float(proj.min()), float(proj.max())
     poss = np.linspace(lo, hi, steps + 2)[1:-1]
@@ -354,7 +354,13 @@ def analyse_sections(Pw: np.ndarray, Fw: np.ndarray, axis: np.ndarray, steps: in
     counts = np.array([r["loops"] for r in profile])
     # конец с пальцами — где доли множатся: сравним сумму долей в первой/второй половине
     half = len(counts) // 2
-    fingers_at_high = counts[half:].sum() >= counts[:half].sum()
+    if fingers_end_override not in (None, "+axis", "-axis"):
+        raise ValueError("fingers_end_override must be '+axis', '-axis', or None")
+    fingers_at_high = (
+        fingers_end_override == "+axis"
+        if fingers_end_override is not None
+        else counts[half:].sum() >= counts[:half].sum()
+    )
     max_l = int(counts.max())
     # слой максимума в «пальцевой» половине
     rng = range(half, len(counts)) if fingers_at_high else range(0, half)
@@ -577,7 +583,7 @@ def render_all(mesh: dict, sel_faces: np.ndarray, sec: dict, out: Path, stem: st
 
 
 # ----------------------------------------------------------------------------- основной
-def inspect(path: Path, out: Path, bones: list[str], axis_mode: str, render: bool, steps: int, crop_bone: str | None = None, crop_padding_ratio: float = 1.0, weight_threshold: float = 0.05) -> dict:
+def inspect(path: Path, out: Path, bones: list[str], axis_mode: str, render: bool, steps: int, crop_bone: str | None = None, crop_padding_ratio: float = 1.0, weight_threshold: float = 0.05, fingers_end_override: str | None = None) -> dict:
     mesh = load_mesh(path)
     P, F = mesh["P"], mesh["F"]
     n_tris_raw = int(len(F))
@@ -633,7 +639,7 @@ def inspect(path: Path, out: Path, bones: list[str], axis_mode: str, render: boo
     Fmain = Fmain[np.all(Fmain >= 0, axis=1)]
     Pmain = Pw2[main_mask]
     axis = detect_axis(Pmain, axis_mode)
-    sec = analyse_sections(Pmain, Fmain, axis, steps=steps)
+    sec = analyse_sections(Pmain, Fmain, axis, steps=steps, fingers_end_override=fingers_end_override)
     digits = digit_branches(Pmain, Fmain, axis, sec["fingers_end"])
     verdict = verdict_from_sections(sec, digits)
     has_skin = bool(mesh["js"].get("skins"))
@@ -680,6 +686,7 @@ def main() -> int:
     ap.add_argument("--crop-bone", default=None, help="найти участок по весам этой кости, но измерить всю поверхность в пространственном crop")
     ap.add_argument("--crop-padding-ratio", type=float, default=1.0, help="отступ crop относительно наибольшего размера группы-якоря (default: 1.0)")
     ap.add_argument("--weight-threshold", type=float, default=0.05, help="минимальный вес кости-якоря (default: 0.05)")
+    ap.add_argument("--fingers-end", choices=["+axis", "-axis"], default=None, help="анатомически заданный конец пальцев; исключает эвристику по сумме сечений")
     ap.add_argument("--axis", default="auto", choices=["auto", "x", "y", "z"])
     ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--steps", type=int, default=120, help="число сечений вдоль оси")
@@ -690,7 +697,7 @@ def main() -> int:
         ap.error("--crop-padding-ratio must be non-negative")
     rep = inspect(
         a.glb, a.out, a.bones, a.axis, not a.no_render, a.steps,
-        a.crop_bone, a.crop_padding_ratio, a.weight_threshold,
+        a.crop_bone, a.crop_padding_ratio, a.weight_threshold, a.fingers_end,
     )
     s = rep["sections"]
     print(
