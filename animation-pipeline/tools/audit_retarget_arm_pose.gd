@@ -391,9 +391,8 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 			var mesh_resolved := 0
 			var mesh_unresolved: Array = []
 			var mesh_conflicts: Array = []
-			var bind_rest_checks: Array = []
+			var palette_checks: Array = []
 			var mesh_to_skeleton: Transform3D = skeleton.global_transform.affine_inverse() * node.global_transform
-			var inverse_mesh_to_skeleton := mesh_to_skeleton.affine_inverse()
 			if skin != null:
 				skinned_mesh_count += 1
 				total_bind_count += bind_count
@@ -404,15 +403,14 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 					var index_is_valid := bind_bone >= 0 and bind_bone < skeleton.get_bone_count()
 					var resolved_index := -1
 					var resolution := "unresolved"
-					# Godot resolves a non-empty named bind by name before it considers
-					# the stored numeric index; keep the audit aligned with runtime.
+					# Match Godot runtime: a named bind takes precedence over its numeric index.
 					if named_index >= 0:
 						resolved_index = named_index
 						resolution = "bind_name"
 					elif index_is_valid:
 						resolved_index = bind_bone
 						resolution = "bind_bone_index"
-					if index_is_valid or named_index >= 0:
+					if resolved_index >= 0:
 						resolved_bind_count += 1
 						mesh_resolved += 1
 					if index_is_valid and named_index >= 0 and bind_bone != named_index:
@@ -426,15 +424,18 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 					else:
 						var rest_global := skeleton.get_bone_global_rest(resolved_index)
 						var bind_pose := skin.get_bind_pose(bind_index)
-						var rest_palette := inverse_mesh_to_skeleton * rest_global * bind_pose
-						bind_rest_checks.append({
+						# This is the actual Godot rest-pose skin palette transform:
+						# global bone rest * inverse bind. It need not be identity:
+						# it maps mesh vertex coordinates into Skeleton3D coordinates.
+						var rest_palette := rest_global * bind_pose
+						palette_checks.append({
 							"bind_index": bind_index,
 							"bone_name": str(skeleton.get_bone_name(resolved_index)),
 						"bind_name": bind_name,
-						"resolution": resolution,
-						"rest_palette_residual": _identity_transform_error(rest_palette),
-						"rest_global_skeleton": _transform_dict(rest_global),
-						"bind_pose_inverse_bind": _transform_dict(bind_pose)
+							"resolution": resolution,
+							"runtime_rest_palette_transform": _transform_dict(rest_palette),
+							"rest_global_skeleton": _transform_dict(rest_global),
+							"bind_pose_inverse_bind": _transform_dict(bind_pose)
 						})
 			var mesh_summary := {
 				"node": str(node.get_path()),
@@ -445,28 +446,43 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 				"index_name_conflicts": mesh_conflicts,
 				"mesh_local_transform": _transform_dict(node.transform),
 				"mesh_global_transform": _transform_dict(node.global_transform),
-				"mesh_to_skeleton_transform": _transform_dict(mesh_to_skeleton),
-				"skin_bind_rest_pose_checks": bind_rest_checks
+				"mesh_to_skeleton_node_transform": _transform_dict(mesh_to_skeleton),
+				"runtime_rest_palette_checks": palette_checks
 			}
-			if not bind_rest_checks.is_empty():
+			if not palette_checks.is_empty():
+				var reference_palette := _dict_transform(palette_checks[0]["runtime_rest_palette_transform"])
 				var max_translation_error := 0.0
 				var max_rotation_error := 0.0
 				var max_scale_error := 0.0
 				var max_basis_error := 0.0
-				for check in bind_rest_checks:
-					var error: Dictionary = check["rest_palette_residual"]
+				var worst_bone := ""
+				for check in palette_checks:
+					var actual_palette := _dict_transform(check["runtime_rest_palette_transform"])
+					var residual := reference_palette.affine_inverse() * actual_palette
+					var error: Dictionary = _identity_transform_error(residual)
+					check["cross_bind_palette_residual"] = error
+					if float(error["max_abs_basis_element_error"]) > max_basis_error:
+						worst_bone = str(check["bone_name"])
 					max_translation_error = maxf(max_translation_error, float(error["translation_error_m"]))
 					max_rotation_error = maxf(max_rotation_error, float(error["rotation_error_degrees"]))
 					max_scale_error = maxf(max_scale_error, float(error["scale_error"]))
 					max_basis_error = maxf(max_basis_error, float(error["max_abs_basis_element_error"]))
-				mesh_summary["max_rest_palette_translation_error_m"] = max_translation_error
-				mesh_summary["max_rest_palette_rotation_error_degrees"] = max_rotation_error
-				mesh_summary["max_rest_palette_scale_error"] = max_scale_error
-				mesh_summary["max_rest_palette_basis_error"] = max_basis_error
+				mesh_summary["runtime_rest_palette_reference_transform"] = _transform_dict(reference_palette)
+				mesh_summary["cross_bind_palette_check_count"] = palette_checks.size()
+				mesh_summary["max_cross_bind_palette_translation_error"] = max_translation_error
+				mesh_summary["max_cross_bind_palette_rotation_error_degrees"] = max_rotation_error
+				mesh_summary["max_cross_bind_palette_scale_error"] = max_scale_error
+				mesh_summary["max_cross_bind_palette_basis_error"] = max_basis_error
+				mesh_summary["worst_cross_bind_palette_bone"] = worst_bone
 			meshes.append(mesh_summary)
 		for child in node.get_children():
 			queue.append(child)
 	return {"mesh_instance_count": mesh_count, "mesh_instances_with_skin": skinned_mesh_count, "total_skin_bind_count": total_bind_count, "resolved_skin_bind_count": resolved_bind_count, "unresolved_binds": unresolved_binds, "index_name_conflicts": bind_conflicts, "mesh_instances": meshes}
+
+func _dict_transform(value: Dictionary) -> Transform3D:
+	var scale: Vector3 = _array_vec3(value["scale"])
+	var rotation := Quaternion(float(value["rotation_xyzw"][0]), float(value["rotation_xyzw"][1]), float(value["rotation_xyzw"][2]), float(value["rotation_xyzw"][3])).normalized()
+	return Transform3D(Basis(rotation).scaled(scale), _array_vec3(value["origin"]))
 
 func _identity_transform_error(value: Transform3D) -> Dictionary:
 	var identity := Basis.IDENTITY
