@@ -161,7 +161,9 @@ func _run(args: Dictionary) -> void:
 		"mapped_arm_chain": arm_pairs.map(func(pair): return _pair_parent_map(source_skeleton, target_skeleton, pair, source_to_target)),
 		"skeleton_inventory": inventory,
 		"rest_pose": {"source": source_rest_frame, "target": target_rest_frame, "comparison": rest_pose_comparison, "joint_position_comparison": rest_joint_position_comparison},
-		"samples": samples
+		"samples": samples,
+		"source_animation_track_inventory": _animation_track_inventory(source_animation),
+		"target_animation_track_inventory": _animation_track_inventory(target_animation)
 	}
 	var report_path := ProjectSettings.globalize_path(str(args["report"]))
 	var report_file := FileAccess.open(report_path, FileAccess.WRITE)
@@ -172,6 +174,41 @@ func _run(args: Dictionary) -> void:
 	report_file.close()
 	print("DIAGNOSTIC-ONLY arm pose audit: %d matched samples, source bottom %.4fs, report=%s" % [samples.size(), bottom_time, report_path])
 	quit(0)
+
+func _animation_track_inventory(animation: Animation) -> Array:
+	var tracks: Array = []
+	for track_index in animation.get_track_count():
+		var track_type := animation.track_get_type(track_index)
+		var type_name := "OTHER"
+		match track_type:
+			Animation.TYPE_POSITION_3D:
+				type_name = "POSITION_3D"
+			Animation.TYPE_ROTATION_3D:
+				type_name = "ROTATION_3D"
+			Animation.TYPE_SCALE_3D:
+				type_name = "SCALE_3D"
+			Animation.TYPE_TRANSFORM3D:
+				type_name = "TRANSFORM3D"
+			Animation.TYPE_VALUE:
+				type_name = "VALUE"
+			Animation.TYPE_BLEND_SHAPE:
+				type_name = "BLEND_SHAPE"
+			Animation.TYPE_METHOD:
+				type_name = "METHOD"
+			Animation.TYPE_BEZIER:
+				type_name = "BEZIER"
+			Animation.TYPE_AUDIO:
+				type_name = "AUDIO"
+			Animation.TYPE_ANIMATION:
+				type_name = "ANIMATION"
+		tracks.append({
+			"index": track_index,
+			"type": int(track_type),
+			"type_name": type_name,
+			"path": str(animation.track_get_path(track_index)),
+			"key_count": animation.track_get_key_count(track_index)
+		})
+	return tracks
 
 func _sample_frame(skeleton: Skeleton3D, torso_index: int, hips_index: int, head_index: int, pairs: Array, is_source: bool, use_rest: bool = false) -> Dictionary:
 	var torso_transform := skeleton.get_bone_global_rest(torso_index) if use_rest else skeleton.get_bone_global_pose(torso_index)
