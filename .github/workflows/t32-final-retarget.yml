@@ -343,6 +343,22 @@ jobs:
           print("Unmapped source spine_03->spine_05 span: " + str(p["parent_chain_finding"]["unmapped_source_spine_03_to_spine_05_span_torso_heights"]) + " torso heights")
           PY
           fi
+          if [ -f out/spatial_spine_map_comparison.json ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p = json.load(open("out/spatial_spine_map_comparison.json"))
+          for label, key in [("Baseline", "baseline"), ("Spatial spine map", "spatial_hypothesis")]:
+              x = p[key]
+              print(f"## {label} — mean arm-joint error {x['mean_8_arm_joint_position_error']:.5f} H; mean segment error {x['mean_6_segment_direction_error_degrees']:.3f}°; max segment error {x['max_6_segment_direction_error_degrees']:.3f}°; parent mismatches {len(x['mapped_parent_mismatches'])}.")
+              print(f"Spine joint position error means: {x['spine_joint_position_errors']}")
+          d = p["delta_spatial_minus_baseline"]
+          print(f"Spatial minus baseline: arm-position {d['mean_8_arm_joint_position_error']:+.5f} H; segment direction {d['mean_6_segment_direction_error_degrees']:+.3f}°.")
+          PY
+          fi
+          if [ -f out/paired_arm_pose_spatial/paired_render_manifest.json ]; then
+            echo '## Spatial-spine-map paired renders (source left, spatial retarget right)' >> "$GITHUB_STEP_SUMMARY"
+            cat out/paired_arm_pose_spatial/paired_render_manifest.json >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ -f out/paired_arm_pose/paired_render_manifest.json ]; then
             echo '## Synchronized source/target visual renders (diagnostic only)' >> "$GITHUB_STEP_SUMMARY"
             cat out/paired_arm_pose/paired_render_manifest.json >> "$GITHUB_STEP_SUMMARY"
