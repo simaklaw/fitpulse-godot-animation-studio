@@ -13,7 +13,7 @@ func _initialize() -> void:
 func _retarget(a: Dictionary) -> void:
 	for k in ["pack","target","map","out","report"]:
 		if not a.has(k): push_error("missing --%s"%k); quit(2); return
-	var rep: Dictionary = {"task":"T3.2_PHASE3","pack":a["pack"],"target":a["target"],"retarget_math":"source_global_animated * (source_global_rest.inverse() * target_global_rest); full quaternion swing+twist; target local from parent global", "wrist_overrides":false}
+	var rep: Dictionary = {"task":"T3.2_PHASE3","pack":a["pack"],"target":a["target"],"retarget_math":"world-space rest offset + engine-evaluated Skeleton3D global pose; full quaternion swing+twist; target local from parent global", "source_pose_sampling":"AnimationPlayer.seek + Skeleton3D.get_bone_global_pose", "wrist_overrides":false}
 	var loop_s: float = float(a.get("loop-seconds","0"))
 	var packed: PackedScene = load(a["pack"]) as PackedScene
 	if packed == null: _fail(rep,a["report"],"load(.scn) failed"); return
@@ -21,14 +21,14 @@ func _retarget(a: Dictionary) -> void:
 	var sk_s := _skel(src); var pl_s := _player(src)
 	if sk_s == null or pl_s == null: _fail(rep,a["report"],"no skeleton/player in pack"); return
 	var filter := str(a.get("anim-name","")).to_lower()
-	var anim: Animation = null; var aname := ""; var cand: Array = []
+	var anim: Animation = null; var aname := ""; var anim_key := ""; var cand: Array = []
 	for ln in pl_s.get_animation_library_list():
 		var lib := pl_s.get_animation_library(ln)
 		for an in lib.get_animation_list():
 			cand.append("%s/%s"%[ln,an])
 			if filter == "" or str(an).to_lower().contains(filter):
 				if anim != null: rep["available"]=cand; _fail(rep,a["report"],"ambiguous clip"); return
-				anim = lib.get_animation(an); aname = str(an)
+				anim = lib.get_animation(an); aname = str(an); anim_key = str(an) if str(ln) == "" else str(ln)+"/"+str(an)
 	if anim == null: rep["available"]=cand; _fail(rep,a["report"],"clip not found"); return
 	rep["clip"]={"name":aname,"length_s":anim.length}
 	print("CLIP %s len=%.3f"%[aname,anim.length])
@@ -45,6 +45,10 @@ func _retarget(a: Dictionary) -> void:
 		_fail(rep,a["report"],"source/target Skeleton3D did not enter SceneTree")
 		return
 	rep["scene_tree_ready"] = true
+	rep["source_animation_player_path"] = anim_key
+	pl_s.play(anim_key)
+	pl_s.seek(0.0,true)
+	sk_s.force_update_all_bone_transforms()
 	var map_text := FileAccess.get_file_as_string(a["map"])
 	var map_value = JSON.parse_string(map_text)
 	if typeof(map_value) != TYPE_DICTIONARY:
@@ -120,15 +124,6 @@ func _retarget(a: Dictionary) -> void:
 	if sk_d.get_bone_parent(hd) >= 0:
 		_fail(rep,a["report"],"target Hips must be the target skeleton root for this bone map")
 		return
-	var rot_t: Dictionary={}; var pos_t: Dictionary={}; var scl_t: Dictionary={}
-	for i in anim.get_track_count():
-		var p := anim.track_get_path(i)
-		if p.get_subname_count() < 1: continue
-		var bn := String(p.get_subname(0))
-		match anim.track_get_type(i):
-			Animation.TYPE_ROTATION_3D: rot_t[bn]=i
-			Animation.TYPE_POSITION_3D: pos_t[bn]=i
-			Animation.TYPE_SCALE_3D: scl_t[bn]=i
 	var sr: Array[Transform3D]=[]; var dr: Array[Transform3D]=[]
 	for i in sk_s.get_bone_count(): sr.append(sk_s.get_bone_global_rest(i))
 	for i in sk_d.get_bone_count(): dr.append(sk_d.get_bone_global_rest(i))
@@ -162,7 +157,6 @@ func _retarget(a: Dictionary) -> void:
 		})
 	rep["rest_identity_max_deg"] = rest_identity_max_deg
 	rep["rest_offsets"] = rest_offset_report
-	var order := _order(sk_s)
 	var k: float = dr[hd].origin.y / maxf(sr[hs].origin.y, 0.0001)
 	var src_ws: float = sk_s.global_transform.basis.get_scale().x
 	var dst_ws: float = sk_d.global_transform.basis.get_scale().x
@@ -185,16 +179,10 @@ func _retarget(a: Dictionary) -> void:
 		var ys: Array[float] = []
 		for q in m:
 			var tq: float = float(q)/FPS
-			var gg: Array[Transform3D] = []; gg.resize(sk_s.get_bone_count())
-			for i in order:
-				var bn2 := sk_s.get_bone_name(i); var rr := sk_s.get_bone_rest(i)
-				var rq2: Quaternion = anim.rotation_track_interpolate(rot_t[bn2],tq) if rot_t.has(bn2) else rr.basis.get_rotation_quaternion()
-				var pv2: Vector3 = anim.position_track_interpolate(pos_t[bn2],tq) if pos_t.has(bn2) else rr.origin
-				var sv2: Vector3 = anim.scale_track_interpolate(scl_t[bn2],tq) if scl_t.has(bn2) else rr.basis.get_scale()
-				var ll := Transform3D(Basis(rq2)*Basis.from_scale(sv2), pv2)
-				var pp := sk_s.get_bone_parent(i)
-				gg[i] = ll if pp < 0 else gg[pp]*ll
-			ys.append((sk_s.global_transform * gg[hs].origin).y)
+			pl_s.seek(tq,true)
+			sk_s.force_update_all_bone_transforms()
+			var source_hips_pose: Transform3D = sk_s.get_bone_global_pose(hs)
+			ys.append((sk_s.global_transform * source_hips_pose.origin).y)
 		var mins: Array[int] = []
 		for q in range(2, m-2):
 			if ys[q] <= ys[q-1] and ys[q] <= ys[q+1] and ys[q] < ys[q-2] and ys[q] < ys[q+2]:
@@ -210,21 +198,17 @@ func _retarget(a: Dictionary) -> void:
 	for f in (n+1 if loop_s > 0.0 else n):
 		var t: float = (t0 + (float(f)/float(n))*(t1-t0)) if loop_s > 0.0 else float(f)/FPS
 		var kt: float = float(f)/FPS
-		var g: Array[Transform3D]=[]; g.resize(sk_s.get_bone_count())
-		for i in order:
-			var bn := sk_s.get_bone_name(i); var r := sk_s.get_bone_rest(i)
-			var rq: Quaternion = anim.rotation_track_interpolate(rot_t[bn],t) if rot_t.has(bn) else r.basis.get_rotation_quaternion()
-			var pv: Vector3 = anim.position_track_interpolate(pos_t[bn],t) if pos_t.has(bn) else r.origin
-			var sv: Vector3 = anim.scale_track_interpolate(scl_t[bn],t) if scl_t.has(bn) else r.basis.get_scale()
-			var loc := Transform3D(Basis(rq)*Basis.from_scale(sv), pv)
-			var par := sk_s.get_bone_parent(i)
-			g[i] = loc if par < 0 else g[par]*loc
+		# Sample the engine-evaluated Skeleton3D pose. This preserves the exact semantics
+		# of imported AnimationPlayer bone tracks (including their rest-relative pose handling).
+		pl_s.seek(t,true)
+		sk_s.force_update_all_bone_transforms()
 		var target_frame_globals: Array[Quaternion] = []
 		for target_rest in dr:
 			target_frame_globals.append(target_rest.basis.get_rotation_quaternion())
 		for pr in pairs:
 			var si:int=pr["si"]; var di:int=pr["di"]
-			var source_animated_global_world: Quaternion = (source_skeleton_world_q*g[si].basis.get_rotation_quaternion()).normalized()
+			var source_pose_global: Transform3D = sk_s.get_bone_global_pose(si)
+			var source_animated_global_world: Quaternion = (source_skeleton_world_q*source_pose_global.basis.get_rotation_quaternion()).normalized()
 			var target_animated_global_world: Quaternion = RetargetMath.retarget_global(source_animated_global_world,pr["rest_offset"])
 			var want: Quaternion = (target_skeleton_world_q.inverse()*target_animated_global_world).normalized()
 			var dp := sk_d.get_bone_parent(di)
@@ -236,7 +220,8 @@ func _retarget(a: Dictionary) -> void:
 			if di == hd:
 				if f == 0: q0 = ql
 				if f == n: qN = ql
-		var dsrc: Vector3 = g[hs].origin - sr[hs].origin
+		var source_hips_pose: Transform3D = sk_s.get_bone_global_pose(hs)
+		var dsrc: Vector3 = source_hips_pose.origin - sr[hs].origin
 		var dsrc_world_direction: Vector3 = source_skeleton_world_q*dsrc
 		var target_local_direction: Vector3 = target_skeleton_world_q.inverse()*dsrc_world_direction
 		var hl: Vector3 = sk_d.get_bone_rest(hd).origin + target_local_direction*k
