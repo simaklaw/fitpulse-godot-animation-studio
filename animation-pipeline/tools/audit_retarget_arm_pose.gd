@@ -187,8 +187,6 @@ func _animation_track_inventory(animation: Animation) -> Array:
 				type_name = "ROTATION_3D"
 			Animation.TYPE_SCALE_3D:
 				type_name = "SCALE_3D"
-			Animation.TYPE_TRANSFORM3D:
-				type_name = "TRANSFORM3D"
 			Animation.TYPE_VALUE:
 				type_name = "VALUE"
 			Animation.TYPE_BLEND_SHAPE:
