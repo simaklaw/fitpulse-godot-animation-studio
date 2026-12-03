@@ -104,8 +104,8 @@ def bind_audit(a,side,bones,torso_h):
   })
  return out
 
-def pivot_height(bones,side):
- c=CFG[side]; torso=tfm(bones[c["torso"]]["rest_global_skeleton"]); inv=invt(torso)
+def pivot_height(bones,side,torso_name=None):
+ c=CFG[side]; torso_name=torso_name or c["torso"]; torso=tfm(bones[torso_name]["rest_global_skeleton"]); inv=invt(torso)
  hips=tfm(bones[c["hips"]]["rest_global_skeleton"]); head=tfm(bones[c["head"]]["rest_global_skeleton"])
  return dist(point(inv,[hips[i][3] for i in range(3)]),point(inv,[head[i][3] for i in range(3)]))
 
@@ -129,18 +129,18 @@ def compare_local_offsets(a,sb,tb,hs,ht):
  span=dist(point(src_inv,[a3[i][3] for i in range(3)]),point(src_inv,[a5[i][3] for i in range(3)]))/hs
  return {"child_local_translation_comparison":rows,"unmapped_source_spine_03_to_spine_05_span_torso_heights":span}
 
-def torso_relative_shoulder_offsets(a,sb,tb,hs,ht):
+def torso_relative_shoulder_offsets(a,sb,tb,hs,ht,target_torso_name="Spine"):
  sn=a["rest_pose"]["source"]["skeleton_world_transform"]["rotation_xyzw"]
  tn=a["rest_pose"]["target"]["skeleton_world_transform"]["rotation_xyzw"]
  sq=qmul(sn,sb["spine_03"]["rest_global_skeleton"]["rotation_xyzw"])
- tq=qmul(tn,tb["Spine"]["rest_global_skeleton"]["rotation_xyzw"])
+ tq=qmul(tn,tb[target_torso_name]["rest_global_skeleton"]["rotation_xyzw"])
  source_to_target=qmul(qinv(tq),sq)
  result={}
  for label,source_bone,target_bone in (("left","clavicle_l","LeftShoulder"),("right","clavicle_r","RightShoulder")):
   s_origin=sub(sb[source_bone]["rest_global_skeleton"]["origin"],sb["spine_03"]["rest_global_skeleton"]["origin"])
-  t_origin=sub(tb[target_bone]["rest_global_skeleton"]["origin"],tb["Spine"]["rest_global_skeleton"]["origin"])
+  t_origin=sub(tb[target_bone]["rest_global_skeleton"]["origin"],tb[target_torso_name]["rest_global_skeleton"]["origin"])
   s_local=scale(qrot(qinv(sb["spine_03"]["rest_global_skeleton"]["rotation_xyzw"]),s_origin),1.0/hs)
-  t_local=scale(qrot(qinv(tb["Spine"]["rest_global_skeleton"]["rotation_xyzw"]),t_origin),1.0/ht)
+  t_local=scale(qrot(qinv(tb[target_torso_name]["rest_global_skeleton"]["rotation_xyzw"]),t_origin),1.0/ht)
   s_aligned=qrot(source_to_target,s_local)
   result[label]={
    "source_bone":source_bone,"target_bone":target_bone,
@@ -229,14 +229,17 @@ def source_upper_spine_helper_motion(a):
 
 def shoulder_pivot_trajectory(a):
  rows={}
+ source_torso_name=a.get("source_torso_anchor_bone","spine_03")
+ target_torso_name=a.get("target_torso_anchor_bone","Spine")
+ torso_target_key=target_torso_name
  for side in ("left","right"):
   bone="LeftShoulder" if side=="left" else "RightShoulder"
   samples=[]
   for sample in a["samples"]:
    s=sample["source"]["bones"][bone]
    t=sample["target"]["bones"][bone]
-   qs=sample["source"]["bones"]["Spine"]["pose_global_skeleton"]["rotation_xyzw"]
-   qt=sample["target"]["bones"]["Spine"]["pose_global_skeleton"]["rotation_xyzw"]
+   qs=sample["source"]["bones"][torso_target_key]["pose_global_skeleton"]["rotation_xyzw"]
+   qt=sample["target"]["bones"][torso_target_key]["pose_global_skeleton"]["rotation_xyzw"]
    qmap=qmul(qinv(qt),qs)
    source_pos=qrot(qmap,s["torso_relative_position_in_torso_heights"])
    target_pos=t["torso_relative_position_in_torso_heights"]
@@ -252,29 +255,33 @@ def shoulder_pivot_trajectory(a):
 
 def run(a,bm):
  res={}; bones={}
+ target_torso_name=next((str(entry["meshy"]) for entry in bm["bone_map"] if entry.get("ue")=="spine_03"),CFG["target"]["torso"])
+ source_torso_name="spine_03"
  for side in ("source","target"):
   bones[side]=getbones(a,side)
-  required={CFG[side]["torso"],CFG[side]["hips"],CFG[side]["head"]}
+  required={CFG[side]["hips"],CFG[side]["head"]}
+  required.add(source_torso_name if side=="source" else target_torso_name)
   if side=="source": required.update(["spine_04","spine_05","clavicle_l","clavicle_r","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","hand_l","hand_r"])
   else: required.update(["LeftShoulder","RightShoulder","LeftArm","RightArm","LeftForeArm","RightForeArm","LeftHand","RightHand"])
   missing=sorted(required-set(bones[side]))
   if missing: raise ValueError(f"{side} inventory missing bones: {missing}")
-  h=pivot_height(bones[side],side)
+  h=pivot_height(bones[side],side,source_torso_name if side=="source" else target_torso_name)
   res[side]={"inverse_bind_audit":bind_audit(a,side,bones[side],h),"torso_height_rest_skeleton_units":h}
  pivots=compare_local_offsets(a,bones["source"],bones["target"],res["source"]["torso_height_rest_skeleton_units"],res["target"]["torso_height_rest_skeleton_units"])
  arm_names=["LeftShoulder","LeftArm","LeftForeArm","LeftHand","RightShoulder","RightArm","RightForeArm","RightHand"]
  torso_height_source=res["source"]["torso_height_rest_skeleton_units"]
  torso_height_target=res["target"]["torso_height_rest_skeleton_units"]
  return {"task":"T3.2_PHASE3_SKIN_BIND_AND_PIVOT_AUDIT","diagnostic_only":True,"production_retargeter_modified":False,"animation_keys_created":False,"glb_or_fbx_written":False,
-  "source_scene_sha256":a.get("source_scene_sha256"),"target_glb_sha256":a.get("target_glb_sha256"),"results":res,
-  "parent_chain_finding":{"target_shoulder_parent":"Spine (mapped from source spine_03)","source_clavicle_parent":"spine_05 (unmapped)","unmapped_intermediates":["spine_04","spine_05"],"unmapped_source_spine_03_to_spine_05_span_torso_heights":pivots["unmapped_source_spine_03_to_spine_05_span_torso_heights"]},
+  "source_scene_sha256":a.get("source_scene_sha256"),"target_glb_sha256":a.get("target_glb_sha256"),
+  "source_torso_anchor_bone":source_torso_name,"target_torso_anchor_bone":target_torso_name,"results":res,
+  "parent_chain_finding":{"target_shoulder_parent":"Spine (mapped from source spine_05)" if target_torso_name!="Spine" else "Spine (mapped from source spine_03)","source_clavicle_parent":"spine_05","unmapped_intermediates":["spine_04","spine_05"] if target_torso_name=="Spine" else [],"unmapped_source_spine_03_to_spine_05_span_torso_heights":pivots["unmapped_source_spine_03_to_spine_05_span_torso_heights"]},
   "parent_frame_local_offset_comparison":pivots["child_local_translation_comparison"],
-  "effective_shoulder_offsets_relative_to_torso":torso_relative_shoulder_offsets(a,bones["source"],bones["target"],torso_height_source,torso_height_target),
+  "effective_shoulder_offsets_relative_to_torso":torso_relative_shoulder_offsets(a,bones["source"],bones["target"],torso_height_source,torso_height_target,target_torso_name),
   "animated_arm_local_translation_deltas":animated_arm_local_translation_deltas(a,arm_names),
   "source_target_arm_animation_track_summary":animation_track_summary(a),
   "unmapped_source_upper_spine_and_helper_motion":source_upper_spine_helper_motion(a),
   "source_target_shoulder_pivot_trajectory":shoulder_pivot_trajectory(a),
-  "limits":"Runtime rest-palette consistency tests agreement of B_global_rest * inverse_bind across binds in one mesh. The shared transform need not be identity. This does not measure per-vertex deformation quality. Pivot comparisons use the static rest pose and do not alone prove the complete cause of raised arms."}
+  "limits":"Runtime rest-palette consistency tests agreement of B_global_rest * inverse_bind across binds in one mesh. The shared transform need not be identity. This does not measure per-vertex deformation quality. Pivot comparisons use the mapped source spine_03 torso anchor; they do not alone prove the complete cause of the raised-arm animation mismatch."}
 
 def main():
  p=argparse.ArgumentParser(description=__doc__); p.add_argument("--audit",required=True,type=Path); p.add_argument("--bone-map",required=True,type=Path); p.add_argument("--json",required=True,type=Path); a=p.parse_args()
