@@ -294,6 +294,12 @@ func _apply_diagnostic_arm_rest_translation_remap(sk_s: Skeleton3D, sk_d: Skelet
 	if source_height <= 0.0001 or target_height <= 0.0001:
 		return {"pass": false, "error": "invalid rest torso height"}
 	var scale_ratio := target_height / source_height
+	# Capture the original rest skin palette BEFORE changing any bone rest.
+	# This is the reference geometry we must preserve after inverse-bind compensation.
+	sk_d.force_update_all_bone_transforms()
+	var bind_records := _capture_skin_palette_records(target_root, sk_d)
+	if bind_records.is_empty():
+		return {"pass": false, "error": "no target Skin bind records were captured before rest remap"}
 	var arm_bones := ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"]
 	var details: Array = []
 	var changed_indices: Dictionary = {}
@@ -337,9 +343,7 @@ func _apply_diagnostic_arm_rest_translation_remap(sk_s: Skeleton3D, sk_d: Skelet
 		})
 	# Preserve the original rest mesh deformation exactly by keeping each runtime
 	# rest-palette transform P = global_bone_rest * inverse_bind unchanged.
-	var bind_records := _capture_skin_palette_records(target_root, sk_d)
-	if bind_records.is_empty():
-		return {"pass": false, "error": "no target Skin bind records were captured"}
+	# bind_records contains the pre-remap palette snapshot captured above.
 	sk_d.force_update_all_bone_transforms()
 	var max_basis_error := 0.0
 	var max_translation_error := 0.0
