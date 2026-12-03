@@ -88,13 +88,22 @@ def object_metrics(obj):
 
 def weighted_group_summary(meshes, group_name, threshold=0.05):
     points = []
+    depsgraph = bpy.context.evaluated_depsgraph_get()
     for obj in meshes:
         group = obj.vertex_groups.get(group_name)
         if group is None:
             continue
-        for vertex in obj.data.vertices:
-            if any(item.group == group.index and item.weight >= threshold for item in vertex.groups):
-                points.append(obj.matrix_world @ vertex.co)
+        evaluated_obj = obj.evaluated_get(depsgraph)
+        evaluated_mesh = evaluated_obj.to_mesh()
+        try:
+            for index, vertex in enumerate(evaluated_mesh.vertices):
+                if index < len(obj.data.vertices) and any(
+                    item.group == group.index and item.weight >= threshold
+                    for item in obj.data.vertices[index].groups
+                ):
+                    points.append(evaluated_obj.matrix_world @ vertex.co)
+        finally:
+            evaluated_obj.to_mesh_clear()
     if not points:
         return {"weighted_vertices": 0, "world_bounds_min": None, "world_bounds_max": None, "center": None}
     lo = [min(point[i] for point in points) for i in range(3)]
@@ -109,6 +118,7 @@ def weighted_group_summary(meshes, group_name, threshold=0.05):
 
 
 def set_camera(scene, target, position, ortho_scale, output_path):
+    output_path = output_path.resolve()
     camera_data = bpy.data.cameras.new("ReviewCamera")
     camera = bpy.data.objects.new("ReviewCamera", camera_data)
     scene.collection.objects.link(camera)
@@ -120,10 +130,13 @@ def set_camera(scene, target, position, ortho_scale, output_path):
     scene.camera = camera
     scene.render.filepath = str(output_path)
     bpy.ops.render.render(write_still=True)
-    result = bpy.data.images.get("Render Result")
-    pixels = result.pixels if result is not None else []
-    red_samples = [float(pixels[i]) for i in range(0, len(pixels), 4 * 32)]
-    contrast_range = round(max(red_samples) - min(red_samples), 5) if red_samples else 0.0
+    rendered_image = bpy.data.images.load(str(output_path), check_existing=False)
+    try:
+        pixels = rendered_image.pixels
+        red_samples = [float(pixels[i]) for i in range(0, len(pixels), 4 * 32)]
+        contrast_range = round(max(red_samples) - min(red_samples), 5) if red_samples else 0.0
+    finally:
+        bpy.data.images.remove(rendered_image)
     if "_hand_" in output_path.name and contrast_range < 0.02:
         raise RuntimeError(f"empty or nearly uniform hand render: {output_path.name} ({contrast_range})")
     bpy.data.objects.remove(camera, do_unlink=True)

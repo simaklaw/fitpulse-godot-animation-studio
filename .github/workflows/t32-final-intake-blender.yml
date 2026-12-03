@@ -47,14 +47,45 @@ jobs:
             meshy_v2_static_candidate \
             meshy_v2_rigged_candidate_with_running \
             owner_hand_v2; do
+            report="artifacts/t32-final-meshy-blender/reports/${asset}.json"
+            image_dir="artifacts/t32-final-meshy-blender/images/${asset}"
             python3 animation-pipeline/tools/inspect_character_glb.py \
               "characters/meshy/intake/${asset}.glb" --json \
               > "artifacts/t32-final-meshy-blender/reports/${asset}_structure.json"
             blender -b --factory-startup \
               --python animation-pipeline/tools/inspect_meshy_intake_blender.py -- \
               "characters/meshy/intake/${asset}.glb" \
-              "artifacts/t32-final-meshy-blender/reports/${asset}.json" \
-              "artifacts/t32-final-meshy-blender/images/${asset}"
+              "$report" "$image_dir"
+            python3 - "$report" "$image_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report_path, image_dir = Path(sys.argv[1]), Path(sys.argv[2])
+          if not report_path.is_file():
+              raise SystemExit(f"Blender produced no complete report: {report_path}")
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          expected = {"full_body_front.png", "full_body_side.png"}
+          if report.get("armature_count", 0) > 0:
+              expected.update(
+                  f"{side}_hand_{view}.png"
+                  for side in ("left", "right")
+                  for view in ("front", "side", "top")
+              )
+          missing = expected - set(report.get("images", []))
+          if missing:
+              raise SystemExit(f"Blender report is missing required images: {sorted(missing)}")
+          contrasts = report.get("render_contrast_range", {})
+          for filename in sorted(expected):
+              image_path = image_dir / filename
+              if not image_path.is_file() or image_path.stat().st_size == 0:
+                  raise SystemExit(f"Required review image is absent or empty: {image_path}")
+              if "_hand_" in filename and contrasts.get(filename, 0) < 0.02:
+                  raise SystemExit(f"Hand review image is blank or nearly uniform: {filename}")
+          if not report.get("diagnostic_only") or report.get("source_asset_modified"):
+              raise SystemExit("Review report violates diagnostic-only intake contract")
+          print(f"Validated {len(expected)} review images and report for {report_path.name}")
+          PY
           done
 
       - name: Upload diagnostic reports and review images
