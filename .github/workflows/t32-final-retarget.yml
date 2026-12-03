@@ -16,6 +16,7 @@ on:
       - "animation-pipeline/tools/audit_skin_bind_pivots.py"
       - "animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json"
       - "animation-pipeline/tools/compare_spatial_spine_map.py"
+      - "animation-pipeline/tools/audit_skin_surface_rest_preservation.gd"
   pull_request:
     branches: [agent-a/T3.2-final-2b-no-finger-bones, agent-a/T3.2-final-3-retarget-glb]
     paths:
@@ -31,6 +32,7 @@ on:
       - "animation-pipeline/tools/audit_skin_bind_pivots.py"
       - "animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json"
       - "animation-pipeline/tools/compare_spatial_spine_map.py"
+      - "animation-pipeline/tools/audit_skin_surface_rest_preservation.gd"
   workflow_dispatch:
     inputs:
       scn_path:
@@ -189,6 +191,15 @@ jobs:
             out/bodyweight_squat_meshy_v2_arm_rest.glb animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
             --exercise "${{ inputs.exercise_id }}" --json out/qc_glb_arm_rest_report.json
 
+      - name: Baked rest-surface preservation audit (diagnostic hard gate)
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/audit_skin_surface_rest_preservation.gd -- \
+            --reference characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --candidate out/bodyweight_squat_meshy_v2_arm_rest.glb \
+            --report out/skin_surface_rest_preservation_report.json 2>&1 | tee out/skin_surface_rest_preservation.log
+
       - name: Spatial map plus arm-rest matched-time arm audit (diagnostic only)
         run: |
           set -euo pipefail
@@ -344,6 +355,8 @@ jobs:
             out/qc_glb_arm_rest_report.json
             out/arm_pose_audit_arm_rest.json
             out/skin_bind_pivot_arm_rest_report.json
+            out/skin_surface_rest_preservation_report.json
+            out/skin_surface_rest_preservation.log
             out/spatial_spine_arm_rest_comparison.json
             out/godot_retarget_arm_rest.log
             out/arm_pose_audit_arm_rest.log
@@ -434,6 +447,16 @@ jobs:
               print(f"Spine joint position error means: {x['spine_joint_position_errors']}")
           d = p["delta_spatial_minus_baseline"]
           print(f"Spatial minus baseline: arm-position {d['mean_8_arm_joint_position_error']:+.5f} H; segment direction {d['mean_6_segment_direction_error_degrees']:+.3f}°.")
+          PY
+          fi
+          if [ -f out/skin_surface_rest_preservation_report.json ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p = json.load(open("out/skin_surface_rest_preservation_report.json"))
+          print("## Baked mesh rest-surface preservation")
+          print(f"PASS={p['pass']}; meshes={p['mesh_count']}; vertices={p['total_vertices']}; max position error={p['max_position_error']:.9f}; mean position error={p['mean_position_error']:.9f}; max normal angle={p['max_normal_angle_degrees']:.6f} deg.")
+          for m in p["meshes"]:
+              print(f"- {m['path']}: PASS={m['pass']}; vertices={m['vertex_count']}; max position error={m.get('max_position_error', 0):.9f}; max normal angle={m.get('max_normal_angle_degrees', 0):.6f} deg.")
           PY
           fi
           if [ -f out/spatial_spine_arm_rest_comparison.json ]; then
