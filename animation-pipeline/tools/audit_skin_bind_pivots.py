@@ -293,5 +293,10 @@ def main():
  for side,row in report["source_target_arm_animation_track_summary"].items():
   print(f"{side} arm tracks: {row['matching_track_count']} total; position={row['position_track_count']}; rotation={row['rotation_track_count']}; scale={row['scale_track_count']}")
  print(f"Max sampled local arm translation delta: source={report['animated_arm_local_translation_deltas']['source']['max_local_translation_delta_torso_heights']:.8g}H; target={report['animated_arm_local_translation_deltas']['target']['max_local_translation_delta_torso_heights']:.8g}H")
+ for name,row in report["unmapped_source_upper_spine_and_helper_motion"].items():
+  tracks=", ".join(f"{t['type_name']}:{t['key_count']}keys" for t in row["tracks"]) or "no animation tracks"
+  print(f"unmapped source {name} parent={row['parent']}: {tracks}; max torso-relative rot delta={row['max_torso_relative_rotation_delta_degrees']:.3f} deg; max position delta={row['max_torso_relative_position_delta_torso_heights']:.5f}H")
+ for side,row in report["source_target_shoulder_pivot_trajectory"].items():
+  print(f"{side} shoulder pivot: source excursion={row['source_pivot_excursion_torso_heights']:.5f}H; target excursion={row['target_pivot_excursion_torso_heights']:.5f}H; max source/target position error={row['max_source_target_position_error_torso_heights']:.5f}H")
  print(f"Unmapped source spine_03->spine_05 span: {report['parent_chain_finding']['unmapped_source_spine_03_to_spine_05_span_torso_heights']:.4f} torso heights")
 if __name__=="__main__": main()
