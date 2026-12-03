@@ -34,6 +34,35 @@ func _run() -> void:
 	_reset_rest_pose(candidate_root, candidate_skeleton)
 	await process_frame
 	await RenderingServer.frame_post_draw
+	var arm_rest_deltas: Array = []
+	var max_arm_rest_delta := 0.0
+	var arm_rest_change_count := 0
+	var arm_bones := ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"]
+	for bone_name in arm_bones:
+		var reference_index := reference_skeleton.find_bone(bone_name)
+		var candidate_index := candidate_skeleton.find_bone(bone_name)
+		if reference_index < 0 or candidate_index < 0:
+			_finish(args, false, "missing arm bone in reference/candidate: " + bone_name)
+			return
+		var reference_origin := reference_skeleton.get_bone_rest(reference_index).origin
+		var candidate_origin := candidate_skeleton.get_bone_rest(candidate_index).origin
+		var delta := reference_origin.distance_to(candidate_origin)
+		max_arm_rest_delta = maxf(max_arm_rest_delta, delta)
+		if delta > 0.01:
+			arm_rest_change_count += 1
+		arm_rest_deltas.append({
+			"bone": bone_name,
+			"reference_local_rest_translation": _vec3_array(reference_origin),
+			"candidate_local_rest_translation": _vec3_array(candidate_origin),
+			"delta_skeleton_units": delta
+		})
+	if arm_rest_change_count != arm_bones.size():
+		_finish(args, false, "exported GLB did not preserve the diagnostic rest change on all 8 arm bones", {
+			"changed_bone_count": arm_rest_change_count,
+			"expected_bone_count": arm_bones.size(),
+			"arm_rest_deltas": arm_rest_deltas
+		})
+		return
 	var reference_meshes := _mesh_inventory(reference_root)
 	var candidate_meshes := _mesh_inventory(candidate_root)
 	var ref_paths: Array = reference_meshes.keys()
@@ -174,6 +203,9 @@ func _run() -> void:
 		"vertex_position_tolerance": 0.0001,
 		"normal_angle_tolerance_degrees": 0.05,
 		"mesh_count": per_mesh.size(),
+		"arm_rest_change_count": arm_rest_change_count,
+		"max_arm_rest_delta_skeleton_units": max_arm_rest_delta,
+		"arm_rest_deltas": arm_rest_deltas,
 		"total_vertices": total_vertices,
 		"total_normals": total_normals,
 		"max_position_error": max_position_error,
@@ -234,6 +266,9 @@ func _bake_or_use_source_mesh(instance: MeshInstance3D) -> ArrayMesh:
 		return instance.bake_mesh_from_current_skeleton_pose()
 	var source_mesh := instance.mesh as ArrayMesh
 	return source_mesh
+
+func _vec3_array(value: Vector3) -> Array:
+	return [value.x, value.y, value.z]
 
 func _write_report(path: String, report: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
