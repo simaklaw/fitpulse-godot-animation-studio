@@ -24,7 +24,7 @@ def qn(q):
 def qm(a, b):
     x, y, z, w = qn(a)
     X, Y, Z, W = qn(b)
-    return qn([w*X+x*W+y*Z-z*Y, w*Y-x*Z+y*W-z*X,
+    return qn([w*X+x*W+y*Z-z*Y, w*Y-x*Z+y*W+z*X,
                w*Z+x*Y-y*X+z*W, w*W-x*X-y*Y-z*Z])
 
 def qi(q):
@@ -196,6 +196,11 @@ def calculate(audit, bone_map):
             "after_fixed_local_rest_axis_candidate":after,
             "candidate_vs_existing_position_shift_torso_heights":{"mean":sum(shifts)/8,"max":max(shifts)},
         })
+    # This is a method-equivalence diagnostic, not an animation-quality gate.
+    # Fail closed if the fixed local formulation diverges from the existing global-rest-offset result.
+    if max_rot > 0.1 or max_pos_shift > 0.001:
+        raise ValueError(f"equivalence check failed: rotation residual={max_rot:.6f} deg, position shift={max_pos_shift:.8f} torso heights")
+
     return {
         "diagnostic_only":True,"production_retargeter_modified":False,
         "glb_written":False,"animation_keys_created":False,
@@ -221,7 +226,7 @@ def main():
     report=calculate(json.loads(a.audit.read_text()),json.loads(a.bone_map.read_text()))
     a.json.parent.mkdir(parents=True,exist_ok=True)
     a.json.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
-    print("FIXED PARENT-CHAIN REST-AXIS AUDIT: PASS (diagnostic only)")
+    print("FIXED PARENT-CHAIN REST-AXIS EQUIVALENCE: PASS (numerical sanity gate only; not production acceptance)")
     print("Max mapped rotation residual: %.6f deg" % report["maximum_candidate_vs_existing_target_global_rotation_residual_deg"])
     for r in report["sample_results"]:
         b,c=r["before_existing_global_rest_offset"],r["after_fixed_local_rest_axis_candidate"]
