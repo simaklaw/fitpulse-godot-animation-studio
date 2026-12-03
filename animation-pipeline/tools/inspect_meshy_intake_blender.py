@@ -117,6 +117,66 @@ def weighted_group_summary(meshes, group_name, threshold=0.05):
     }
 
 
+def weighted_group_topology(meshes, group_name, threshold=0.05):
+    """Measure connectivity of the hand-weighted vertex subset without modifying the mesh."""
+    summaries = []
+    for obj in meshes:
+        group = obj.vertex_groups.get(group_name)
+        if group is None:
+            continue
+        selected = {
+            vertex.index
+            for vertex in obj.data.vertices
+            if any(item.group == group.index and item.weight >= threshold for item in vertex.groups)
+        }
+        if not selected:
+            continue
+        adjacency = {index: set() for index in selected}
+        selected_edges = []
+        for edge in obj.data.edges:
+            a, b = map(int, edge.vertices)
+            if a in selected and b in selected:
+                adjacency[a].add(b)
+                adjacency[b].add(a)
+                selected_edges.append((a, b))
+        remaining = set(selected)
+        component_sizes = []
+        while remaining:
+            seed = remaining.pop()
+            stack = [seed]
+            size = 0
+            while stack:
+                current = stack.pop()
+                size += 1
+                neighbours = adjacency[current] & remaining
+                remaining.difference_update(neighbours)
+                stack.extend(neighbours)
+            component_sizes.append(size)
+        selected_face_edge_use = {}
+        selected_faces = 0
+        for polygon in obj.data.polygons:
+            vertices = [int(index) for index in polygon.vertices]
+            if len(vertices) >= 3 and all(index in selected for index in vertices):
+                selected_faces += 1
+                for i, a in enumerate(vertices):
+                    b = vertices[(i + 1) % len(vertices)]
+                    key = (min(a, b), max(a, b))
+                    selected_face_edge_use[key] = selected_face_edge_use.get(key, 0) + 1
+        summaries.append({
+            "mesh": obj.name,
+            "threshold": threshold,
+            "weighted_vertices": len(selected),
+            "induced_edges": len(selected_edges),
+            "connected_components": len(component_sizes),
+            "largest_component_sizes": sorted(component_sizes, reverse=True)[:12],
+            "isolated_vertices": sum(not neighbours for neighbours in adjacency.values()),
+            "fully_selected_faces": selected_faces,
+            "selected_face_boundary_edges": sum(count == 1 for count in selected_face_edge_use.values()),
+            "selected_face_nonmanifold_edges": sum(count > 2 for count in selected_face_edge_use.values()),
+        })
+    return summaries
+
+
 def set_camera(scene, target, position, ortho_scale, output_path):
     output_path = output_path.resolve()
     camera_data = bpy.data.cameras.new("ReviewCamera")
@@ -195,7 +255,7 @@ def render_views(scene, meshes, armatures, out_dir):
         scale = max(hand_span * 2.2, 0.18)
         views = (
             ("front", focus + Vector((0, -scale * 3, 0))),
-            ("side", focus + Vector((scale * 3, 0, 0))),
+            ("side", focus + Vector((scale * 2.2, -scale * 2.2, scale * 1.0))),
             ("top", focus + Vector((0, 0, scale * 3))),
         )
         for name, position in views:
@@ -268,6 +328,9 @@ def main():
         "finger_bone_names": [name for name in bones if any(token in name.lower() for token in ("finger", "thumb", "index", "middle", "ring", "pinky", "little", "metacarpal"))],
         "hand_geometry_by_weight_group": {
             side: weighted_group_summary(meshes, f"{side}Hand") for side in ("Left", "Right")
+        },
+        "hand_topology_by_weight_group": {
+            side: weighted_group_topology(meshes, f"{side}Hand") for side in ("Left", "Right")
         },
         "meshes": mesh_data,
         "images": images,
