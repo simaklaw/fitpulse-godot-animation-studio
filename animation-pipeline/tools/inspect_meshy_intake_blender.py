@@ -177,6 +177,108 @@ def weighted_group_topology(meshes, group_name, threshold=0.05):
     return summaries
 
 
+
+def spatial_group_surface_topology(meshes, group_name, threshold=0.05, padding_ratio=0.25):
+    """Measure actual faces in a spatial hand crop, independent of vertex-group membership.
+
+    The hand group is used only to locate the crop. Faces and connectivity are then
+    measured from the original mesh surface, so sparse skin weights cannot split
+    an otherwise continuous hand into artificial islands.
+    """
+    summaries = []
+    for obj in meshes:
+        group = obj.vertex_groups.get(group_name)
+        if group is None:
+            continue
+        weighted_points = [
+            obj.matrix_world @ vertex.co
+            for vertex in obj.data.vertices
+            if any(item.group == group.index and item.weight >= threshold for item in vertex.groups)
+        ]
+        if not weighted_points:
+            summaries.append({
+                "mesh": obj.name,
+                "threshold": threshold,
+                "status": "NO_HAND_WEIGHTED_VERTICES",
+                "selected_faces": 0,
+                "surface_components": 0,
+            })
+            continue
+
+        lo = [min(point[i] for point in weighted_points) for i in range(3)]
+        hi = [max(point[i] for point in weighted_points) for i in range(3)]
+        longest_span = max(hi[i] - lo[i] for i in range(3))
+        padding = max(longest_span * padding_ratio, 0.01)
+        crop_lo = [lo[i] - padding for i in range(3)]
+        crop_hi = [hi[i] + padding for i in range(3)]
+
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.verts.ensure_lookup_table()
+        adjacency = {}
+        selected_vertices = set()
+        edge_face_use = {}
+        actual_boundary_edges = set()
+        actual_nonmanifold_edges = set()
+        selected_faces = 0
+
+        for face in bm.faces:
+            world_center = sum(
+                (obj.matrix_world @ vertex.co for vertex in face.verts),
+                Vector((0.0, 0.0, 0.0)),
+            ) / len(face.verts)
+            if not all(crop_lo[i] <= world_center[i] <= crop_hi[i] for i in range(3)):
+                continue
+            selected_faces += 1
+            vertex_ids = [vertex.index for vertex in face.verts]
+            for vertex_id in vertex_ids:
+                selected_vertices.add(vertex_id)
+                adjacency.setdefault(vertex_id, set())
+            for edge in face.edges:
+                a, b = sorted((edge.verts[0].index, edge.verts[1].index))
+                key = (a, b)
+                edge_face_use[key] = edge_face_use.get(key, 0) + 1
+                adjacency.setdefault(a, set()).add(b)
+                adjacency.setdefault(b, set()).add(a)
+                if edge.is_boundary:
+                    actual_boundary_edges.add(key)
+                if not edge.is_manifold:
+                    actual_nonmanifold_edges.add(key)
+
+        remaining = set(selected_vertices)
+        component_sizes = []
+        while remaining:
+            seed = remaining.pop()
+            stack = [seed]
+            size = 0
+            while stack:
+                current = stack.pop()
+                size += 1
+                neighbours = adjacency.get(current, set()) & remaining
+                remaining.difference_update(neighbours)
+                stack.extend(neighbours)
+            component_sizes.append(size)
+        bm.free()
+
+        summaries.append({
+            "mesh": obj.name,
+            "threshold": threshold,
+            "status": "MEASURED",
+            "crop_padding_ratio": padding_ratio,
+            "weighted_anchor_vertices": len(weighted_points),
+            "crop_bounds_min": [round(float(value), 6) for value in crop_lo],
+            "crop_bounds_max": [round(float(value), 6) for value in crop_hi],
+            "selected_faces": selected_faces,
+            "selected_surface_vertices": len(selected_vertices),
+            "surface_components": len(component_sizes),
+            "largest_surface_component_sizes": sorted(component_sizes, reverse=True)[:12],
+            "crop_border_edges": sum(count == 1 for count in edge_face_use.values()),
+            "true_mesh_boundary_edges_in_crop": len(actual_boundary_edges),
+            "true_nonmanifold_edges_in_crop": len(actual_nonmanifold_edges),
+        })
+    return summaries
+
+
 def set_camera(scene, target, position, ortho_scale, output_path):
     output_path = output_path.resolve()
     camera_data = bpy.data.cameras.new("ReviewCamera")
@@ -331,6 +433,9 @@ def main():
         },
         "hand_topology_by_weight_group": {
             side: weighted_group_topology(meshes, f"{side}Hand") for side in ("Left", "Right")
+        },
+        "hand_surface_topology_spatial_crop": {
+            side: spatial_group_surface_topology(meshes, f"{side}Hand") for side in ("Left", "Right")
         },
         "meshes": mesh_data,
         "images": images,
