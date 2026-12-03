@@ -13,6 +13,7 @@ on:
       - "animation-pipeline/tools/audit_retarget_arm_pose.gd"
       - "animation-pipeline/tools/render_paired_arm_pose.gd"
       - "animation-pipeline/tools/diagnose_parent_chain_rest_axis.py"
+      - "animation-pipeline/tools/audit_skin_bind_pivots.py"
   pull_request:
     branches: [agent-a/T3.2-final-2b-no-finger-bones, agent-a/T3.2-final-3-retarget-glb]
     paths:
@@ -25,6 +26,7 @@ on:
       - "animation-pipeline/tools/audit_retarget_arm_pose.gd"
       - "animation-pipeline/tools/render_paired_arm_pose.gd"
       - "animation-pipeline/tools/diagnose_parent_chain_rest_axis.py"
+      - "animation-pipeline/tools/audit_skin_bind_pivots.py"
   workflow_dispatch:
     inputs:
       scn_path:
@@ -113,6 +115,14 @@ jobs:
             --report out/arm_pose_audit.json 2>&1 | tee out/arm_pose_audit.log
           test "${PIPESTATUS[0]}" -eq 0
 
+      - name: Skin inverse-bind and arm pivot audit (diagnostic only)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/audit_skin_bind_pivots.py \
+            --audit out/arm_pose_audit.json \
+            --bone-map animation-pipeline/reports/meshy_v2_bone_map.json \
+            --json out/skin_bind_pivot_report.json
+
       - name: Fixed parent-chain rest-axis equivalence audit (diagnostic only)
         run: |
           set -euo pipefail
@@ -179,6 +189,7 @@ jobs:
             out/qc_glb_report.json
             out/arm_pose_audit.json
             out/rest_axis_equivalence_report.json
+            out/skin_bind_pivot_report.json
             out/godot_retarget.log
             out/retarget_math.log
             out/arm_pose_audit.log
@@ -230,6 +241,20 @@ jobs:
           for label, row in [("start", p['samples'][0]), ("Hips minimum", next(x for x in p['samples'] if x['landmark'] == 'source_hips_minimum'))]:
               errors = [x['angular_error_deg'] for x in row['expected_vs_actual_retargeted_global_rotations'].values()]
               print(f"\n{label}: max expected-vs-actual mapped global rotation error: {max(errors):.4f}°.")
+          PY
+          fi
+          if [ -f out/skin_bind_pivot_report.json ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p = json.load(open("out/skin_bind_pivot_report.json"))
+          print("## Skin inverse-bind / pivot audit (diagnostic only)")
+          for side, data in p["results"].items():
+              for mesh in data["inverse_bind_audit"]:
+                  palette = mesh.get("direct_rest_palette_identity_check")
+                  print(f"{side}: {mesh['relevant_binds']}/{mesh['total_mesh_binds']} bind entries in inventory; cross-bind basis residual {mesh['cross_bone_consistency']['max_basis_error']:.7f}")
+                  if palette:
+                      print(f"  direct rest-palette checks {palette['bind_count_checked']}; max basis residual {palette['max_basis_error']:.7f}; max translation {palette['max_translation_error_torso_heights']:.7f} torso heights")
+          print("Unmapped source spine_03->spine_05 span: " + str(p["parent_chain_finding"]["unmapped_source_spine_03_to_spine_05_span_torso_heights"]) + " torso heights")
           PY
           fi
           if [ -f out/paired_arm_pose/paired_render_manifest.json ]; then
