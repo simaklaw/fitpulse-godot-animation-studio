@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Read-only Blender audit and review renders for owner-supplied Meshy GLB intake."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import bpy
+import bmesh
+from mathutils import Vector
+
+
+def arguments() -> tuple[Path, Path, Path]:
+    argv = sys.argv
+    if "--" not in argv:
+        raise SystemExit("usage: blender -b --python inspect_meshy_intake_blender.py -- input.glb report.json out_dir")
+    tail = argv[argv.index("--") + 1 :]
+    if len(tail) != 3:
+        raise SystemExit("expected: input.glb report.json out_dir")
+    return Path(tail[0]), Path(tail[1]), Path(tail[2])
+
+
+def matrix_point(obj, point):
+    return obj.matrix_world @ point
+
+
+def connected_component_count(mesh):
+    parent = list(range(len(mesh.vertices)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    for edge in mesh.edges:
+        union(int(edge.vertices[0]), int(edge.vertices[1]))
+    return len({find(i) for i in range(len(parent))}) if parent else 0
+
+
+def object_metrics(obj):
+    mesh = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    nonmanifold = sum(not edge.is_manifold for edge in bm.edges)
+    boundary = sum(edge.is_boundary for edge in bm.edges)
+    bm.free()
+    groups = {g.index: g.name for g in obj.vertex_groups}
+    sums = []
+    influence_counts = []
+    zero = 0
+    for vertex in mesh.vertices:
+        weights = [float(g.weight) for g in vertex.groups if g.weight > 1e-6]
+        if not weights:
+            zero += 1
+        sums.append(sum(weights))
+        influence_counts.append(len(weights))
+    bounds = [matrix_point(obj, Vector(corner)) for corner in obj.bound_box]
+    return {
+        "name": obj.name,
+        "vertices": len(mesh.vertices),
+        "triangles": sum(max(0, len(poly.vertices) - 2) for poly in mesh.polygons),
+        "connected_components": connected_component_count(mesh),
+        "boundary_edges": boundary,
+        "nonmanifold_edges": nonmanifold,
+        "world_bounds_min": [round(min(p[i] for p in bounds), 6) for i in range(3)],
+        "world_bounds_max": [round(max(p[i] for p in bounds), 6) for i in range(3)],
+        "vertex_group_count": len(obj.vertex_groups),
+        "skinning": {
+            "weighted_vertices": len(sums) - zero,
+            "zero_weight_vertices": zero,
+            "max_influences": max(influence_counts, default=0),
+            "weight_sum_min": round(min(sums), 8) if sums else None,
+            "weight_sum_mean": round(sum(sums) / len(sums), 8) if sums else None,
+            "weight_sum_max": round(max(sums), 8) if sums else None,
+            "rows_outside_1_plus_minus_1e_3": sum(abs(value - 1.0) > 1e-3 for value in sums if value > 0),
+            "groups": sorted(groups.values()),
+        },
+    }
+
+
+def set_camera(scene, target, position, ortho_scale, output_path):
+    camera_data = bpy.data.cameras.new("ReviewCamera")
+    camera = bpy.data.objects.new("ReviewCamera", camera_data)
+    scene.collection.objects.link(camera)
+    camera.location = position
+    direction = Vector(target) - camera.location
+    camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = ortho_scale
+    scene.camera = camera
+    scene.render.filepath = str(output_path)
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(camera, do_unlink=True)
+    bpy.data.cameras.remove(camera_data)
+
+
+def configure_render(scene):
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_x = 1000
+    scene.render.resolution_y = 1000
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.background_type = "WORLD"
+    scene.display.shading.show_cavity = True
+    scene.display.shading.cavity_type = "BOTH"
+    scene.display.shading.show_shadows = True
+    scene.display.shading.show_specular_highlight = True
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("ReviewWorld")
+    scene.world.color = (0.76, 0.76, 0.76)
+
+
+def render_views(scene, meshes, armatures, out_dir):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    all_points = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    if not all_points:
+        return []
+    lo = Vector(tuple(min(p[i] for p in all_points) for i in range(3)))
+    hi = Vector(tuple(max(p[i] for p in all_points) for i in range(3)))
+    center = (lo + hi) * 0.5
+    dims = hi - lo
+    span = max(dims.x, dims.y, dims.z, 0.1)
+    outputs = []
+    set_camera(scene, center, center + Vector((0, -span * 2.5, 0)), max(dims.x, dims.z) * 1.18, out_dir / "full_body_front.png")
+    outputs.append("full_body_front.png")
+    set_camera(scene, center, center + Vector((span * 2.5, 0, 0)), max(dims.y, dims.z) * 1.18, out_dir / "full_body_side.png")
+    outputs.append("full_body_side.png")
+
+    if armatures:
+        arm = armatures[0]
+        for side in ("Left", "Right"):
+            bone = arm.data.bones.get(f"{side}Hand")
+            if bone is None:
+                continue
+            wrist = arm.matrix_world @ bone.head_local
+            focus = wrist + Vector((0.0, 0.0, 0.045))
+            scale = max(span * 0.25, 0.22)
+            views = (
+                ("front", focus + Vector((0, -scale * 3, 0))),
+                ("side", focus + Vector((scale * 3, 0, 0))),
+                ("top", focus + Vector((0, 0, scale * 3))),
+            )
+            for name, position in views:
+                filename = f"{side.lower()}_hand_{name}.png"
+                set_camera(scene, focus, position, scale, out_dir / filename)
+                outputs.append(filename)
+    return outputs
+
+
+def main():
+    source, report_path, out_dir = arguments()
+    source = source.resolve()
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(source))
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+    bones = []
+    if armatures:
+        bones = [bone.name for bone in armatures[0].data.bones]
+    mesh_data = [object_metrics(obj) for obj in meshes]
+    scene = bpy.context.scene
+    configure_render(scene)
+    images = render_views(scene, meshes, armatures, out_dir)
+    report = {
+        "source": source.name,
+        "source_sha256": digest,
+        "source_bytes": source.stat().st_size,
+        "blender_version": bpy.app.version_string,
+        "diagnostic_only": True,
+        "source_asset_modified": False,
+        "production_animation_created": False,
+        "mesh_object_count": len(meshes),
+        "armature_count": len(armatures),
+        "joints": len(bones),
+        "joint_names": bones,
+        "finger_bone_names": [name for name in bones if any(token in name.lower() for token in ("finger", "thumb", "index", "middle", "ring", "pinky", "little", "metacarpal"))],
+        "meshes": mesh_data,
+        "images": images,
+    }
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"report": str(report_path), "meshes": len(meshes), "armatures": len(armatures), "joints": len(bones), "finger_bones": report["finger_bone_names"], "images": images}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,67 @@
+name: T3.2 FINAL · Phase 1 Blender review
+
+on:
+  push:
+    branches: [agent-a/T3.2-final-1-intake]
+    paths:
+      - "characters/meshy/intake/**"
+      - "animation-pipeline/tools/inspect_meshy_intake_blender.py"
+      - "animation-pipeline/tools/inspect_character_glb.py"
+      - ".github/actions/setup-blender/action.yml"
+      - ".github/workflows/t32-final-intake-blender.yml"
+  pull_request:
+    branches: [main, agent-a/T3.2-final-0-hygiene]
+    paths:
+      - "characters/meshy/intake/**"
+      - "animation-pipeline/tools/inspect_meshy_intake_blender.py"
+      - "animation-pipeline/tools/inspect_character_glb.py"
+      - ".github/actions/setup-blender/action.yml"
+      - ".github/workflows/t32-final-intake-blender.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-final-intake-blender-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review-renders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-blender
+        with:
+          version: "4.5.3"
+
+      - name: Audit all supplied GLBs and render rigged candidate review views
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/t32-final-meshy-blender/reports artifacts/t32-final-meshy-blender/images
+          for asset in \
+            meshy_v2_static_candidate \
+            meshy_v2_rigged_candidate_with_running \
+            owner_hand_v2; do
+            python3 animation-pipeline/tools/inspect_character_glb.py \
+              "characters/meshy/intake/${asset}.glb" --json \
+              > "artifacts/t32-final-meshy-blender/reports/${asset}_structure.json"
+            blender -b --factory-startup \
+              --python animation-pipeline/tools/inspect_meshy_intake_blender.py -- \
+              "characters/meshy/intake/${asset}.glb" \
+              "artifacts/t32-final-meshy-blender/reports/${asset}.json" \
+              "artifacts/t32-final-meshy-blender/images/${asset}"
+          done
+
+      - name: Upload diagnostic reports and review images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t32-final-meshy-blender-${{ github.run_id }}
+          path: artifacts/t32-final-meshy-blender/
+          if-no-files-found: warn
+          retention-days: 30
