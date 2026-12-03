@@ -92,10 +92,12 @@ func _run(args: Dictionary) -> void:
 		_fail("expected %d mapped joints including 8 arm-chain joints; got %d total and %d arm" % [map_document.get("expected_mapped_count", -1), pairs.size(), arm_pairs.size()])
 		return
 
-	var source_torso := source_skeleton.find_bone("spine_03")
+	var source_torso_name := "spine_03"
+	var target_torso_name := str(source_to_target.get(source_torso_name, "Spine"))
+	var source_torso := source_skeleton.find_bone(source_torso_name)
 	var source_hips := source_skeleton.find_bone("pelvis")
 	var source_head := source_skeleton.find_bone("head")
-	var target_torso := target_skeleton.find_bone("Spine")
+	var target_torso := target_skeleton.find_bone(target_torso_name)
 	var target_hips := target_skeleton.find_bone("Hips")
 	var target_head := target_skeleton.find_bone("Head")
 	if [source_torso, source_hips, source_head, target_torso, target_hips, target_head].min() < 0:
@@ -147,9 +149,11 @@ func _run(args: Dictionary) -> void:
 		"source_scene": str(args["source"]),
 		"source_scene_sha256": _sha256_file(ProjectSettings.globalize_path(str(args["source"]))),
 		"source_animation": source_key,
+		"source_torso_anchor_bone": source_torso_name,
 		"target_glb": str(args["target"]),
 		"target_glb_sha256": _sha256_file(target_path),
 		"target_animation": target_key,
+		"target_torso_anchor_bone": target_torso_name,
 		"common_duration_s": duration,
 		"hips_minimum_scan_fps": FPS,
 		"sample_times_s": unique_times,
