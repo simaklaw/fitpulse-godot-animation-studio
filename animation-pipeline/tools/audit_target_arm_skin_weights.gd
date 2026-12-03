@@ -93,7 +93,7 @@ func _run(args: Dictionary) -> void:
 			"min_position": Vector3.ZERO,
 			"max_position": Vector3.ZERO
 		})
-		var vertex_count := row["weighted_vertex_indices"].size()
+		var vertex_count: int = int(row["weighted_vertex_indices"].size())
 		var centroid := Vector3.ZERO
 		if float(row["total_weight"]) > 0.000001:
 			centroid = row["weighted_position_sum"] / float(row["total_weight"])
