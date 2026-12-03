@@ -19,6 +19,7 @@ on:
       - "animation-pipeline/tools/audit_skin_surface_rest_preservation.gd"
       - "animation-pipeline/tools/audit_unmapped_helper_skin_weights.gd"
       - "animation-pipeline/tools/audit_target_arm_skin_weights.gd"
+      - "animation-pipeline/tools/audit_source_helper_deformation_impact.gd"
   pull_request:
     branches: [agent-a/T3.2-final-2b-no-finger-bones, agent-a/T3.2-final-3-retarget-glb]
     paths:
@@ -130,6 +131,15 @@ jobs:
           SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
           godot --headless --path . --script animation-pipeline/tools/audit_unmapped_helper_skin_weights.gd -- \
             --source "res://$SCN" --report out/unmapped_helper_skin_weights_report.json 2>&1 | tee out/unmapped_helper_skin_weights.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Source helper-bone actual deformation impact audit (diagnostic only)
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          godot --headless --path . --script animation-pipeline/tools/audit_source_helper_deformation_impact.gd -- \
+            --source "res://$SCN" --source-anim "Unreal Take" \
+            --report out/source_helper_deformation_impact_report.json 2>&1 | tee out/source_helper_deformation_impact.log
           test "${PIPESTATUS[0]}" -eq 0
 
       - name: Meshy v2 target arm/torso skin-weight audit (diagnostic only)
@@ -390,6 +400,8 @@ jobs:
             out/unmapped_helper_skin_weights.log
             out/target_arm_skin_weights_report.json
             out/target_arm_skin_weights.log
+            out/source_helper_deformation_impact_report.json
+            out/source_helper_deformation_impact.log
             out/godot_retarget.log
             out/retarget_math.log
             out/arm_pose_audit.log
@@ -470,6 +482,19 @@ jobs:
               print(f"Spine joint position error means: {x['spine_joint_position_errors']}")
           d = p["delta_spatial_minus_baseline"]
           print(f"Spatial minus baseline: arm-position {d['mean_8_arm_joint_position_error']:+.5f} H; segment direction {d['mean_6_segment_direction_error_degrees']:+.3f}°.")
+          PY
+          fi
+          if [ -f out/source_helper_deformation_impact_report.json ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p = json.load(open("out/source_helper_deformation_impact_report.json"))
+          print("## Source helper-bone actual deformation impact")
+          for s in p["samples"]:
+              d = s["all_helpers_reset_to_rest"]
+              print(f"- t={s['time_s']:.4f}s: mean={1000*d['mean_displacement_m']:.4f}mm; p95={1000*d['p95_displacement_m']:.4f}mm; p99={1000*d['p99_displacement_m']:.4f}mm; max={1000*d['max_displacement_m']:.4f}mm; vertices >5mm={d['vertices_over_5mm']}.")
+              for x in s["individual_helper_reset"]:
+                  q = x["deformation_delta"]
+                  print(f"  - {x['helper_bone']}: mean={1000*q['mean_displacement_m']:.4f}mm; p95={1000*q['p95_displacement_m']:.4f}mm; max={1000*q['max_displacement_m']:.4f}mm.")
           PY
           fi
           if [ -f out/target_arm_skin_weights_report.json ]; then
