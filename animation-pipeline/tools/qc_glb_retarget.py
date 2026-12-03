@@ -44,12 +44,18 @@ def main():
         return pos,rot,scl
     hips=next((i for i,n in name.items() if n=="Hips"),None); assert hips is not None
     hpos,_,_=world(hips); ppos,prot,pscl=world(parent[hips]) if hips in parent else ((0,0,0),(0,0,0,1),(1,1,1))
-    expected={e["meshy"] for e in json.loads(Path(a.bone_map).read_text())["bone_map"] if e.get("ue")}
+    bone_map_doc=json.loads(Path(a.bone_map).read_text())
+    expected={e["meshy"] for e in bone_map_doc["bone_map"] if e.get("ue")}
+    expected_joint_names=set(bone_map_doc.get("expected_joint_names", []))
     gates=[]; metrics={}
     def gate(nm,ok,val): gates.append({"name":nm,"pass":bool(ok),"value":val}); print("GATE %s %s %s"%(nm,"PASS" if ok else "FAIL",val))
     skins=doc.get("skins",[]); anims=doc.get("animations",[])
     gate("skins==1",len(skins)==1,len(skins))
     gate("joints==24",bool(skins) and len(skins[0]["joints"])==24,len(skins[0]["joints"]) if skins else 0)
+    actual_joint_names={name[i] for i in skins[0]["joints"]} if skins else set()
+    gate("exact locked target joint names",actual_joint_names==expected_joint_names,sorted(actual_joint_names ^ expected_joint_names))
+    finger_joint_names=sorted(nm for nm in actual_joint_names if any(part in nm.lower() for part in ("finger","thumb","pinky","index","middle","ring")))
+    gate("no extra finger joints (Phase 2B)",not finger_joint_names,finger_joint_names)
     gate("animations==1",len(anims)==1,len(anims))
     if len(anims)==1:
         an=anims[0]
