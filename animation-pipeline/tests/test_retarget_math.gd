@@ -8,6 +8,7 @@ func _initialize() -> void:
 	_test_rest_identity()
 	_test_full_swing_and_twist()
 	_test_parent_local_reconstruction()
+	_test_offset_accounts_for_skeleton_world_frames()
 	_test_offset_is_not_swing_only()
 	print("RETARGET MATH TESTS: %s" % ("PASS" if failures == 0 else "FAIL"))
 	quit(0 if failures == 0 else 1)
@@ -43,6 +44,21 @@ func _test_parent_local_reconstruction() -> void:
 	var local := RetargetMath.target_local(parent_global,desired_global)
 	var reconstructed := (parent_global * local).normalized()
 	_check(RetargetMath.angular_distance_degrees(reconstructed,desired_global) <= 0.001,"parent global * local reconstructs desired target global")
+
+func _test_offset_accounts_for_skeleton_world_frames() -> void:
+	var source_skeleton_world := Quaternion(Vector3.UP,deg_to_rad(90.0))
+	var target_skeleton_world := Quaternion(Vector3.RIGHT,deg_to_rad(-25.0))
+	var source_bone_rest := Quaternion(Vector3.FORWARD,deg_to_rad(13.0))
+	var target_bone_rest := Quaternion(Vector3.UP,deg_to_rad(52.0))
+	var source_rest_world := (source_skeleton_world*source_bone_rest).normalized()
+	var target_rest_world := (target_skeleton_world*target_bone_rest).normalized()
+	var offset := RetargetMath.make_rest_offset(source_rest_world,target_rest_world)
+	var source_motion_local := Quaternion(Vector3.RIGHT,deg_to_rad(38.0))*source_bone_rest
+	var source_motion_world := (source_skeleton_world*source_motion_local).normalized()
+	var target_motion_world := RetargetMath.retarget_global(source_motion_world,offset)
+	var target_motion_local := (target_skeleton_world.inverse()*target_motion_world).normalized()
+	var target_world_rebuilt := (target_skeleton_world*target_motion_local).normalized()
+	_check(RetargetMath.angular_distance_degrees(target_world_rebuilt,target_motion_world) <= 0.001,"root coordinate frames included in global rest-offset transfer")
 
 func _test_offset_is_not_swing_only() -> void:
 	var source_rest := Quaternion(Vector3.UP,deg_to_rad(5.0))

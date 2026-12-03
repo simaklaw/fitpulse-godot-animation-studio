@@ -132,21 +132,32 @@ func _retarget(a: Dictionary) -> void:
 	var sr: Array[Transform3D]=[]; var dr: Array[Transform3D]=[]
 	for i in sk_s.get_bone_count(): sr.append(sk_s.get_bone_global_rest(i))
 	for i in sk_d.get_bone_count(): dr.append(sk_d.get_bone_global_rest(i))
+	# Convert both rigs into a shared world orientation frame before computing one rest offset.
+	# This accounts for rotations on the source/target Skeleton3D nodes, not only their internal bones.
+	var source_skeleton_world_q: Quaternion = sk_s.global_transform.basis.get_rotation_quaternion()
+	var target_skeleton_world_q: Quaternion = sk_d.global_transform.basis.get_rotation_quaternion()
+	rep["skeleton_world_rotations"] = {
+		"source":_quat_array(source_skeleton_world_q),
+		"target":_quat_array(target_skeleton_world_q),
+		"source_to_target":_quat_array((target_skeleton_world_q.inverse()*source_skeleton_world_q).normalized())
+	}
 	var rest_identity_max_deg := 0.0
 	var rest_offset_report: Array = []
 	for pr in pairs:
-		var source_rest_q: Quaternion = sr[int(pr["si"])].basis.get_rotation_quaternion()
-		var target_rest_q: Quaternion = dr[int(pr["di"])].basis.get_rotation_quaternion()
-		var rest_offset: Quaternion = RetargetMath.make_rest_offset(source_rest_q,target_rest_q)
-		var reconstructed: Quaternion = RetargetMath.retarget_global(source_rest_q,rest_offset)
-		var rest_error := RetargetMath.angular_distance_degrees(reconstructed,target_rest_q)
+		var source_rest_local_q: Quaternion = sr[int(pr["si"])].basis.get_rotation_quaternion()
+		var target_rest_local_q: Quaternion = dr[int(pr["di"])].basis.get_rotation_quaternion()
+		var source_rest_world_q: Quaternion = (source_skeleton_world_q*source_rest_local_q).normalized()
+		var target_rest_world_q: Quaternion = (target_skeleton_world_q*target_rest_local_q).normalized()
+		var rest_offset: Quaternion = RetargetMath.make_rest_offset(source_rest_world_q,target_rest_world_q)
+		var reconstructed: Quaternion = RetargetMath.retarget_global(source_rest_world_q,rest_offset)
+		var rest_error := RetargetMath.angular_distance_degrees(reconstructed,target_rest_world_q)
 		rest_identity_max_deg = maxf(rest_identity_max_deg,rest_error)
 		pr["rest_offset"] = rest_offset
 		rest_offset_report.append({
 			"target_bone":pr["name"],
-			"source_rest_global":_quat_array(source_rest_q),
-			"target_rest_global":_quat_array(target_rest_q),
-			"rest_offset":_quat_array(rest_offset),
+			"source_rest_global_world":_quat_array(source_rest_world_q),
+			"target_rest_global_world":_quat_array(target_rest_world_q),
+			"rest_offset_world":_quat_array(rest_offset),
 			"identity_error_deg":rest_error
 		})
 	rep["rest_identity_max_deg"] = rest_identity_max_deg
@@ -213,8 +224,9 @@ func _retarget(a: Dictionary) -> void:
 			target_frame_globals.append(target_rest.basis.get_rotation_quaternion())
 		for pr in pairs:
 			var si:int=pr["si"]; var di:int=pr["di"]
-			var source_animated_global: Quaternion = g[si].basis.get_rotation_quaternion()
-			var want: Quaternion = RetargetMath.retarget_global(source_animated_global,pr["rest_offset"])
+			var source_animated_global_world: Quaternion = (source_skeleton_world_q*g[si].basis.get_rotation_quaternion()).normalized()
+			var target_animated_global_world: Quaternion = RetargetMath.retarget_global(source_animated_global_world,pr["rest_offset"])
+			var want: Quaternion = (target_skeleton_world_q.inverse()*target_animated_global_world).normalized()
 			var dp := sk_d.get_bone_parent(di)
 			var parent_global_q: Quaternion = Quaternion.IDENTITY if dp < 0 else target_frame_globals[dp]
 			var ql: Quaternion = RetargetMath.target_local(parent_global_q,want)
@@ -225,7 +237,9 @@ func _retarget(a: Dictionary) -> void:
 				if f == 0: q0 = ql
 				if f == n: qN = ql
 		var dsrc: Vector3 = g[hs].origin - sr[hs].origin
-		var hl: Vector3 = sk_d.get_bone_rest(hd).origin + dsrc*k
+		var dsrc_world_direction: Vector3 = source_skeleton_world_q*dsrc
+		var target_local_direction: Vector3 = target_skeleton_world_q.inverse()*dsrc_world_direction
+		var hl: Vector3 = sk_d.get_bone_rest(hd).origin + target_local_direction*k
 		out.track_insert_key(hpt, kt, hl)
 		if f == 0: p0 = hl
 		if f == n: pN = hl
