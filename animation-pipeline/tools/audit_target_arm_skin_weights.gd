@@ -7,6 +7,16 @@ const TARGET_BONES := [
 	"LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
 	"RightShoulder", "RightArm", "RightForeArm", "RightHand"
 ]
+const ARM_CHILD_BONES := {
+	"LeftShoulder": "LeftArm",
+	"LeftArm": "LeftForeArm",
+	"LeftForeArm": "LeftHand",
+	"RightShoulder": "RightArm",
+	"RightArm": "RightForeArm",
+	"RightForeArm": "RightHand",
+	"Spine02": "Spine01",
+	"Spine01": "Spine"
+}
 
 func _initialize() -> void:
 	await _run(_args(OS.get_cmdline_user_args()))
@@ -37,6 +47,7 @@ func _run(args: Dictionary) -> void:
 	var total_nonzero_slots := 0
 	var unknown_slots := 0
 	var total_weight := 0.0
+	var target_skin: Skin = null
 	var queue: Array[Node] = [root]
 	while not queue.is_empty():
 		var node: Node = queue.pop_back()
@@ -44,6 +55,8 @@ func _run(args: Dictionary) -> void:
 			var instance := node as MeshInstance3D
 			var skin := instance.get_skin()
 			if instance.mesh != null and skin != null:
+				if target_skin == null:
+					target_skin = skin
 				var mesh_result := _audit_mesh(instance, skeleton, skin)
 				mesh_rows.append(mesh_result)
 				total_nonzero_slots += int(mesh_result["nonzero_influence_slots"])
@@ -82,6 +95,11 @@ func _run(args: Dictionary) -> void:
 	if mesh_rows.is_empty():
 		_fail(args, "no skinned target MeshInstance3D found")
 		return
+	var hips_index := skeleton.find_bone("Hips")
+	var head_index := skeleton.find_bone("Head")
+	var torso_height := 0.0
+	if hips_index >= 0 and head_index >= 0:
+		torso_height = skeleton.get_bone_global_rest(hips_index).origin.distance_to(skeleton.get_bone_global_rest(head_index).origin)
 	var bone_rows: Array = []
 	for bone_name in TARGET_BONES:
 		var row: Dictionary = totals.get(bone_name, {
@@ -97,9 +115,36 @@ func _run(args: Dictionary) -> void:
 		var centroid := Vector3.ZERO
 		if float(row["total_weight"]) > 0.000001:
 			centroid = row["weighted_position_sum"] / float(row["total_weight"])
+		var bone_index := skeleton.find_bone(bone_name)
+		var bind_index := _find_bind_index(target_skin, skeleton, bone_index) if target_skin != null and bone_index >= 0 else -1
+		var pivot_alignment: Dictionary = {"available": false}
+		if bind_index >= 0 and float(row["total_weight"]) > 0.000001:
+			var bone_rest_global := skeleton.get_bone_global_rest(bone_index)
+			var rest_palette := bone_rest_global * target_skin.get_bind_pose(bind_index)
+			var centroid_skeleton := rest_palette * centroid
+			var pivot_offset := centroid_skeleton - bone_rest_global.origin
+			var child_length := 0.0
+			var child_name := str(ARM_CHILD_BONES.get(bone_name, ""))
+			if child_name != "":
+				var child_index := skeleton.find_bone(child_name)
+				if child_index >= 0:
+					child_length = bone_rest_global.origin.distance_to(skeleton.get_bone_global_rest(child_index).origin)
+			pivot_alignment = {
+				"available": true,
+				"skin_bind_index": bind_index,
+				"bone_rest_pivot_skeleton": _vec3_array(bone_rest_global.origin),
+				"weighted_centroid_skeleton": _vec3_array(centroid_skeleton),
+				"pivot_to_weighted_centroid_offset_skeleton_units": _vec3_array(pivot_offset),
+				"pivot_to_weighted_centroid_distance_skeleton_units": pivot_offset.length(),
+				"pivot_to_weighted_centroid_distance_in_torso_heights": pivot_offset.length() / maxf(torso_height, 0.000001),
+				"child_bone": child_name if child_name != "" else null,
+				"child_segment_length_skeleton_units": child_length,
+				"offset_to_child_segment_length_ratio": pivot_offset.length() / child_length if child_length > 0.000001 else null,
+				"rest_palette_transform": _transform_dict(rest_palette)
+			}
 		bone_rows.append({
 			"bone": bone_name,
-			"present_in_skeleton": skeleton.find_bone(bone_name) >= 0,
+			"present_in_skeleton": bone_index >= 0,
 			"nonzero_influence_slots": row["nonzero_influence_slots"],
 			"weighted_vertex_count": vertex_count,
 			"total_weight": row["total_weight"],
@@ -107,13 +152,15 @@ func _run(args: Dictionary) -> void:
 			"max_single_vertex_weight": row["max_single_vertex_weight"],
 			"weighted_vertex_centroid_mesh_local": _vec3_array(centroid),
 			"weighted_vertex_min_mesh_local": _vec3_array(row["min_position"]),
-			"weighted_vertex_max_mesh_local": _vec3_array(row["max_position"])
+			"weighted_vertex_max_mesh_local": _vec3_array(row["max_position"]),
+			"pivot_alignment": pivot_alignment
 		})
 	var report := {
 		"task": "T3.2_MESHY_V2_TARGET_ARM_SKIN_WEIGHT_AUDIT",
 		"diagnostic_only": true,
 		"target_glb": str(args["target"]),
 		"target_skeleton_bone_count": skeleton.get_bone_count(),
+		"target_torso_height_skeleton_units": torso_height,
 		"mesh_count": mesh_rows.size(),
 		"nonzero_influence_slots": total_nonzero_slots,
 		"unknown_nonzero_influence_slots": unknown_slots,
@@ -207,6 +254,24 @@ func _audit_mesh(instance: MeshInstance3D, skeleton: Skeleton3D, skin: Skin) -> 
 		"unknown_nonzero_influence_slots": unknown_slots,
 		"total_nonzero_weight": total_weight,
 		"bones": bones
+	}
+
+func _find_bind_index(skin: Skin, skeleton: Skeleton3D, bone_index: int) -> int:
+	for bind_index in skin.get_bind_count():
+		var bind_name := str(skin.get_bind_name(bind_index))
+		var named_index := skeleton.find_bone(bind_name) if bind_name != "" else -1
+		var bind_bone := skin.get_bind_bone(bind_index)
+		if named_index >= 0 and named_index == bone_index:
+			return bind_index
+		if named_index < 0 and bind_bone == bone_index:
+			return bind_index
+	return -1
+
+func _transform_dict(value: Transform3D) -> Dictionary:
+	return {
+		"origin": _vec3_array(value.origin),
+		"rotation_xyzw": [value.basis.get_rotation_quaternion().x, value.basis.get_rotation_quaternion().y, value.basis.get_rotation_quaternion().z, value.basis.get_rotation_quaternion().w],
+		"scale": _vec3_array(value.basis.get_scale())
 	}
 
 func _find_skeleton(node: Node) -> Skeleton3D:
