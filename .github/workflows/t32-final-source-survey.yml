@@ -1,0 +1,109 @@
+name: T3.2 FINAL · Phase 0 source hand survey
+
+on:
+  push:
+    branches: [agent-a/T3.2-final-0-hygiene]
+    paths:
+      - "assets sport/*.scn"
+      - "animation-pipeline/tools/survey_source_hands.gd"
+      - ".github/workflows/t32-final-source-survey.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "assets sport/*.scn"
+      - "animation-pipeline/tools/survey_source_hands.gd"
+      - ".github/workflows/t32-final-source-survey.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-final-source-survey-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: barichello/godot-ci:4.7.2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install preview runtime
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends python3 xvfb libxcursor1 libfontconfig1 libxkbcommon0 libxinerama1 libxi6
+
+      - name: Restore committed Godot import cache
+        run: |
+          set -euo pipefail
+          mkdir -p .godot/imported out/source-survey
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+          godot --version
+
+      - name: Survey all available source motions (diagnostic only)
+        run: |
+          set -euo pipefail
+          declare -A packs=(
+            [bodyweight_squat]="AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn"
+            [push_up]="AS_Calisthenics_004_Push_ups.FBX-090bdc93f080f6ff1f95ccaffb847f59.scn"
+            [standing_oblique_twists]="AS_Calisthenics_044_Standing_Oblique_Twists.FBX-117eea9efdc871d5d758d25fd3a5582f.scn"
+            [hanging_leg_raises]="AS_PullUpBar_016_Half_Leg_Raises.FBX-12c04b4e3f4c2e7db64e1fb636e84d97.scn"
+          )
+          for exercise in bodyweight_squat push_up standing_oblique_twists hanging_leg_raises; do
+            mkdir -p "out/source-survey/$exercise"
+            xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+              --script animation-pipeline/tools/survey_source_hands.gd -- \
+              --pack "res://assets sport/${packs[$exercise]}" \
+              --anim-name "Unreal Take" \
+              --out-dir "out/source-survey/$exercise" \
+              --report "out/source-survey/$exercise.json" \
+              2>&1 | tee "out/source-survey/$exercise/run.log"
+          done
+          sha256sum "assets sport/"*.scn > out/source-survey/SHA256SUMS_sources.txt
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("out/source-survey")
+          names = ("bodyweight_squat", "push_up", "standing_oblique_twists", "hanging_leg_raises")
+          rows = []
+          for name in names:
+              report = json.loads((root / f"{name}.json").read_text())
+              assert report["diagnostic_only"] and not report["motion_was_modified"] and not report["exported_animation"]
+              assert report["uniform_samples"] == 16
+              rows.append({
+                  "exercise": name,
+                  "clip": report["clip"],
+                  "duration_s": report["clip_length_s"],
+                  "bones": report["skeleton_bone_count"],
+                  "finger_rotation_tracks": report["finger_rotation_track_count"],
+                  "animated_finger_rotation_tracks": report["animated_finger_rotation_count"],
+                  "closest_hand_samples": report["closest_hand_samples"],
+                  "diagnostic_only": True,
+              })
+              for output in report["outputs"]:
+                  assert (Path(output)).is_file(), f"missing output: {output}"
+          (root / "survey_summary.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n")
+          print(json.dumps(rows, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Upload survey reports and contact sheets (no source GLB/SCN)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: t32-final-source-survey
+          path: |
+            out/source-survey/**/*.json
+            out/source-survey/**/*.png
+            out/source-survey/SHA256SUMS_sources.txt
+            out/source-survey/**/*.log
+          if-no-files-found: warn
+          retention-days: 14
