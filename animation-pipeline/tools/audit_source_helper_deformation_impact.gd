@@ -105,11 +105,12 @@ func _run(args: Dictionary) -> void:
 
 func _bake_all(meshes: Array) -> Dictionary:
 	var result: Dictionary = {}
-	for instance in meshes:
-		var baked := instance.bake_mesh_from_current_skeleton_pose()
+	for instance_value in meshes:
+		var mesh_instance: MeshInstance3D = instance_value as MeshInstance3D
+		var baked: ArrayMesh = mesh_instance.bake_mesh_from_current_skeleton_pose()
 		if baked == null:
 			return {}
-		result[str(instance.get_path())] = baked
+		result[str(mesh_instance.get_path())] = baked
 	return result
 
 func _compare_pose_maps(meshes: Array, before: Dictionary, after: Dictionary) -> Dictionary:
