@@ -201,15 +201,6 @@ jobs:
             out/bodyweight_squat_meshy_v2_arm_rest.glb animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
             --exercise "${{ inputs.exercise_id }}" --json out/qc_glb_arm_rest_report.json
 
-      - name: Baked rest-surface preservation audit (diagnostic hard gate)
-        run: |
-          set -euo pipefail
-          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
-            --script animation-pipeline/tools/audit_skin_surface_rest_preservation.gd -- \
-            --reference characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
-            --candidate out/bodyweight_squat_meshy_v2_arm_rest.glb \
-            --report out/skin_surface_rest_preservation_report.json 2>&1 | tee out/skin_surface_rest_preservation.log
-
       - name: Spatial map plus arm-rest matched-time arm audit (diagnostic only)
         run: |
           set -euo pipefail
@@ -259,6 +250,15 @@ jobs:
             ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/paired_arm_pose_arm_rest/*_side.png' \
               -vf 'scale=512:384,tile=2x3' -frames:v 1 out/paired_arm_pose_arm_rest/side_contact_sheet.png
           fi
+
+      - name: Baked rest-surface preservation audit (diagnostic hard gate)
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/audit_skin_surface_rest_preservation.gd -- \
+            --reference characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --candidate out/bodyweight_squat_meshy_v2_arm_rest.glb \
+            --report out/skin_surface_rest_preservation_report.json 2>&1 | tee out/skin_surface_rest_preservation.log
 
       - name: Compare baseline and spatial spine maps (diagnostic only)
         run: |
