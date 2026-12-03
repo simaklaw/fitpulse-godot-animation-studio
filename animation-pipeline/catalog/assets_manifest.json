@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-11-21",
+  "updated": "2026-12-03",
   "notes_ru": "Манифест входных ассетов партии 1. Поля animation_name/duration_sec/fps заполняются после T1.2 (извлечение из .scn). Fab license tier — уточнить у владельца. Промежуточные GLB только в R2, не в git. T1.2: 4/4 .scn извлечены Godot 4.7.2, клип Unreal Take. GLB только в CI artifacts (7 дней), не в git. R2 ещё не подтверждён.",
   "assets": [
     {
@@ -104,6 +104,57 @@
       "fps": null,
       "maps_to_exercise": null,
       "notes_ru": "Текстурированный GLB (UV + 3 WebP, EXT_texture_webp). Скина нет, клипов нет, 464158 треугольников. Дубль без текстуры удалён из корня. Ретаргет невозможен до авторига и упрощения. .gdignore."
+    },
+    {
+      "id": "meshy_v2_static_candidate",
+      "kind": "character_gltf",
+      "path": "characters/meshy/intake/meshy_v2_static_candidate.glb",
+      "r2_key": null,
+      "source": "Owner-provided Meshy export, uploaded 2026-12-02",
+      "license": "Owner-supplied Meshy generation (terms/permissions not yet confirmed). Not CC0.",
+      "license_tier": "owner",
+      "sha256": "77ab98d9fecbf1efcd1a2d0ce21cec306f88848a4c12dde8057eacfabcd6e78c",
+      "bytes": 4937428,
+      "skeleton": null,
+      "animation_name": null,
+      "duration_sec": null,
+      "fps": null,
+      "maps_to_exercise": null,
+      "notes_ru": "10 400 tris; no skin, skeleton, or animation. Intake only; not ready for retargeting. Candidate is intake-only; see docs/T3.2_FINAL_HAND_VERDICT.md."
+    },
+    {
+      "id": "meshy_v2_rigged_candidate_with_running",
+      "kind": "character_gltf",
+      "path": "characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb",
+      "r2_key": null,
+      "source": "Owner-provided Meshy export, uploaded 2026-12-02",
+      "license": "Owner-supplied Meshy generation (terms/permissions not yet confirmed). Not CC0.",
+      "license_tier": "owner",
+      "sha256": "61d44c3cb224782b4175780740ec9fde515ba150eecf8c84e1241f6781373b48",
+      "bytes": 43130356,
+      "skeleton": "Meshy humanoid, 24 named joints; no finger bones found",
+      "animation_name": "Armature|running|baselayer",
+      "duration_sec": 0.6666666865,
+      "fps": null,
+      "maps_to_exercise": null,
+      "notes_ru": "10 400 tris; 24 joints; Meshy-generated running clip (~0.667 s) is excluded from production motion; weights/rest pose not validated. Candidate is intake-only; see docs/T3.2_FINAL_HAND_VERDICT.md."
+    },
+    {
+      "id": "owner_hand_v2",
+      "kind": "other",
+      "path": "characters/meshy/intake/owner_hand_v2.glb",
+      "r2_key": null,
+      "source": "Owner-provided Meshy export, uploaded 2026-12-02",
+      "license": "Owner-supplied Meshy generation (terms/permissions not yet confirmed). Not CC0.",
+      "license_tier": "owner",
+      "sha256": "8cce2c503701ad6a30c4ae32b63e09971b2f88c07d527008c9066bf63f9bed6a",
+      "bytes": 28850192,
+      "skeleton": null,
+      "animation_name": null,
+      "duration_sec": null,
+      "fps": null,
+      "maps_to_exercise": null,
+      "notes_ru": "Single detached hand, 184 918 tris; no skeleton/animation. Reference/test sample only; do not attach to a body. Candidate is intake-only; see docs/T3.2_FINAL_HAND_VERDICT.md."
     }
   ]
 }

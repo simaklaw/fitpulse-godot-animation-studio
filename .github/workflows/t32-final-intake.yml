@@ -1,0 +1,50 @@
+name: T3.2 FINAL · Phase 1 intake integrity
+
+on:
+  push:
+    branches: [agent-a/T3.2-final-1-intake]
+    paths:
+      - "characters/meshy/intake/**"
+      - "animation-pipeline/catalog/assets_manifest.json"
+      - "animation-pipeline/tests/test_meshy_v2_intake.py"
+      - "animation-pipeline/tools/inspect_hand_mesh.py"
+      - "animation-pipeline/tests/test_inspect_hand_mesh.py"
+      - ".github/workflows/t32-final-intake.yml"
+  pull_request:
+    branches: [main, agent-a/T3.2-final-0-hygiene]
+    paths:
+      - "characters/meshy/intake/**"
+      - "animation-pipeline/catalog/assets_manifest.json"
+      - "animation-pipeline/tests/test_meshy_v2_intake.py"
+      - "animation-pipeline/tools/inspect_hand_mesh.py"
+      - "animation-pipeline/tests/test_inspect_hand_mesh.py"
+      - ".github/workflows/t32-final-intake.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-final-intake-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  intake-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install validation dependencies
+        run: python -m pip install --disable-pip-version-check "numpy" "scipy" "pillow" "matplotlib" "jsonschema>=4.23,<5"
+
+      - name: Validate asset manifest
+        run: python animation-pipeline/scripts/validate_assets_manifest.py
+
+      - name: Verify intake assets and hand-inspection regression tests
+        run: python -m unittest animation-pipeline/tests/test_meshy_v2_intake.py animation-pipeline/tests/test_inspect_hand_mesh.py animation-pipeline/tests/test_assets_manifest.py -v

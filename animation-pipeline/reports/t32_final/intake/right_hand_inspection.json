@@ -1,0 +1,563 @@
+{
+  "tool": "inspect_hand_mesh.py (T3.2-FINAL Phase 0)",
+  "file": "/home/ubuntu/work/meshy_input/meshy-Animation_Running_withSkin-2026-12-02T09-38-05-820Z.glb",
+  "size_bytes": 43130356,
+  "sha256": "61d44c3cb224782b4175780740ec9fde515ba150eecf8c84e1241f6781373b48",
+  "generator": "Khronos glTF Blender I/O v4.5.51",
+  "region": "dominant_joint in ['RightHand']",
+  "triangles_total": 10400,
+  "triangles_in_region": 240,
+  "vertices_raw_in_region": 360,
+  "vertices_welded": 130,
+  "extent_max_dimension": 0.11650431156158447,
+  "components": {
+    "count": 1,
+    "largest": [
+      {
+        "id": 0,
+        "welded_vertices": 130,
+        "bbox_min": [
+          -0.91094,
+          1.3485,
+          -0.08177
+        ],
+        "bbox_max": [
+          -0.79444,
+          1.39077,
+          0.00457
+        ]
+      }
+    ]
+  },
+  "edges": {
+    "boundary_edges": 18,
+    "manifold_edges": 351,
+    "nonmanifold_edges": 0
+  },
+  "sections": {
+    "axis": [
+      -0.97816,
+      -0.01743,
+      0.20711
+    ],
+    "fingers_end": "-axis",
+    "span": 0.1203973318075986,
+    "profile": [
+      {
+        "pos": 0.743055107255697,
+        "loops": 0
+      },
+      {
+        "pos": 0.7442471600458713,
+        "loops": 0
+      },
+      {
+        "pos": 0.7454392128360455,
+        "loops": 0
+      },
+      {
+        "pos": 0.7466312656262197,
+        "loops": 0
+      },
+      {
+        "pos": 0.747823318416394,
+        "loops": 0
+      },
+      {
+        "pos": 0.7490153712065682,
+        "loops": 0
+      },
+      {
+        "pos": 0.7502074239967426,
+        "loops": 1
+      },
+      {
+        "pos": 0.7513994767869168,
+        "loops": 1
+      },
+      {
+        "pos": 0.752591529577091,
+        "loops": 1
+      },
+      {
+        "pos": 0.7537835823672653,
+        "loops": 1
+      },
+      {
+        "pos": 0.7549756351574395,
+        "loops": 1
+      },
+      {
+        "pos": 0.7561676879476137,
+        "loops": 2
+      },
+      {
+        "pos": 0.757359740737788,
+        "loops": 2
+      },
+      {
+        "pos": 0.7585517935279622,
+        "loops": 2
+      },
+      {
+        "pos": 0.7597438463181365,
+        "loops": 2
+      },
+      {
+        "pos": 0.7609358991083107,
+        "loops": 2
+      },
+      {
+        "pos": 0.7621279518984849,
+        "loops": 2
+      },
+      {
+        "pos": 0.7633200046886592,
+        "loops": 2
+      },
+      {
+        "pos": 0.7645120574788334,
+        "loops": 2
+      },
+      {
+        "pos": 0.7657041102690076,
+        "loops": 2
+      },
+      {
+        "pos": 0.766896163059182,
+        "loops": 2
+      },
+      {
+        "pos": 0.7680882158493562,
+        "loops": 3
+      },
+      {
+        "pos": 0.7692802686395304,
+        "loops": 4
+      },
+      {
+        "pos": 0.7704723214297047,
+        "loops": 4
+      },
+      {
+        "pos": 0.7716643742198789,
+        "loops": 3
+      },
+      {
+        "pos": 0.7728564270100532,
+        "loops": 3
+      },
+      {
+        "pos": 0.7740484798002274,
+        "loops": 3
+      },
+      {
+        "pos": 0.7752405325904016,
+        "loops": 3
+      },
+      {
+        "pos": 0.7764325853805759,
+        "loops": 3
+      },
+      {
+        "pos": 0.7776246381707501,
+        "loops": 2
+      },
+      {
+        "pos": 0.7788166909609243,
+        "loops": 1
+      },
+      {
+        "pos": 0.7800087437510986,
+        "loops": 1
+      },
+      {
+        "pos": 0.7812007965412728,
+        "loops": 1
+      },
+      {
+        "pos": 0.7823928493314471,
+        "loops": 1
+      },
+      {
+        "pos": 0.7835849021216214,
+        "loops": 1
+      },
+      {
+        "pos": 0.7847769549117956,
+        "loops": 1
+      },
+      {
+        "pos": 0.7859690077019699,
+        "loops": 1
+      },
+      {
+        "pos": 0.7871610604921441,
+        "loops": 1
+      },
+      {
+        "pos": 0.7883531132823183,
+        "loops": 1
+      },
+      {
+        "pos": 0.7895451660724926,
+        "loops": 1
+      },
+      {
+        "pos": 0.7907372188626668,
+        "loops": 1
+      },
+      {
+        "pos": 0.791929271652841,
+        "loops": 1
+      },
+      {
+        "pos": 0.7931213244430153,
+        "loops": 1
+      },
+      {
+        "pos": 0.7943133772331895,
+        "loops": 1
+      },
+      {
+        "pos": 0.7955054300233637,
+        "loops": 1
+      },
+      {
+        "pos": 0.796697482813538,
+        "loops": 1
+      },
+      {
+        "pos": 0.7978895356037122,
+        "loops": 1
+      },
+      {
+        "pos": 0.7990815883938865,
+        "loops": 1
+      },
+      {
+        "pos": 0.8002736411840607,
+        "loops": 1
+      },
+      {
+        "pos": 0.801465693974235,
+        "loops": 1
+      },
+      {
+        "pos": 0.8026577467644093,
+        "loops": 1
+      },
+      {
+        "pos": 0.8038497995545835,
+        "loops": 1
+      },
+      {
+        "pos": 0.8050418523447578,
+        "loops": 1
+      },
+      {
+        "pos": 0.806233905134932,
+        "loops": 1
+      },
+      {
+        "pos": 0.8074259579251062,
+        "loops": 1
+      },
+      {
+        "pos": 0.8086180107152805,
+        "loops": 1
+      },
+      {
+        "pos": 0.8098100635054547,
+        "loops": 1
+      },
+      {
+        "pos": 0.8110021162956289,
+        "loops": 1
+      },
+      {
+        "pos": 0.8121941690858032,
+        "loops": 1
+      },
+      {
+        "pos": 0.8133862218759774,
+        "loops": 1
+      },
+      {
+        "pos": 0.8145782746661516,
+        "loops": 1
+      },
+      {
+        "pos": 0.8157703274563259,
+        "loops": 1
+      },
+      {
+        "pos": 0.8169623802465001,
+        "loops": 1
+      },
+      {
+        "pos": 0.8181544330366743,
+        "loops": 1
+      },
+      {
+        "pos": 0.8193464858268487,
+        "loops": 1
+      },
+      {
+        "pos": 0.8205385386170229,
+        "loops": 1
+      },
+      {
+        "pos": 0.8217305914071972,
+        "loops": 1
+      },
+      {
+        "pos": 0.8229226441973714,
+        "loops": 1
+      },
+      {
+        "pos": 0.8241146969875456,
+        "loops": 1
+      },
+      {
+        "pos": 0.8253067497777199,
+        "loops": 1
+      },
+      {
+        "pos": 0.8264988025678941,
+        "loops": 1
+      },
+      {
+        "pos": 0.8276908553580684,
+        "loops": 1
+      },
+      {
+        "pos": 0.8288829081482426,
+        "loops": 1
+      },
+      {
+        "pos": 0.8300749609384168,
+        "loops": 1
+      },
+      {
+        "pos": 0.8312670137285911,
+        "loops": 1
+      },
+      {
+        "pos": 0.8324590665187653,
+        "loops": 1
+      },
+      {
+        "pos": 0.8336511193089395,
+        "loops": 1
+      },
+      {
+        "pos": 0.8348431720991139,
+        "loops": 1
+      },
+      {
+        "pos": 0.836035224889288,
+        "loops": 1
+      },
+      {
+        "pos": 0.8372272776794623,
+        "loops": 1
+      },
+      {
+        "pos": 0.8384193304696366,
+        "loops": 1
+      },
+      {
+        "pos": 0.8396113832598108,
+        "loops": 1
+      },
+      {
+        "pos": 0.840803436049985,
+        "loops": 1
+      },
+      {
+        "pos": 0.8419954888401593,
+        "loops": 1
+      },
+      {
+        "pos": 0.8431875416303335,
+        "loops": 1
+      },
+      {
+        "pos": 0.8443795944205078,
+        "loops": 2
+      },
+      {
+        "pos": 0.845571647210682,
+        "loops": 3
+      },
+      {
+        "pos": 0.8467637000008562,
+        "loops": 3
+      },
+      {
+        "pos": 0.8479557527910305,
+        "loops": 2
+      },
+      {
+        "pos": 0.8491478055812047,
+        "loops": 2
+      },
+      {
+        "pos": 0.8503398583713789,
+        "loops": 1
+      },
+      {
+        "pos": 0.8515319111615532,
+        "loops": 1
+      },
+      {
+        "pos": 0.8527239639517274,
+        "loops": 1
+      },
+      {
+        "pos": 0.8539160167419018,
+        "loops": 1
+      },
+      {
+        "pos": 0.855108069532076,
+        "loops": 1
+      },
+      {
+        "pos": 0.8563001223222502,
+        "loops": 1
+      },
+      {
+        "pos": 0.8574921751124245,
+        "loops": 1
+      },
+      {
+        "pos": 0.8586842279025987,
+        "loops": 1
+      },
+      {
+        "pos": 0.8598762806927729,
+        "loops": 1
+      },
+      {
+        "pos": 0.8610683334829472,
+        "loops": 1
+      }
+    ],
+    "max_lobes": 4,
+    "lobes_at_best": 4,
+    "best_slice_pos": 0.7704723214297047,
+    "best_slice_loops": [
+      {
+        "center": [
+          -0.82479,
+          1.37489,
+          -0.05958
+        ],
+        "points": 8,
+        "approx_diameter": 0.030668593917331063
+      },
+      {
+        "center": [
+          -0.81428,
+          1.37988,
+          -0.0095
+        ],
+        "points": 6,
+        "approx_diameter": 0.01044031222502093
+      },
+      {
+        "center": [
+          -0.82188,
+          1.35511,
+          -0.04747
+        ],
+        "points": 29,
+        "approx_diameter": 0.10430124073432581
+      },
+      {
+        "center": [
+          -0.81833,
+          1.38143,
+          -0.0285
+        ],
+        "points": 6,
+        "approx_diameter": 0.02236224537400149
+      }
+    ],
+    "min_gap_at_best": 0.0014278765288965251,
+    "slices_with_5plus": 0,
+    "slices_with_4plus": 2,
+    "split_depth_from_tip": 0.03695363649540151,
+    "split_depth_fraction": 0.3069306930693066
+  },
+  "digits": {
+    "max_digits": 4,
+    "min_persistence_abs": 0.005217445494499558,
+    "geodesic_max": 0.13043613736248894,
+    "tips": [
+      {
+        "tip": [
+          -0.79444,
+          1.3485,
+          -0.05658
+        ],
+        "geodesic_from_wrist": 0.13043613736248894,
+        "persistence": null
+      },
+      {
+        "tip": [
+          -0.79531,
+          1.39077,
+          -0.03282
+        ],
+        "geodesic_from_wrist": 0.11703731070829093,
+        "persistence": 0.0311
+      },
+      {
+        "tip": [
+          -0.79822,
+          1.38288,
+          -0.00648
+        ],
+        "geodesic_from_wrist": 0.11153457442175088,
+        "persistence": 0.0266
+      },
+      {
+        "tip": [
+          -0.81077,
+          1.37473,
+          -0.06346
+        ],
+        "geodesic_from_wrist": 0.11208891091467514,
+        "persistence": 0.0121
+      }
+    ],
+    "next_candidates_persistence": [
+      0.0033,
+      0.0028,
+      0.0013,
+      0.0,
+      0.0
+    ]
+  },
+  "rig": {
+    "has_skin": true,
+    "joints": 24,
+    "finger_bones_in_names": []
+  },
+  "verdict_geometry": "PARTIAL",
+  "note": "Вердикт — только про форму меша. L/R и ладонь/тыл по этому отчёту не определяются; знак поперечной оси кисти привязывается к большому пальцу отдельным диагностическим инструментом (D5).",
+  "images": [
+    "meshy-Animation_Running_withSkin-2026-12_view_A_shaded.png",
+    "meshy-Animation_Running_withSkin-2026-12_view_A_textured.png",
+    "meshy-Animation_Running_withSkin-2026-12_view_B_opposite_shaded.png",
+    "meshy-Animation_Running_withSkin-2026-12_view_B_opposite_textured.png",
+    "meshy-Animation_Running_withSkin-2026-12_view_side_shaded.png",
+    "meshy-Animation_Running_withSkin-2026-12_view_side_textured.png",
+    "meshy-Animation_Running_withSkin-2026-12_view_top_shaded.png",
+    "meshy-Animation_Running_withSkin-2026-12_view_top_textured.png",
+    "meshy-Animation_Running_withSkin-2026-12_contact_sheet.png",
+    "meshy-Animation_Running_withSkin-2026-12_lobe_profile.png"
+  ]
+}
