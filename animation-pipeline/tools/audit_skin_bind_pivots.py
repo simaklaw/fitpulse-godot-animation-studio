@@ -279,7 +279,7 @@ def run(a,bm):
   "effective_shoulder_offsets_relative_to_torso":torso_relative_shoulder_offsets(a,bones["source"],bones["target"],torso_height_source,torso_height_target,target_torso_name),
   "animated_arm_local_translation_deltas":animated_arm_local_translation_deltas(a,arm_names),
   "source_target_arm_animation_track_summary":animation_track_summary(a),
-  "unmapped_source_upper_spine_and_helper_motion":source_upper_spine_helper_motion(a),
+  "source_upper_spine_and_helper_motion":source_upper_spine_helper_motion(a),
   "source_target_shoulder_pivot_trajectory":shoulder_pivot_trajectory(a),
   "limits":"Runtime rest-palette consistency tests agreement of B_global_rest * inverse_bind across binds in one mesh. The shared transform need not be identity. This does not measure per-vertex deformation quality. Pivot comparisons use the mapped source spine_03 torso anchor; they do not alone prove the complete cause of the raised-arm animation mismatch."}
 
@@ -300,7 +300,7 @@ def main():
  for side,row in report["source_target_arm_animation_track_summary"].items():
   print(f"{side} arm tracks: {row['matching_track_count']} total; position={row['position_track_count']}; rotation={row['rotation_track_count']}; scale={row['scale_track_count']}")
  print(f"Max sampled local arm translation delta: source={report['animated_arm_local_translation_deltas']['source']['max_local_translation_delta_torso_heights']:.8g}H; target={report['animated_arm_local_translation_deltas']['target']['max_local_translation_delta_torso_heights']:.8g}H")
- for name,row in report["unmapped_source_upper_spine_and_helper_motion"].items():
+ for name,row in report["source_upper_spine_and_helper_motion"].items():
   tracks=", ".join(f"{t['type_name']}:{t['key_count']}keys" for t in row["tracks"]) or "no animation tracks"
   print(f"unmapped source {name} parent={row['parent']}: {tracks}; max torso-relative rot delta={row['max_torso_relative_rotation_delta_degrees']:.3f} deg; max position delta={row['max_torso_relative_position_delta_torso_heights']:.5f}H")
  for side,row in report["source_target_shoulder_pivot_trajectory"].items():
