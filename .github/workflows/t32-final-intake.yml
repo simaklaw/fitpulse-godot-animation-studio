@@ -61,7 +61,7 @@ jobs:
               if [[ "$ratio" == "0.75" ]]; then tag="p075"; else tag="p100"; fi
               out="$root/${lower}_${tag}"
               if [[ "$side" == "Left" ]]; then axis_end="+axis"; else axis_end="-axis"; fi
-              args=( "$asset" --out "$out" --crop-bone "${side}Hand" --crop-padding-ratio "$ratio" --weight-threshold 0.05 --axis x --fingers-end "$axis_end" --steps 180 )
+              args=( "$asset" --out "$out" --crop-bone "${side}Hand" --crop-padding-ratio "$ratio" --weight-threshold 0.05 --axis x --fingers-end="$axis_end" --steps 180 )
               if [[ "$ratio" == "0.75" ]]; then args+=( --no-render ); fi
               python animation-pipeline/tools/inspect_hand_mesh.py "${args[@]}"
             done
