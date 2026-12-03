@@ -381,6 +381,7 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 	var bind_conflicts: Array = []
 	var meshes: Array = []
 	var queue: Array[Node] = [root]
+	skeleton.force_update_all_bone_transforms()
 	while not queue.is_empty():
 		var node: Node = queue.pop_back()
 		if node is MeshInstance3D:
@@ -390,6 +391,9 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 			var mesh_resolved := 0
 			var mesh_unresolved: Array = []
 			var mesh_conflicts: Array = []
+			var bind_rest_checks: Array = []
+			var mesh_to_skeleton: Transform3D = skeleton.global_transform.affine_inverse() * node.global_transform
+			var inverse_mesh_to_skeleton := mesh_to_skeleton.affine_inverse()
 			if skin != null:
 				skinned_mesh_count += 1
 				total_bind_count += bind_count
@@ -398,6 +402,8 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 					var bind_name := str(skin.get_bind_name(bind_index))
 					var named_index := skeleton.find_bone(bind_name) if bind_name != "" else -1
 					var index_is_valid := bind_bone >= 0 and bind_bone < skeleton.get_bone_count()
+					var resolved_index := named_index if named_index >= 0 else bind_bone if index_is_valid else -1
+					var resolution := "bind_name" if named_index >= 0 else "bind_bone_index" if index_is_valid else "unresolved"
 					if index_is_valid or named_index >= 0:
 						resolved_bind_count += 1
 						mesh_resolved += 1
@@ -405,14 +411,69 @@ func _scene_skin_summary(root: Node, skeleton: Skeleton3D) -> Dictionary:
 						var conflict := {"mesh_node": str(node.get_path()), "bind_index": bind_index, "bind_name": bind_name, "bind_bone_index": bind_bone, "name_resolved_index": named_index}
 						bind_conflicts.append(conflict)
 						mesh_conflicts.append(conflict)
-					if not index_is_valid and named_index < 0:
+					if resolved_index < 0:
 						var unresolved := {"mesh_node": str(node.get_path()), "bind_index": bind_index, "bind_name": bind_name, "bind_bone_index": bind_bone}
 						unresolved_binds.append(unresolved)
 						mesh_unresolved.append(unresolved)
-			meshes.append({"node": str(node.get_path()), "has_skin_resource": skin != null, "skin_bind_count": bind_count, "resolved_bind_count": mesh_resolved, "unresolved_binds": mesh_unresolved, "index_name_conflicts": mesh_conflicts})
+					else:
+						var rest_global := skeleton.get_bone_global_rest(resolved_index)
+						var bind_pose := skin.get_bind_pose(bind_index)
+						var rest_palette := inverse_mesh_to_skeleton * rest_global * bind_pose
+						bind_rest_checks.append({
+							"bind_index": bind_index,
+							"bone_name": str(skeleton.get_bone_name(resolved_index)),
+						"bind_name": bind_name,
+						"resolution": resolution,
+						"rest_palette_residual": _identity_transform_error(rest_palette),
+						"rest_global_skeleton": _transform_dict(rest_global),
+						"bind_pose_inverse_bind": _transform_dict(bind_pose)
+						})
+			var mesh_summary := {
+				"node": str(node.get_path()),
+				"has_skin_resource": skin != null,
+				"skin_bind_count": bind_count,
+				"resolved_bind_count": mesh_resolved,
+				"unresolved_binds": mesh_unresolved,
+				"index_name_conflicts": mesh_conflicts,
+				"mesh_local_transform": _transform_dict(node.transform),
+				"mesh_global_transform": _transform_dict(node.global_transform),
+				"mesh_to_skeleton_transform": _transform_dict(mesh_to_skeleton),
+				"skin_bind_rest_pose_checks": bind_rest_checks
+			}
+			if not bind_rest_checks.is_empty():
+				var max_translation_error := 0.0
+				var max_rotation_error := 0.0
+				var max_scale_error := 0.0
+				var max_basis_error := 0.0
+				for check in bind_rest_checks:
+					var error: Dictionary = check["rest_palette_residual"]
+					max_translation_error = maxf(max_translation_error, float(error["translation_error_m"]))
+					max_rotation_error = maxf(max_rotation_error, float(error["rotation_error_degrees"]))
+					max_scale_error = maxf(max_scale_error, float(error["scale_error"]))
+					max_basis_error = maxf(max_basis_error, float(error["max_abs_basis_element_error"]))
+				mesh_summary["max_rest_palette_translation_error_m"] = max_translation_error
+				mesh_summary["max_rest_palette_rotation_error_degrees"] = max_rotation_error
+				mesh_summary["max_rest_palette_scale_error"] = max_scale_error
+				mesh_summary["max_rest_palette_basis_error"] = max_basis_error
+			meshes.append(mesh_summary)
 		for child in node.get_children():
 			queue.append(child)
 	return {"mesh_instance_count": mesh_count, "mesh_instances_with_skin": skinned_mesh_count, "total_skin_bind_count": total_bind_count, "resolved_skin_bind_count": resolved_bind_count, "unresolved_binds": unresolved_binds, "index_name_conflicts": bind_conflicts, "mesh_instances": meshes}
+
+func _identity_transform_error(value: Transform3D) -> Dictionary:
+	var identity := Basis.IDENTITY
+	var max_basis_error := 0.0
+	for axis_index in 3:
+		var actual_axis: Vector3 = value.basis[axis_index]
+		var expected_axis: Vector3 = identity[axis_index]
+		for component_index in 3:
+			max_basis_error = maxf(max_basis_error, absf(actual_axis[component_index] - expected_axis[component_index]))
+	return {
+		"translation_error_m": value.origin.length(),
+		"rotation_error_degrees": RetargetMath.angular_distance_degrees(value.basis.get_rotation_quaternion(), Quaternion.IDENTITY),
+		"scale_error": value.basis.get_scale().distance_to(Vector3.ONE),
+		"max_abs_basis_element_error": max_basis_error
+	}
 
 func _find_source_hips_minimum(player: AnimationPlayer, key: String, skeleton: Skeleton3D, hips_index: int, duration: float) -> float:
 	var minimum_y := INF
