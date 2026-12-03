@@ -287,7 +287,7 @@ func _apply_diagnostic_arm_rest_translation_remap(sk_s: Skeleton3D, sk_d: Skelet
 	var source_head := sk_s.find_bone("head")
 	var target_hips := sk_d.find_bone("Hips")
 	var target_head := sk_d.find_bone("Head")
-	if min(source_hips, source_head, target_hips, target_head) < 0:
+	if source_hips < 0 or source_head < 0 or target_hips < 0 or target_head < 0:
 		return {"pass": false, "error": "missing Hips/Head anchors for scale normalization"}
 	var source_height := source_rest_global[source_head].origin.distance_to(source_rest_global[source_hips].origin)
 	var target_height := target_rest_global[target_head].origin.distance_to(target_rest_global[target_hips].origin)
