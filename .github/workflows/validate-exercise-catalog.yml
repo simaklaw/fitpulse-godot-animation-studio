@@ -44,8 +44,9 @@ concurrency:
 jobs:
   catalog:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -62,10 +63,11 @@ jobs:
 
   godot:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     container:
       image: barichello/godot-ci:4.3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Parse and import the Godot project
         run: |
           godot --version

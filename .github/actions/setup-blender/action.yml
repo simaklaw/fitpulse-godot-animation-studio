@@ -1,0 +1,72 @@
+name: Setup pinned Blender
+description: >
+  Официальный tarball Blender (не apt), версия зафиксирована входом `version`, кэшируется.
+  Целостность: SHA-256 архива сверяется с официальным файлом контрольных сумм blender.org;
+  если задан вход `sha256` — дополнительно сверяется с ним (так закрепляем хеш в репозитории).
+  Любое несовпадение = ошибка шага.
+
+inputs:
+  version:
+    description: "Версия Blender 4.5.x (LTS)"
+    required: false
+    default: "4.5.3"
+  sha256:
+    description: "Ожидаемый SHA-256 архива (необязательно; печатается в лог для закрепления)"
+    required: false
+    default: ""
+
+outputs:
+  blender-dir:
+    description: "Каталог с распакованным Blender"
+    value: ${{ steps.paths.outputs.dir }}
+
+runs:
+  using: composite
+  steps:
+    - id: paths
+      shell: bash
+      run: echo "dir=$HOME/.cache/blender-${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.paths.outputs.dir }}
+        key: blender-linux-x64-${{ inputs.version }}-v1
+
+    - name: Download and verify Blender ${{ inputs.version }}
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        PIN_SHA256: ${{ inputs.sha256 }}
+        DIR: ${{ steps.paths.outputs.dir }}
+      run: |
+        set -euo pipefail
+        major="${VERSION%.*}"
+        base="https://download.blender.org/release/Blender${major}"
+        file="blender-${VERSION}-linux-x64.tar.xz"
+        mkdir -p "$DIR"
+        curl -fsSL --retry 5 --retry-delay 5 -o "/tmp/${file}" "${base}/${file}"
+        curl -fsSL --retry 5 --retry-delay 5 -o /tmp/blender.sha256 "${base}/blender-${VERSION}.sha256"
+        expected="$(grep -F "${file}" /tmp/blender.sha256 | awk '{print $1}' | head -n1)"
+        if [ -z "$expected" ]; then echo "::error::no checksum for ${file} in official list"; exit 1; fi
+        actual="$(sha256sum "/tmp/${file}" | awk '{print $1}')"
+        echo "official sha256: ${expected}"
+        echo "actual   sha256: ${actual}"
+        if [ "$expected" != "$actual" ]; then echo "::error::sha256 mismatch"; exit 1; fi
+        if [ -n "$PIN_SHA256" ] && [ "$PIN_SHA256" != "$actual" ]; then echo "::error::sha256 differs from pinned value"; exit 1; fi
+        tar -xf "/tmp/${file}" -C "$DIR" --strip-components=1
+        rm -f "/tmp/${file}"
+
+    - name: Runtime libraries for headless Blender
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libglu1-mesa
+
+    - name: Put Blender on PATH
+      shell: bash
+      run: |
+        echo "${{ steps.paths.outputs.dir }}" >> "$GITHUB_PATH"
+        "${{ steps.paths.outputs.dir }}/blender" -b --version | head -n 2
