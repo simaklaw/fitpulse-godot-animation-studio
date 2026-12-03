@@ -244,6 +244,19 @@ func _write_report(path: String, report: Dictionary) -> void:
 	file.store_string(JSON.stringify(report, "\t") + "\n")
 	file.close()
 
+func _finish(args: Dictionary, passed: bool, message: String, details: Dictionary = {}) -> void:
+	var report := {
+		"task": "T3.2_DIAGNOSTIC_ARM_REST_SKIN_SURFACE_PRESERVATION",
+		"diagnostic_only": true,
+		"pass": passed,
+		"error": message,
+		"details": details
+	}
+	if args.has("report"):
+		_write_report(str(args["report"]), report)
+	push_error(message)
+	quit(0 if passed else 1)
+
 func _args(raw: PackedStringArray) -> Dictionary:
 	var result: Dictionary = {}
 	var index := 0
