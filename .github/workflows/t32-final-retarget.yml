@@ -12,6 +12,7 @@ on:
       - "animation-pipeline/tools/qc_glb_retarget.py"
       - "animation-pipeline/tools/audit_retarget_arm_pose.gd"
       - "animation-pipeline/tools/render_paired_arm_pose.gd"
+      - "animation-pipeline/tools/diagnose_parent_chain_rest_axis.py"
   pull_request:
     branches: [agent-a/T3.2-final-2b-no-finger-bones, agent-a/T3.2-final-3-retarget-glb]
     paths:
@@ -23,6 +24,7 @@ on:
       - "animation-pipeline/tools/qc_glb_retarget.py"
       - "animation-pipeline/tools/audit_retarget_arm_pose.gd"
       - "animation-pipeline/tools/render_paired_arm_pose.gd"
+      - "animation-pipeline/tools/diagnose_parent_chain_rest_axis.py"
   workflow_dispatch:
     inputs:
       scn_path:
@@ -111,6 +113,14 @@ jobs:
             --report out/arm_pose_audit.json 2>&1 | tee out/arm_pose_audit.log
           test "${PIPESTATUS[0]}" -eq 0
 
+      - name: Fixed parent-chain rest-axis equivalence audit (diagnostic only)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/diagnose_parent_chain_rest_axis.py \
+            --audit out/arm_pose_audit.json \
+            --bone-map animation-pipeline/reports/meshy_v2_bone_map.json \
+            --json out/rest_axis_equivalence_report.json
+
       - name: Paired source/target pose renders at audited timestamps (review only)
         continue-on-error: true
         run: |
@@ -168,6 +178,7 @@ jobs:
             out/bodyweight_squat_meshy_v2_report.json
             out/qc_glb_report.json
             out/arm_pose_audit.json
+            out/rest_axis_equivalence_report.json
             out/godot_retarget.log
             out/retarget_math.log
             out/arm_pose_audit.log
