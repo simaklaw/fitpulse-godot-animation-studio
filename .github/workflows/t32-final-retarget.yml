@@ -50,7 +50,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: t32-final-phase3-${{ github.ref }}-${{ inputs.exercise_id || 'bodyweight_squat' }}
+  group: t32-final-phase3-${{ github.ref }}-${{ github.sha }}-${{ inputs.exercise_id || 'bodyweight_squat' }}
   cancel-in-progress: false
 
 jobs:
