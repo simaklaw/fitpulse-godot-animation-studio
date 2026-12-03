@@ -188,6 +188,68 @@ def animation_track_summary(a):
    "matching_track_count":len(matched),"position_track_count":len(pos),"rotation_track_count":len(rot),"scale_track_count":len(scale_tracks)}
  return result
 
+def source_upper_spine_helper_motion(a):
+ rest=a["rest_pose"]["source"].get("diagnostic_bones",{})
+ tracks=a.get("source_animation_track_inventory",[])
+ names=["spine_04","spine_05","clavicle_scap_l","clavicle_scap_r","clavicle_pec_l","clavicle_pec_r","clavicle_out_l","clavicle_out_r","spine_04_latissimus_l","spine_04_latissimus_r"]
+ out={}
+ for name in names:
+  if name not in rest:
+   continue
+  r=rest[name]
+  local0=r["pose_local"]
+  rel0=r["torso_relative_rotation_xyzw"]
+  pos0=r["torso_relative_position_in_torso_heights"]
+  local_pos0=local0["origin"]
+  local_rot0=local0["rotation_xyzw"]
+  rows=[]
+  for sample in a["samples"]:
+   b=sample["source"].get("diagnostic_bones",{}).get(name)
+   if not b:
+    continue
+   local=b["pose_local"]
+   qlocal=qmul(qinv(local_rot0),local["rotation_xyzw"])
+   qrel=qmul(qinv(rel0),b["torso_relative_rotation_xyzw"])
+   ldelta=dist(local["origin"],local_pos0)/max(float(a["rest_pose"]["source"]["torso_height_hips_to_head_local_units"]),1e-12)
+   pdelta=dist(b["torso_relative_position_in_torso_heights"],pos0)
+   rows.append({"time_s":float(sample["time_s"]),"landmark":sample.get("landmark"),
+    "local_translation_delta_torso_heights":ldelta,
+    "local_rotation_delta_degrees":qangle(qlocal),
+    "torso_relative_position_delta_torso_heights":pdelta,
+    "torso_relative_rotation_delta_degrees":qangle(qrel),
+    "torso_relative_position":b["torso_relative_position_in_torso_heights"]})
+  path_suffix=":"+name.lower()
+  matching=[t for t in tracks if str(t.get("path","")).lower().endswith(path_suffix)]
+  out[name]={"parent":r.get("parent"),"tracks":matching,"samples":rows,
+   "max_local_translation_delta_torso_heights":max([x["local_translation_delta_torso_heights"] for x in rows],default=0.0),
+   "max_local_rotation_delta_degrees":max([x["local_rotation_delta_degrees"] for x in rows],default=0.0),
+   "max_torso_relative_position_delta_torso_heights":max([x["torso_relative_position_delta_torso_heights"] for x in rows],default=0.0),
+   "max_torso_relative_rotation_delta_degrees":max([x["torso_relative_rotation_delta_degrees"] for x in rows],default=0.0)}
+ return out
+
+def shoulder_pivot_trajectory(a):
+ rows={}
+ for side in ("left","right"):
+  bone="LeftShoulder" if side=="left" else "RightShoulder"
+  samples=[]
+  for sample in a["samples"]:
+   s=sample["source"]["bones"][bone]
+   t=sample["target"]["bones"][bone]
+   qs=sample["source"]["bones"]["Spine"]["pose_global_skeleton"]["rotation_xyzw"]
+   qt=sample["target"]["bones"]["Spine"]["pose_global_skeleton"]["rotation_xyzw"]
+   qmap=qmul(qinv(qt),qs)
+   source_pos=qrot(qmap,s["torso_relative_position_in_torso_heights"])
+   target_pos=t["torso_relative_position_in_torso_heights"]
+   samples.append({"time_s":float(sample["time_s"]),"landmark":sample.get("landmark"),
+    "source_pivot_aligned_to_target_torso":source_pos,"target_pivot":target_pos,
+    "position_error_torso_heights":dist(source_pos,target_pos),
+    "direction_difference_degrees":angle(source_pos,target_pos)})
+  rows[side]={"samples":samples,
+   "source_pivot_excursion_torso_heights":max(dist(x["source_pivot_aligned_to_target_torso"],samples[0]["source_pivot_aligned_to_target_torso"]) for x in samples),
+   "target_pivot_excursion_torso_heights":max(dist(x["target_pivot"],samples[0]["target_pivot"]) for x in samples),
+   "max_source_target_position_error_torso_heights":max(x["position_error_torso_heights"] for x in samples)}
+ return rows
+
 def run(a,bm):
  res={}; bones={}
  for side in ("source","target"):
@@ -210,6 +272,8 @@ def run(a,bm):
   "effective_shoulder_offsets_relative_to_torso":torso_relative_shoulder_offsets(a,bones["source"],bones["target"],torso_height_source,torso_height_target),
   "animated_arm_local_translation_deltas":animated_arm_local_translation_deltas(a,arm_names),
   "source_target_arm_animation_track_summary":animation_track_summary(a),
+  "unmapped_source_upper_spine_and_helper_motion":source_upper_spine_helper_motion(a),
+  "source_target_shoulder_pivot_trajectory":shoulder_pivot_trajectory(a),
   "limits":"Runtime rest-palette consistency tests agreement of B_global_rest * inverse_bind across binds in one mesh. The shared transform need not be identity. This does not measure per-vertex deformation quality. Pivot comparisons use the static rest pose and do not alone prove the complete cause of raised arms."}
 
 def main():
