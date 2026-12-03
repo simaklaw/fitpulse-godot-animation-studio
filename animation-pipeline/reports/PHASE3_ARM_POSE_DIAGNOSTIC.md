@@ -141,6 +141,49 @@ Source clavicle parent — spine_05; target shoulder parent — Spine, сопо�
 
 На пяти проверенных временных точках pose_local origins восьми arm joints совпадают с их rest local origins: измеренная translation delta равна 0. Это говорит об отсутствии изменения локальных translations в этих sample frames, но **не является доказательством отсутствия position tracks в полном AnimStack**. Для этого добавлена отдельная инвентаризация всех исходных и target animation tracks по типам, путям и числу ключей; её результаты будут считаться подтверждёнными только после успешного выполнения актуального CI.
 
+### Полный inventory исходных/целевых arm tracks
+
+Полный track inventory был извлечён из Animation ресурса в Godot 4.7.2, отдельно для source AnimStack и экспортированного target GLB. Для восьми основных arm bones:
+
+| Track source | Position tracks | Rotation tracks | Scale tracks |
+|---|---:|---:|---:|
+| Source AnimStack | 0 | 8 | 0 |
+| Target Meshy GLB | 0 | 8 | 0 |
+
+Подробности source:
+- clavicle_l: 38 rotation keys; clavicle_r: 40.
+- upperarm_l: 85 rotation keys; upperarm_r: 82.
+- lowerarm_l/r: по 1 rotation key.
+- hand_l/r: по 1 rotation key.
+
+Target GLB:
+- Left/RightShoulder, Left/RightArm, Left/RightForeArm и Left/RightHand: по 47 rotation keys каждый.
+- Position tracks для этих восьми arm bones отсутствуют. У target остаётся отдельный Hips position track, который не относится к arm-chain.
+
+Следовательно, по данным самого исходного AnimStack, локти и кисти в этом упражнении не получают самостоятельного динамического вращения на протяжении клипа — их rotation channels имеют по одной ключевой записи. Перенос их положения не может опираться на отсутствующие source position tracks или на динамику wrist/elbow keys, которой здесь нет. Это не является основанием синтезировать новые ключи.
+
+### Движение shoulder pivot относительно торса
+
+В тех же пяти временных точках рассчитана траектория ключиц/плеч относительно собственного torso frame, нормированная на Hips–Head высоту. Для source vectors учтено преобразование source torso world basis в target torso basis.
+
+| Сторона | Source pivot excursion от старта | Target pivot excursion от старта |
+|---|---:|---:|
+| Левая | 0.08358 H | 0.00727 H |
+| Правая | 0.08358 H | 0.00751 H |
+
+То есть source pivot перемещается относительно торса примерно в **11 раз больше**, чем target pivot на выбранных пяти кадрах. В нижней точке source shoulder pivot заметно меняет своё положение относительно торса, тогда как target shoulder остаётся почти на прежней позиции. Это количественно связывает несовпадающую parent-chain/rest-offset структуру с динамическим различием положения плечевого сустава.
+
+### Активные вспомогательные дорожки source
+
+Кроме восьми главных arm tracks, исходный AnimStack содержит дорожки на костях, отсутствующих в Meshy target:
+- spine_04: 67 rotation keys.
+- clavicle_scap_l/r: 31/30 rotation keys, а также position/scale tracks.
+- clavicle_pec_l/r: 34/36 rotation keys, position/scale tracks.
+- spine_04_latissimus_l/r: по 43 rotation keys, position/scale tracks.
+- clavicle_out_l/r: 10/10 rotation keys, position/scale tracks.
+
+Эти дорожки относятся к плечевому поясу/верхнему торсу и не имеют одноимённых joints в 24-bone Meshy v2 target. Это особенно важный кандидатный механизм потери движения shoulder pivot: source spine_04 и helper bones анимируются, а target не имеет соответствующих звеньев. **Это пока гипотеза, а не доказанная единственная причина.** Дополнительный same-time диагностический сбор dynamic pose для этих unmapped bones добавлен отдельно; его численные результаты ожидаются в новом CI run.
+
 ## Вывод и границы уверенности
 
 Сравнительный рендер подтверждает, что target на выбранных кадрах показывает существенно более высокое и разведённое положение рук, чем исходная анимация. Измерения дополнительно показывают расхождение rest-направлений и неполное соответствие цепи у плеч. Данные поддерживают гипотезу о проблеме rest-геометрии/ориентации и структуры цепи, но **пока не отделяют её от других причин и не доказывают, что локальная rest-axis поправка будет достаточной**. Ожидаемый-vs-actual residual 0.056° — проверка реализации существующей формулы, а не независимое подтверждение её математической пригодности.
