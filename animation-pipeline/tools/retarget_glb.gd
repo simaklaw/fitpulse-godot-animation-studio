@@ -520,6 +520,9 @@ func _sha256_file(path: String) -> String:
 	file.close()
 	return context.finish().hex_encode()
 
+func _vec3_array(v: Vector3) -> Array:
+	return [v.x, v.y, v.z]
+
 func _quat_array(q: Quaternion) -> Array:
 	return [q.x,q.y,q.z,q.w]
 
