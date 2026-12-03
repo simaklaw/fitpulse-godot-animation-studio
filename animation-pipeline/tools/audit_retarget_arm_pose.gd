@@ -245,14 +245,40 @@ func _sample_frame(skeleton: Skeleton3D, torso_index: int, hips_index: int, head
 			"torso_relative_rotation_xyzw": _quat_array(torso_relative_rotation)
 		}
 	var segments := _segment_directions(bones, torso_height_world_m)
+	var diagnostic_bones := _sample_diagnostic_bones(skeleton, torso_inverse, torso_height_local, is_source, use_rest)
 	return {
 		"state": "rest_pose" if use_rest else "evaluated_animation_pose",
 		"skeleton_world_transform": _transform_dict(skeleton.global_transform),
 		"torso_height_hips_to_head_world_m": torso_height_world_m,
 		"torso_height_hips_to_head_local_units": torso_height_local,
 		"bones": bones,
+		"diagnostic_bones": diagnostic_bones,
 		"segments": segments
 	}
+
+func _sample_diagnostic_bones(skeleton: Skeleton3D, torso_inverse: Transform3D, torso_height_local: float, is_source: bool, use_rest: bool) -> Dictionary:
+	var result: Dictionary = {}
+	if not is_source:
+		return result
+	var names := ["spine_04", "spine_05", "clavicle_scap_l", "clavicle_scap_r", "clavicle_pec_l", "clavicle_pec_r", "clavicle_out_l", "clavicle_out_r", "spine_04_latissimus_l", "spine_04_latissimus_r"]
+	for name in names:
+		var index := skeleton.find_bone(name)
+		if index < 0:
+			continue
+		var parent_index := skeleton.get_bone_parent(index)
+		var local_transform := skeleton.get_bone_rest(index) if use_rest else skeleton.get_bone_pose(index)
+		var global_transform := skeleton.get_bone_global_rest(index) if use_rest else skeleton.get_bone_global_pose(index)
+		var torso_relative := torso_inverse * global_transform
+		result[name] = {
+			"index": index,
+			"parent": str(skeleton.get_bone_name(parent_index)) if parent_index >= 0 else null,
+			"pose_local": _transform_dict(local_transform),
+			"pose_global_skeleton": _transform_dict(global_transform),
+			"torso_relative_position_in_torso_heights": _vec3_array(torso_relative.origin / maxf(torso_height_local, 0.000001)),
+			"torso_relative_rotation_xyzw": _quat_array(torso_relative.basis.get_rotation_quaternion())
+		}
+	return result
+
 
 func _segment_directions(bones: Dictionary, torso_height_world_m: float) -> Dictionary:
 	var result: Dictionary = {}
@@ -350,6 +376,13 @@ func _skeleton_inventory(root: Node, skeleton: Skeleton3D, pairs: Array, is_sour
 		var special_index := skeleton.find_bone(str(special_name))
 		if special_index >= 0:
 			relevant_indices[special_index] = true
+	# Keep the unmapped source shoulder-girdle helper bones in the diagnostic
+	# inventory. They affect the source mesh/pose but have no target joints.
+	if is_source:
+		for diagnostic_name in ["spine_04", "spine_05", "clavicle_scap_l", "clavicle_scap_r", "clavicle_pec_l", "clavicle_pec_r", "clavicle_out_l", "clavicle_out_r", "spine_04_latissimus_l", "spine_04_latissimus_r"]:
+			var diagnostic_index := skeleton.find_bone(diagnostic_name)
+			if diagnostic_index >= 0:
+				relevant_indices[diagnostic_index] = true
 	var seed_indices: Array = relevant_indices.keys()
 	for seed in seed_indices:
 		var ancestor_index := skeleton.get_bone_parent(int(seed))
