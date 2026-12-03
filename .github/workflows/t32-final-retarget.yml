@@ -167,6 +167,78 @@ jobs:
             --bone-map animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
             --json out/skin_bind_pivot_spatial_report.json
 
+      - name: Retarget spatial map with source-derived static arm rest translations (diagnostic only)
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          godot --headless --path . --script animation-pipeline/tools/retarget_glb.gd -- \
+            --pack "res://$SCN" --anim-name "Unreal Take" \
+            --target characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --map animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --out out/bodyweight_squat_meshy_v2_arm_rest.glb \
+            --report out/bodyweight_squat_meshy_v2_arm_rest_report.json \
+            --exercise-id "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --loop-seconds "${{ inputs.loop_seconds || '0' }}" \
+            --diagnostic-arm-rest-translation-remap true 2>&1 | tee out/godot_retarget_arm_rest.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Spatial map plus arm-rest candidate exported-GLB QC (diagnostic hard gate)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/bodyweight_squat_meshy_v2_arm_rest.glb animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --exercise "${{ inputs.exercise_id }}" --json out/qc_glb_arm_rest_report.json
+
+      - name: Spatial map plus arm-rest matched-time arm audit (diagnostic only)
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          godot --headless --path . --script animation-pipeline/tools/audit_retarget_arm_pose.gd -- \
+            --source "res://$SCN" --source-anim "Unreal Take" \
+            --target out/bodyweight_squat_meshy_v2_arm_rest.glb --target-anim "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --map animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --report out/arm_pose_audit_arm_rest.json 2>&1 | tee out/arm_pose_audit_arm_rest.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Spatial map plus arm-rest Skin and pivot audit (diagnostic only)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/audit_skin_bind_pivots.py \
+            --audit out/arm_pose_audit_arm_rest.json \
+            --bone-map animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --json out/skin_bind_pivot_arm_rest_report.json
+
+      - name: Compare baseline, spatial spine and static arm-rest candidates
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/compare_spatial_spine_map.py \
+            --baseline out/arm_pose_audit.json \
+            --spatial out/arm_pose_audit_spatial.json \
+            --arm-rest out/arm_pose_audit_arm_rest.json \
+            --json out/spatial_spine_arm_rest_comparison.json
+
+      - name: Render paired source/static-arm-rest poses for owner review
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/render_paired_arm_pose.gd -- \
+            --source "res://$SCN" --source-anim "Unreal Take" \
+            --target out/bodyweight_squat_meshy_v2_arm_rest.glb --target-anim "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --audit out/arm_pose_audit_arm_rest.json --out-dir out/paired_arm_pose_arm_rest
+
+      - name: Build arm-rest candidate phone-friendly paired contact sheets
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if compgen -G 'out/paired_arm_pose_arm_rest/*_front.png' > /dev/null; then
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/paired_arm_pose_arm_rest/*_front.png' \
+              -vf 'scale=512:384,tile=2x3' -frames:v 1 out/paired_arm_pose_arm_rest/front_contact_sheet.png
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/paired_arm_pose_arm_rest/*_side.png' \
+              -vf 'scale=512:384,tile=2x3' -frames:v 1 out/paired_arm_pose_arm_rest/side_contact_sheet.png
+          fi
+
       - name: Compare baseline and spatial spine maps (diagnostic only)
         run: |
           set -euo pipefail
@@ -268,6 +340,15 @@ jobs:
             out/arm_pose_audit_spatial.json
             out/skin_bind_pivot_spatial_report.json
             out/spatial_spine_map_comparison.json
+            out/bodyweight_squat_meshy_v2_arm_rest_report.json
+            out/qc_glb_arm_rest_report.json
+            out/arm_pose_audit_arm_rest.json
+            out/skin_bind_pivot_arm_rest_report.json
+            out/spatial_spine_arm_rest_comparison.json
+            out/godot_retarget_arm_rest.log
+            out/arm_pose_audit_arm_rest.log
+            out/paired_arm_pose_arm_rest/*.png
+            out/paired_arm_pose_arm_rest/*.json
             out/godot_retarget_spatial.log
             out/arm_pose_audit_spatial.log
             out/paired_arm_pose_spatial/*.png
@@ -354,6 +435,24 @@ jobs:
           d = p["delta_spatial_minus_baseline"]
           print(f"Spatial minus baseline: arm-position {d['mean_8_arm_joint_position_error']:+.5f} H; segment direction {d['mean_6_segment_direction_error_degrees']:+.3f}°.")
           PY
+          fi
+          if [ -f out/spatial_spine_arm_rest_comparison.json ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p = json.load(open("out/spatial_spine_arm_rest_comparison.json"))
+          for label, key in [("Baseline", "baseline"), ("Spatial spine", "spatial_hypothesis"), ("Spatial spine + static source arm-rest translations", "arm_rest_translation_candidate")]:
+              if key not in p:
+                  continue
+              x = p[key]
+              print(f"## {label} — mean arm-joint error {x['mean_8_arm_joint_position_error']:.5f} H; mean segment error {x['mean_6_segment_direction_error_degrees']:.3f}°; max segment error {x['max_6_segment_direction_error_degrees']:.3f}°.")
+          if "delta_arm_rest_translation_minus_spatial" in p:
+              d = p["delta_arm_rest_translation_minus_spatial"]
+              print(f"Arm-rest minus spatial: arm position {d['mean_8_arm_joint_position_error']:+.5f} H; segment direction {d['mean_6_segment_direction_error_degrees']:+.3f}°.")
+          PY
+          fi
+          if [ -f out/paired_arm_pose_arm_rest/paired_render_manifest.json ]; then
+            echo '## Spatial spine + static source arm-rest paired renders (source left, candidate right)' >> "$GITHUB_STEP_SUMMARY"
+            cat out/paired_arm_pose_arm_rest/paired_render_manifest.json >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f out/paired_arm_pose_spatial/paired_render_manifest.json ]; then
             echo '## Spatial-spine-map paired renders (source left, spatial retarget right)' >> "$GITHUB_STEP_SUMMARY"
