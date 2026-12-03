@@ -11,6 +11,7 @@ on:
       - "animation-pipeline/reports/meshy_v2_bone_map.json"
       - "animation-pipeline/tools/qc_glb_retarget.py"
       - "animation-pipeline/tools/audit_retarget_arm_pose.gd"
+      - "animation-pipeline/tools/render_paired_arm_pose.gd"
   pull_request:
     branches: [agent-a/T3.2-final-2b-no-finger-bones, agent-a/T3.2-final-3-retarget-glb]
     paths:
@@ -21,6 +22,7 @@ on:
       - "animation-pipeline/reports/meshy_v2_bone_map.json"
       - "animation-pipeline/tools/qc_glb_retarget.py"
       - "animation-pipeline/tools/audit_retarget_arm_pose.gd"
+      - "animation-pipeline/tools/render_paired_arm_pose.gd"
   workflow_dispatch:
     inputs:
       scn_path:
@@ -109,6 +111,30 @@ jobs:
             --report out/arm_pose_audit.json 2>&1 | tee out/arm_pose_audit.log
           test "${PIPESTATUS[0]}" -eq 0
 
+      - name: Paired source/target pose renders at audited timestamps (review only)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/render_paired_arm_pose.gd -- \
+            --source "res://$SCN" --source-anim "Unreal Take" \
+            --target out/bodyweight_squat_meshy_v2.glb --target-anim "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --audit out/arm_pose_audit.json --out-dir out/paired_arm_pose
+
+      - name: Build phone-friendly paired contact sheets (review only)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if compgen -G 'out/paired_arm_pose/*_front.png' > /dev/null; then
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/paired_arm_pose/*_front.png' \
+              -vf 'scale=512:384,tile=2x3' -frames:v 1 out/paired_arm_pose/front_contact_sheet.png
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/paired_arm_pose/*_side.png' \
+              -vf 'scale=512:384,tile=2x3' -frames:v 1 out/paired_arm_pose/side_contact_sheet.png
+          else
+            echo 'Paired frames absent; diagnostic audit and QC remain unchanged.'
+          fi
+
       - name: Preview render for owner review (not a technical gate)
         continue-on-error: true
         run: |
@@ -129,6 +155,9 @@ jobs:
             echo "Preview frames absent; technical gates are not relaxed."
           fi
           (cd out && sha256sum *.webm *.png *.json 2>/dev/null > SHA256SUMS.txt || true)
+          if [ -d out/paired_arm_pose ]; then
+            (cd out && find paired_arm_pose -maxdepth 1 -type f \( -name '*.png' -o -name '*.json' \) -print0 | sort -z | xargs -0 -r sha256sum >> SHA256SUMS.txt) || true
+          fi
 
       - name: Upload reports and review media only (never upload intermediate GLB)
         if: always()
@@ -146,6 +175,8 @@ jobs:
             out/contact_sheet.png
             out/poster.png
             out/frames/*.png
+            out/paired_arm_pose/*.png
+            out/paired_arm_pose/*.json
             out/SHA256SUMS.txt
           if-no-files-found: warn
           retention-days: 14
@@ -189,4 +220,10 @@ jobs:
               errors = [x['angular_error_deg'] for x in row['expected_vs_actual_retargeted_global_rotations'].values()]
               print(f"\n{label}: max expected-vs-actual mapped global rotation error: {max(errors):.4f}°.")
           PY
+          fi
+          if [ -f out/paired_arm_pose/paired_render_manifest.json ]; then
+            echo '## Synchronized source/target visual renders (diagnostic only)' >> "$GITHUB_STEP_SUMMARY"
+            cat out/paired_arm_pose/paired_render_manifest.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '## Paired visual renders unavailable; numeric audit remains diagnostic only.' >> "$GITHUB_STEP_SUMMARY"
           fi
