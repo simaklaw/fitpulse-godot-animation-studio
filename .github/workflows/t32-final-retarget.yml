@@ -178,6 +178,13 @@ jobs:
               print(f"\n{label} segment world-angle differences:")
               for name, value in row['comparison'].items():
                   print(f"- {name}: {value['world_angular_difference_deg']:.1f}°")
+          arm_bones = ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"]
+          print("\nMapped arm-joint position errors (torso-height units; no pass/fail threshold):")
+          for row in p['samples']:
+              errors = [row['joint_position_comparison'][name]['position_error_in_torso_heights'] for name in arm_bones]
+              left_hand = row['joint_position_comparison']['LeftHand']['position_error_in_torso_heights']
+              right_hand = row['joint_position_comparison']['RightHand']['position_error_in_torso_heights']
+              print(f"- {row['landmark']} @ {row['time_s']:.4f}s: mean 8-joint error {sum(errors) / len(errors):.3f}; max {max(errors):.3f}; LeftHand {left_hand:.3f}; RightHand {right_hand:.3f}.")
           for label, row in [("start", p['samples'][0]), ("Hips minimum", next(x for x in p['samples'] if x['landmark'] == 'source_hips_minimum'))]:
               errors = [x['angular_error_deg'] for x in row['expected_vs_actual_retargeted_global_rotations'].values()]
               print(f"\n{label}: max expected-vs-actual mapped global rotation error: {max(errors):.4f}°.")
