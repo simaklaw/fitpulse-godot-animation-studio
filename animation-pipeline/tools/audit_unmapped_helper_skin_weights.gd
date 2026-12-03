@@ -2,8 +2,8 @@
 ## Read-only audit of source helper-bone skin weights omitted by the 24-joint Meshy target.
 extends SceneTree
 
+const MAPPED_SPINE_NAMES := ["spine_04", "spine_05"]
 const HELPER_NAMES := [
-	"spine_04", "spine_05",
 	"clavicle_scap_l", "clavicle_scap_r",
 	"clavicle_pec_l", "clavicle_pec_r",
 	"clavicle_out_l", "clavicle_out_r",
@@ -64,10 +64,29 @@ func _run(args: Dictionary) -> void:
 		_fail(args, "no skinned MeshInstance3D with bone/weight arrays found")
 		return
 	var helper_rows: Array = []
+	var mapped_spine_rows: Array = []
 	var all_weight := 0.0
 	var helper_weight := 0.0
+	var mapped_spine_weight := 0.0
 	for bone_name in totals:
 		all_weight += float(totals[bone_name]["total_weight"])
+	for mapped_name in MAPPED_SPINE_NAMES:
+		var mapped_row: Dictionary = totals.get(mapped_name, {
+			"nonzero_influence_slots": 0,
+			"weighted_vertex_count": 0,
+			"total_weight": 0.0,
+			"max_single_vertex_weight": 0.0
+		})
+		mapped_spine_weight += float(mapped_row["total_weight"])
+		mapped_spine_rows.append({
+			"bone": mapped_name,
+			"mapped_in_spatial_map": true,
+			"weighted_vertex_count": mapped_row["weighted_vertex_count"],
+			"nonzero_influence_slots": mapped_row["nonzero_influence_slots"],
+			"total_weight": mapped_row["total_weight"],
+			"share_of_all_nonzero_weight": float(mapped_row["total_weight"]) / maxf(all_weight, 0.000001),
+			"max_single_vertex_weight": mapped_row["max_single_vertex_weight"]
+		})
 	for helper_name in HELPER_NAMES:
 		var row: Dictionary = totals.get(helper_name, {
 			"nonzero_influence_slots": 0,
@@ -95,15 +114,18 @@ func _run(args: Dictionary) -> void:
 		"unknown_nonzero_influence_slots": unknown_influence_slots,
 		"all_resolved": unknown_influence_slots == 0,
 		"total_nonzero_weight": all_weight,
+		"mapped_spine_bones": mapped_spine_rows,
+		"total_mapped_spine_weight": mapped_spine_weight,
+		"mapped_spine_share_of_all_nonzero_weight": mapped_spine_weight / maxf(all_weight, 0.000001),
 		"helper_bones": helper_rows,
 		"total_helper_weight": helper_weight,
 		"helper_share_of_all_nonzero_weight": helper_weight / maxf(all_weight, 0.000001),
 		"meshes": mesh_rows
 	}
 	_write_report(str(args["report"]), report)
-	print("SOURCE HELPER SKIN WEIGHTS: %d helper bones, total helper weight %.6f / %.6f (%.3f%%); unresolved slots=%d/%d" % [
+	print("SOURCE HELPER SKIN WEIGHTS: %d unmapped helpers, total helper weight %.6f / %.6f (%.3f%%); mapped spine share=%.3f%%; unresolved slots=%d/%d" % [
 		helper_rows.size(), helper_weight, all_weight, 100.0 * helper_weight / maxf(all_weight, 0.000001),
-		unknown_influence_slots, nonzero_influence_slots
+		100.0 * mapped_spine_weight / maxf(all_weight, 0.000001), unknown_influence_slots, nonzero_influence_slots
 	])
 	for row in helper_rows:
 		print("%s: weighted_vertices=%d influence_slots=%d weight_share=%.4f%%" % [
