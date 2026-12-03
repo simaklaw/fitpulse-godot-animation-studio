@@ -169,6 +169,24 @@ def animated_arm_local_translation_deltas(a,arm_names):
   result[side]={"sample_count":len(a["samples"]),"max_local_translation_delta_torso_heights":max(v["max_delta_torso_heights"] for v in per_bone.values()),"by_bone":per_bone}
  return result
 
+def animation_track_summary(a):
+ source_names=["clavicle_l","upperarm_l","lowerarm_l","hand_l","clavicle_r","upperarm_r","lowerarm_r","hand_r"]
+ target_names=["LeftShoulder","LeftArm","LeftForeArm","LeftHand","RightShoulder","RightArm","RightForeArm","RightHand"]
+ result={}
+ for side,names in (("source",source_names),("target",target_names)):
+  tracks=a.get(side+"_animation_track_inventory",[])
+  matched=[]
+  for tr in tracks:
+   path=str(tr.get("path","")).lower()
+   if any(n.lower() in path for n in names):
+    matched.append(tr)
+  pos=[t for t in matched if t.get("type_name")=="POSITION_3D" or (t.get("type_name")=="VALUE" and "position" in str(t.get("path","")).lower())]
+  rot=[t for t in matched if t.get("type_name")=="ROTATION_3D"]
+  scale_tracks=[t for t in matched if t.get("type_name")=="SCALE_3D"]
+  result[side]={"matching_arm_tracks":matched,"position_tracks":pos,"rotation_tracks":rot,"scale_tracks":scale_tracks,
+   "matching_track_count":len(matched),"position_track_count":len(pos),"rotation_track_count":len(rot),"scale_track_count":len(scale_tracks)}
+ return result
+
 def run(a,bm):
  res={}; bones={}
  for side in ("source","target"):
@@ -190,6 +208,7 @@ def run(a,bm):
   "parent_frame_local_offset_comparison":pivots["child_local_translation_comparison"],
   "effective_shoulder_offsets_relative_to_torso":torso_relative_shoulder_offsets(a,bones["source"],bones["target"],torso_height_source,torso_height_target),
   "animated_arm_local_translation_deltas":animated_arm_local_translation_deltas(a,arm_names),
+  "source_target_arm_animation_track_summary":animation_track_summary(a),
   "limits":"Runtime rest-palette consistency tests agreement of B_global_rest * inverse_bind across binds in one mesh. The shared transform need not be identity. This does not measure per-vertex deformation quality. Pivot comparisons use the static rest pose and do not alone prove the complete cause of raised arms."}
 
 def main():
