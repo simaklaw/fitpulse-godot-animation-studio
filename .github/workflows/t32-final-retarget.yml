@@ -134,6 +134,7 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
 
       - name: Source helper-bone actual deformation impact audit (diagnostic only)
+        continue-on-error: true
         run: |
           set -euo pipefail
           SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
@@ -489,12 +490,16 @@ jobs:
           import json
           p = json.load(open("out/source_helper_deformation_impact_report.json"))
           print("## Source helper-bone actual deformation impact")
-          for s in p["samples"]:
-              d = s["all_helpers_reset_to_rest"]
-              print(f"- t={s['time_s']:.4f}s: mean={1000*d['mean_displacement_m']:.4f}mm; p95={1000*d['p95_displacement_m']:.4f}mm; p99={1000*d['p99_displacement_m']:.4f}mm; max={1000*d['max_displacement_m']:.4f}mm; vertices >5mm={d['vertices_over_5mm']}.")
-              for x in s["individual_helper_reset"]:
-                  q = x["deformation_delta"]
-                  print(f"  - {x['helper_bone']}: mean={1000*q['mean_displacement_m']:.4f}mm; p95={1000*q['p95_displacement_m']:.4f}mm; max={1000*q['max_displacement_m']:.4f}mm.")
+          samples = p.get("samples")
+          if not p.get("pass", False) or not isinstance(samples, list):
+              print("AUDIT NOT COMPLETED: " + str(p.get("error", "report has no successful sample array")))
+          else:
+              for s in samples:
+                  d = s["all_helpers_reset_to_rest"]
+                  print(f"- t={s['time_s']:.4f}s: mean={1000*d['mean_displacement_m']:.4f}mm; p95={1000*d['p95_displacement_m']:.4f}mm; p99={1000*d['p99_displacement_m']:.4f}mm; max={1000*d['max_displacement_m']:.4f}mm; vertices >5mm={d['vertices_over_5mm']}.")
+                  for x in s["individual_helper_reset"]:
+                      q = x["deformation_delta"]
+                      print(f"  - {x['helper_bone']}: mean={1000*q['mean_displacement_m']:.4f}mm; p95={1000*q['p95_displacement_m']:.4f}mm; max={1000*q['max_displacement_m']:.4f}mm.")
           PY
           fi
           if [ -f out/target_arm_skin_weights_report.json ]; then
