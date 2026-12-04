@@ -47,6 +47,10 @@ func _run(args: Dictionary) -> void:
 	if meshes.is_empty():
 		_fail(args, "source scene has no skinned MeshInstance3D")
 		return
+	if not _register_mesh_skins(meshes, skeleton):
+		_fail(args, "could not register source MeshInstance3D skins with the located Skeleton3D")
+		return
+	await process_frame
 	var samples: Array = []
 	for time_s in SAMPLE_TIMES:
 		if float(time_s) > animation.length + 0.0001:
@@ -83,6 +87,7 @@ func _run(args: Dictionary) -> void:
 	var report := {
 		"task": "T3.2_SOURCE_HELPER_BONE_DEFORMATION_IMPACT",
 		"diagnostic_only": true,
+		"pass": true,
 		"source_scene": str(args["source"]),
 		"source_animation": animation_key,
 		"source_animation_length_s": animation.length,
@@ -102,6 +107,29 @@ func _run(args: Dictionary) -> void:
 			d["p99_displacement_m"] * 1000.0, d["max_displacement_m"] * 1000.0, d["vertices_over_5mm"]
 		])
 	quit(0)
+
+func _register_mesh_skins(meshes: Array, skeleton: Skeleton3D) -> bool:
+	for instance_value in meshes:
+		var mesh_instance: MeshInstance3D = instance_value as MeshInstance3D
+		if mesh_instance == null or mesh_instance.get_skin() == null:
+			push_error("source MeshInstance3D has no Skin resource")
+			return false
+		var expected_path: NodePath = mesh_instance.get_path_to(skeleton)
+		if expected_path.is_empty():
+			push_error("could not derive a relative Skeleton3D path for " + str(mesh_instance.get_path()))
+			return false
+		# Rebind explicitly after scene instantiation: imported .scn Skin resources can
+		# exist while the MeshInstance3D has no valid SkinReference attached to its Skeleton3D.
+		mesh_instance.set_skeleton_path(expected_path)
+		var resolved_skeleton: Node = mesh_instance.get_node_or_null(mesh_instance.get_skeleton_path())
+		if resolved_skeleton != skeleton:
+			push_error("MeshInstance3D skeleton path did not resolve to the source Skeleton3D: " + str(mesh_instance.get_path()))
+			return false
+		if mesh_instance.get_skin_reference() == null:
+			push_error("MeshInstance3D SkinReference was not registered after skeleton rebinding: " + str(mesh_instance.get_path()))
+			return false
+		print("SKIN REGISTERED: %s -> %s" % [mesh_instance.get_path(), expected_path])
+	return true
 
 func _bake_all(meshes: Array) -> Dictionary:
 	var result: Dictionary = {}
