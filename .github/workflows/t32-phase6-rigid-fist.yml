@@ -1,0 +1,51 @@
+name: T3.2 FINAL · Phase 6 rigid fist (fold math self-test)
+
+# Фаза 6: проверка математики двухзвенного сгиба кисти в кулак.
+# Лицензионные GLB/FBX в репозиторий не попадают, поэтому CI проверяет
+# свойства самого закона сгиба на синтетической варежке: неизменность
+# запястья, отсутствие скачка на линии костяшек, поджатый кончик,
+# ладонную сторону и толщину кулака.
+on:
+  push:
+    branches:
+      - agent-a/T3.2-phase6-rigid-fist
+    paths:
+      - "animation-pipeline/tools/mitten_fist.py"
+      - "animation-pipeline/tests/test_mitten_fist.py"
+      - ".github/workflows/t32-phase6-rigid-fist.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "animation-pipeline/tools/mitten_fist.py"
+      - "animation-pipeline/tests/test_mitten_fist.py"
+      - ".github/workflows/t32-phase6-rigid-fist.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-phase6-rigid-fist-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fold-math:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install numpy
+        run: python -m pip install --upgrade pip numpy
+
+      - name: Compile tool
+        run: python -m py_compile animation-pipeline/tools/mitten_fist.py
+
+      - name: Fold math self-test
+        run: python animation-pipeline/tests/test_mitten_fist.py
