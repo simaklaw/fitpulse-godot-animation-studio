@@ -131,6 +131,45 @@ func _retarget(a: Dictionary) -> void:
 	# This accounts for rotations on the source/target Skeleton3D nodes, not only their internal bones.
 	var source_skeleton_world_q: Quaternion = sk_s.global_transform.basis.get_rotation_quaternion()
 	var target_skeleton_world_q: Quaternion = sk_d.global_transform.basis.get_rotation_quaternion()
+	var diagnostic_arm_segment_children: Dictionary = {}
+	var diagnostic_arm_segment_alignment_keys := 0
+	if a.has("diagnostic-arm-segment-direction-remap"):
+		if a.has("diagnostic-arm-rest-translation-remap"):
+			_fail(rep, a["report"], "choose only one diagnostic arm remap mode")
+			return
+		var required_arm_segments := ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]
+		for arm_name in required_arm_segments:
+			var parent_pair: Dictionary = {}
+			for pair in pairs:
+				if str(pair["name"]) == arm_name:
+					parent_pair = pair
+					break
+			if parent_pair.is_empty():
+				_fail(rep, a["report"], "missing mapped arm segment bone: " + arm_name)
+				return
+			var source_parent_index := int(parent_pair["si"])
+			var target_parent_index := int(parent_pair["di"])
+			var child_mapping: Dictionary = {}
+			for child_pair in pairs:
+				if sk_s.get_bone_parent(int(child_pair["si"])) == source_parent_index and sk_d.get_bone_parent(int(child_pair["di"])) == target_parent_index:
+					child_mapping = child_pair
+					break
+			if child_mapping.is_empty():
+				_fail(rep, a["report"], "mapped arm segment has no mapped direct child: " + arm_name)
+				return
+			diagnostic_arm_segment_children[target_parent_index] = {
+				"bone": arm_name,
+				"source_child": int(child_mapping["si"]),
+				"target_child": int(child_mapping["di"])
+			}
+		rep["diagnostic_arm_segment_direction_remap"] = {
+			"enabled": true,
+			"method": "shortest world-space swing from target rest segment direction to source evaluated mocap segment direction",
+			"target_segment_bones": required_arm_segments,
+			"target_segment_lengths_preserved": true,
+			"motion_keys_added": false,
+			"ik_or_wrist_overrides": false
+		}
 	if a.has("diagnostic-arm-rest-translation-remap"):
 		var rest_remap := _apply_diagnostic_arm_rest_translation_remap(sk_s, sk_d, dst, pairs, sr, dr, source_skeleton_world_q, target_skeleton_world_q)
 		if not bool(rest_remap.get("pass", false)):
@@ -218,6 +257,17 @@ func _retarget(a: Dictionary) -> void:
 			var source_pose_global: Transform3D = sk_s.get_bone_global_pose(si)
 			var source_animated_global_world: Quaternion = (source_skeleton_world_q*source_pose_global.basis.get_rotation_quaternion()).normalized()
 			var target_animated_global_world: Quaternion = RetargetMath.retarget_global(source_animated_global_world,pr["rest_offset"])
+			if diagnostic_arm_segment_children.has(di):
+				var child_info: Dictionary = diagnostic_arm_segment_children[di]
+				var source_child_pose: Transform3D = sk_s.get_bone_global_pose(int(child_info["source_child"]))
+				var source_segment_world: Vector3 = sk_s.global_transform.basis * (source_child_pose.origin - source_pose_global.origin)
+				var target_rest_segment_world: Vector3 = sk_d.global_transform.basis * (dr[int(child_info["target_child"])].origin - dr[di].origin)
+				var target_rest_global_world: Quaternion = (target_skeleton_world_q*dr[di].basis.get_rotation_quaternion()).normalized()
+				if source_segment_world.length_squared() <= 0.00000001 or target_rest_segment_world.length_squared() <= 0.00000001:
+					finite = false
+				else:
+					target_animated_global_world = RetargetMath.align_bone_global_to_segment(target_rest_segment_world, source_segment_world, target_rest_global_world)
+					diagnostic_arm_segment_alignment_keys += 1
 			var want: Quaternion = (target_skeleton_world_q.inverse()*target_animated_global_world).normalized()
 			var dp := sk_d.get_bone_parent(di)
 			var parent_global_q: Quaternion = Quaternion.IDENTITY if dp < 0 else target_frame_globals[dp]
@@ -252,6 +302,15 @@ func _retarget(a: Dictionary) -> void:
 		{"name":"amplitude [0.10,0.70]m","pass":(hmax-hmin)>=0.10 and (hmax-hmin)<=0.70,"value":hmax-hmin},
 		{"name":"max step <0.30m","pass":step<0.30,"value":step},
 		{"name":"quats finite","pass":finite,"value":finite}]
+	if a.has("diagnostic-arm-segment-direction-remap"):
+		var expected_alignment_keys: int = diagnostic_arm_segment_children.size() * (n + 1 if loop_s > 0.0 else n)
+		var alignment_report := {
+			"actual_alignment_keys": diagnostic_arm_segment_alignment_keys,
+			"expected_alignment_keys": expected_alignment_keys,
+			"aligned_target_bones": diagnostic_arm_segment_children.size()
+		}
+		rep["diagnostic_arm_segment_direction_remap"]["alignment"] = alignment_report
+		gates.append({"name":"diagnostic arm segment alignment keys complete","pass":diagnostic_arm_segment_alignment_keys == expected_alignment_keys,"value":alignment_report})
 	if loop_s > 0.0:
 		var seam_rot: float = rad_to_deg(2.0*acos(minf(1.0, absf(q0.dot(qN)))))
 		var seam_pos: float = (sk_d.global_transform*p0).distance_to(sk_d.global_transform*pN)
