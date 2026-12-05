@@ -159,6 +159,69 @@ jobs:
             --bone-map animation-pipeline/reports/meshy_v2_bone_map.json \
             --json out/skin_bind_pivot_report.json
 
+      - name: Retarget Meshy v2 with PR48 segment-direction method (diagnostic only)
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          godot --headless --path . --script animation-pipeline/tools/retarget_glb.gd -- \
+            --pack "res://$SCN" --anim-name "Unreal Take" \
+            --target characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --map animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --out out/bodyweight_squat_meshy_v2_segment_direction.glb \
+            --report out/bodyweight_squat_meshy_v2_segment_direction_report.json \
+            --exercise-id "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --loop-seconds "${{ inputs.loop_seconds || '0' }}" \
+            --diagnostic-arm-segment-direction-remap true 2>&1 | tee out/godot_retarget_segment_direction.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Segment-direction candidate exported-GLB QC (hard gate)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/bodyweight_squat_meshy_v2_segment_direction.glb animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --exercise "${{ inputs.exercise_id }}" --json out/qc_glb_segment_direction_report.json
+
+      - name: Segment-direction candidate matched-time arm audit (diagnostic only)
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          godot --headless --path . --script animation-pipeline/tools/audit_retarget_arm_pose.gd -- \
+            --source "res://$SCN" --source-anim "Unreal Take" \
+            --target out/bodyweight_squat_meshy_v2_segment_direction.glb --target-anim "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --map animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --report out/arm_pose_audit_segment_direction.json 2>&1 | tee out/arm_pose_audit_segment_direction.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Render paired source/segment-direction poses for owner review
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/render_paired_arm_pose.gd -- \
+            --source "res://$SCN" --source-anim "Unreal Take" \
+            --target out/bodyweight_squat_meshy_v2_segment_direction.glb --target-anim "${{ inputs.exercise_id || 'bodyweight_squat' }}" \
+            --audit out/arm_pose_audit_segment_direction.json --out-dir out/paired_arm_pose_segment_direction
+
+      - name: Build segment-direction phone-friendly paired contact sheets
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if compgen -G 'out/paired_arm_pose_segment_direction/*_front.png' > /dev/null; then
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/paired_arm_pose_segment_direction/*_front.png' \
+              -vf 'scale=512:384,tile=2x3' -frames:v 1 out/paired_arm_pose_segment_direction/front_contact_sheet.png
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/paired_arm_pose_segment_direction/*_side.png' \
+              -vf 'scale=512:384,tile=2x3' -frames:v 1 out/paired_arm_pose_segment_direction/side_contact_sheet.png
+          fi
+
+      - name: Render standalone segment-direction preview for owner review
+        continue-on-error: true
+        run: |
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/retarget_glb.gd -- \
+            --render out/bodyweight_squat_meshy_v2_segment_direction.glb \
+            --render-dir out/segment_direction_frames --preview-fps 15
+
       - name: Retarget with spatial spine map (diagnostic only)
         run: |
           set -euo pipefail
@@ -353,6 +416,11 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
+          if [ -f out/segment_direction_frames/front_000.png ]; then
+            ffmpeg -y -v error -framerate 15 -i out/segment_direction_frames/front_%03d.png \
+              -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 out/segment_direction_preview.webm
+            ffmpeg -y -v error -i out/segment_direction_frames/still_%d.png -filter_complex "scale=256:384,tile=4x2" -frames:v 1 out/segment_direction_contact_sheet.png
+          fi
           if [ -f out/frames/front_000.png ]; then
             ffmpeg -y -v error -framerate 15 -i out/frames/front_%03d.png \
               -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 32 out/preview.webm
@@ -374,6 +442,14 @@ jobs:
           path: |
             out/bodyweight_squat_meshy_v2_report.json
             out/qc_glb_report.json
+            out/bodyweight_squat_meshy_v2_segment_direction_report.json
+            out/qc_glb_segment_direction_report.json
+            out/arm_pose_audit_segment_direction.json
+            out/arm_pose_audit_segment_direction.log
+            out/godot_retarget_segment_direction.log
+            out/paired_arm_pose_segment_direction/*.png
+            out/paired_arm_pose_segment_direction/*.json
+            out/segment_direction_frames/*.png
             out/arm_pose_audit.json
             out/rest_axis_equivalence_report.json
             out/bodyweight_squat_meshy_v2_spatial_report.json
@@ -408,6 +484,8 @@ jobs:
             out/arm_pose_audit.log
             out/preview.webm
             out/contact_sheet.png
+            out/segment_direction_preview.webm
+            out/segment_direction_contact_sheet.png
             out/poster.png
             out/frames/*.png
             out/paired_arm_pose/*.png
