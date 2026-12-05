@@ -1,0 +1,198 @@
+name: T3.2 FINAL · Phase 5 articulated finger rig
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-phase4-meshy-v2-fist-mesh]
+    paths:
+      - ".github/workflows/t32-phase5-finger-rig.yml"
+      - "animation-pipeline/tools/build_hand_mesh.py"
+      - "animation-pipeline/tools/hand_rig.py"
+      - "animation-pipeline/tools/rig_anim_qc.py"
+      - "animation-pipeline/tools/render_hand_closeups.gd"
+      - "animation-pipeline/tools/render_preview_frames.gd"
+      - "animation-pipeline/tools/retarget_glb.gd"
+      - "animation-pipeline/tools/qc_glb_retarget.py"
+      - "animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t32-phase5-finger-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  finger_rig:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Runtime libraries
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends xvfb ffmpeg python3-pip python3-pil libgl1 libglib2.0-0
+
+      - name: Mesh tooling
+        run: |
+          set -euo pipefail
+          python3 -m pip install --break-system-packages --quiet numpy scipy trimesh scikit-image pyfqmr rtree \
+            || python3 -m pip install --quiet numpy scipy trimesh scikit-image pyfqmr rtree
+          python3 -c "import numpy, scipy, trimesh, skimage, pyfqmr, rtree; print('mesh tooling ok')"
+
+      - name: Restore Godot import-cache layout
+        run: |
+          mkdir -p .godot/imported out
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+
+      - name: Retarget source take with the approved segment-direction method
+        run: |
+          set -euo pipefail
+          SCN="assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn"
+          test -f "$SCN"
+          godot --headless --path . --script animation-pipeline/tools/retarget_glb.gd -- \
+            --pack "res://$SCN" --anim-name "Unreal Take" \
+            --target characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --map animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --out out/squat_segdir.glb \
+            --report out/squat_segdir_report.json \
+            --exercise-id bodyweight_squat --loop-seconds 0 \
+            --diagnostic-arm-segment-direction-remap true 2>&1 | tee out/retarget_segdir.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Baseline exported-GLB QC (hard gate, unchanged)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/squat_segdir.glb animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --exercise bodyweight_squat --json out/qc_segdir.json
+
+      - name: Build canonical articulated hand
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/build_hand_mesh.py out/hand_canon.obj \
+            --meta out/hand_canon.json --res 0.0007 --target-tris 3600 2>&1 | tee out/build_hand.log
+
+      - name: Inject 54-joint skin, weights and fist pose layer
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/hand_rig.py \
+            --target out/squat_segdir.glb --hand out/hand_canon.obj --meta out/hand_canon.json \
+            --out out/squat_rig.glb --report out/hand_rig.json \
+            --pose fist --cut -0.031 2>&1 | tee out/hand_rig.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Rig QC - body invariance, clearance, clip-independent finger pose (hard gate)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/rig_anim_qc.py \
+            --rig out/squat_rig.glb --ref out/squat_segdir.glb \
+            --frames 12 --duration 1.5333 --out out/rig_qc.json 2>&1 | tee out/rig_qc.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Rigged candidate exported-GLB QC (hard gate, unchanged)
+        run: |
+          set -euo pipefail
+          python3 animation-pipeline/tools/qc_glb_retarget.py \
+            out/squat_rig.glb animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --exercise bodyweight_squat --json out/qc_rig.json --finger-rig
+
+      - name: Hand close-ups of both hands at five phases (review only)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/render_hand_closeups.gd -- \
+            --target out/squat_rig.glb --target-anim bodyweight_squat \
+            --times "0.0,0.3667,0.8667,1.2267,1.5333" --out-dir out/hands_rig --distance 0.34
+
+      - name: Front and side preview frame sequences (review only)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/render_preview_frames.gd -- \
+            --target out/squat_rig.glb --target-anim bodyweight_squat \
+            --out-dir out/preview_rig --fps 24
+
+      - name: Build review media (MP4 preview and contact sheets)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p out/review
+          if compgen -G 'out/preview_rig/front_*.png' > /dev/null; then
+            ffmpeg -y -v error -framerate 24 -i out/preview_rig/front_%03d.png \
+              -vf 'scale=512:768' -c:v libx264 -pix_fmt yuv420p -crf 20 out/review/squat_rig_preview.mp4
+            ffmpeg -y -v error -framerate 24 -i out/preview_rig/side_%03d.png \
+              -vf 'scale=512:768' -c:v libx264 -pix_fmt yuv420p -crf 20 out/review/squat_rig_preview_side.mp4
+          fi
+          if compgen -G 'out/hands_rig/lefthand_*.png' > /dev/null; then
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/hands_rig/*hand_t*_front.png' \
+              -vf 'scale=260:260,tile=5x2' -frames:v 1 out/review/hands_front.png
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/hands_rig/*hand_t*_side.png' \
+              -vf 'scale=260:260,tile=5x2' -frames:v 1 out/review/hands_side.png
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/hands_rig/lefthand_t*_front.png' \
+              -vf 'scale=320:320,tile=5x1' -frames:v 1 out/review/left_hand_front.png
+            ffmpeg -y -v error -framerate 1 -pattern_type glob -i 'out/hands_rig/righthand_t*_front.png' \
+              -vf 'scale=320:320,tile=5x1' -frames:v 1 out/review/right_hand_front.png
+          fi
+          (cd out && sha256sum *.json *.log 2>/dev/null > SHA256SUMS.txt || true)
+
+      - name: Upload review media and reports only (never an intermediate GLB)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: t32-phase5-finger-rig-review
+          path: |
+            out/squat_segdir_report.json
+            out/qc_segdir.json
+            out/build_hand.log
+            out/hand_canon.json
+            out/hand_rig.json
+            out/hand_rig.log
+            out/rig_qc.json
+            out/rig_qc.log
+            out/qc_rig.json
+            out/review/*
+            out/hands_rig/*.png
+            out/preview_rig/*.png
+            out/SHA256SUMS.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish CI summary
+        if: always()
+        run: |
+          {
+            echo "## T3.2 Phase 5 - articulated finger rig (54 joints)"
+            if [ -f out/hand_rig.json ]; then
+              python3 - <<'PY'
+          import json
+          p = json.load(open('out/hand_rig.json'))
+          print(f"Joints: {p['joints_before']} -> {p['joints_after']}; pose preset: {p['pose']}")
+          for side, data in p['hands'].items():
+              g = data.get('seam_gate', {})
+              print(f"- {side}: hand {data['hand_verts']} verts / {data['hand_tris']} tris; seam {g.get('inside')}/{g.get('body_vertices_near_cut')} inside")
+          PY
+            fi
+            if [ -f out/rig_qc.json ]; then
+              python3 - <<'PY'
+          import json
+          p = json.load(open('out/rig_qc.json'))
+          print("## Rig QC")
+          print(f"- body invariance vs 24-joint baseline: {p['worst']['invariance_m']:.2e} m")
+          print(f"- hand-to-hand minimum distance: {p['worst']['hand_hand_min_m']:.4f} m")
+          print(f"- hand-to-torso minimum distance: {p['worst']['hand_torso_min_m']:.4f} m")
+          print(f"- finger pose drift in hand frame across the clip: {p['finger_pose_rigid_in_hand_frame_m']:.2e} m")
+          print(f"- gates: {json.dumps(p['pass'])}")
+          PY
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

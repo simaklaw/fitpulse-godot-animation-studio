@@ -26,6 +26,10 @@ def qrot(q,v):
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("glb"); ap.add_argument("bone_map")
     ap.add_argument("--exercise",default="bodyweight_squat"); ap.add_argument("--json",default="")
+    ap.add_argument("--finger-rig",action="store_true",
+                    help="Phase 5 contract: 24 locked body joints plus exactly 30 declared finger joints "
+                         "(15 per hand, order index/middle/ring/pinky/thumb x 1..3). Nothing is relaxed: "
+                         "the body joint set must still match exactly and every extra joint must be declared.")
     a=ap.parse_args(); doc,b=read_glb(a.glb); nodes=doc["nodes"]
     name={i:n.get("name","") for i,n in enumerate(nodes)}
     parent={c:i for i,n in enumerate(nodes) for c in n.get("children",[])}
@@ -51,11 +55,26 @@ def main():
     def gate(nm,ok,val): gates.append({"name":nm,"pass":bool(ok),"value":val}); print("GATE %s %s %s"%(nm,"PASS" if ok else "FAIL",val))
     skins=doc.get("skins",[]); anims=doc.get("animations",[])
     gate("skins==1",len(skins)==1,len(skins))
-    gate("joints==24",bool(skins) and len(skins[0]["joints"])==24,len(skins[0]["joints"]) if skins else 0)
-    actual_joint_names={name[i] for i in skins[0]["joints"]} if skins else set()
-    gate("exact locked target joint names",actual_joint_names==expected_joint_names,sorted(actual_joint_names ^ expected_joint_names))
-    finger_joint_names=sorted(nm for nm in actual_joint_names if any(part in nm.lower() for part in ("finger","thumb","pinky","index","middle","ring")))
-    gate("no extra finger joints (Phase 2B)",not finger_joint_names,finger_joint_names)
+    if a.finger_rig:
+        declared_fingers={"%s%s%d"%(f,s,k) for f in ("Index","Middle","Ring","Pinky","Thumb")
+                          for s in ("Left","Right") for k in (1,2,3)}
+        joint_list=[name[i] for i in skins[0]["joints"]] if skins else []
+        body_names=[nm for nm in joint_list if nm not in declared_fingers]
+        actual_joint_names=set(joint_list)
+        gate("joints==24+30",bool(skins) and len(joint_list)==54,len(joint_list))
+        gate("exact locked target joint names (body)",set(body_names)==expected_joint_names,
+             sorted(set(body_names)^expected_joint_names))
+        gate("declared finger joints exact (30)",(actual_joint_names-declared_fingers)==set(body_names)
+             and len(actual_joint_names&declared_fingers)==30,
+             sorted(actual_joint_names^declared_fingers^expected_joint_names))
+        gate("first 24 joints keep the body order",joint_list[:24]==[nm for nm in joint_list if nm in expected_joint_names],
+             len([nm for nm in joint_list if nm in expected_joint_names]))
+    else:
+        gate("joints==24",bool(skins) and len(skins[0]["joints"])==24,len(skins[0]["joints"]) if skins else 0)
+        actual_joint_names={name[i] for i in skins[0]["joints"]} if skins else set()
+        gate("exact locked target joint names",actual_joint_names==expected_joint_names,sorted(actual_joint_names ^ expected_joint_names))
+        finger_joint_names=sorted(nm for nm in actual_joint_names if any(part in nm.lower() for part in ("finger","thumb","pinky","index","middle","ring")))
+        gate("no extra finger joints (Phase 2B)",not finger_joint_names,finger_joint_names)
     gate("animations==1",len(anims)==1,len(anims))
     if len(anims)==1:
         an=anims[0]
@@ -78,7 +97,16 @@ def main():
                     hw=[tuple(ppos[k]+qrot(prot,[pscl[k]*v[k] for k in range(3)])[k] for k in range(3)) for v in vs]
                     if len(hw)>1: sp=math.dist(hw[0],hw[-1])
             elif p=="scale": sn.add(ni)
-        gate("rot==mapped",{name[i] for i in rn}==expected,sorted({name[i] for i in rn}^expected))
+        rot_names={name[i] for i in rn}
+        if a.finger_rig:
+            # every mapped body bone must be rotated; the only extra rotation channels
+            # allowed are the declared finger joints, and they must all be present
+            gate("rot==mapped body",rot_names&expected==expected,sorted((rot_names&expected)^expected))
+            gate("rot channels only mapped + declared fingers",
+                 (rot_names-expected)==declared_fingers,
+                 sorted((rot_names-expected)^declared_fingers))
+        else:
+            gate("rot==mapped",rot_names==expected,sorted(rot_names^expected))
         gate("trans only Hips",{name[i] for i in tn}=={"Hips"},sorted(name[i] for i in tn))
         gate("no scale",not sn,len(sn)); gate("finite",fin,fin); gate("normalized",norm,norm)
         gate("rest y [0.6,1.2]m",0.6<=hpos[1]<=1.2,round(hpos[1],4))
