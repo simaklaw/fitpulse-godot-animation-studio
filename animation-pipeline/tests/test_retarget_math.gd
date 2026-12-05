@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_test_parent_local_reconstruction()
 	_test_offset_accounts_for_skeleton_world_frames()
 	_test_offset_is_not_swing_only()
+	_test_segment_direction_alignment()
 	print("RETARGET MATH TESTS: %s" % ("PASS" if failures == 0 else "FAIL"))
 	quit(0 if failures == 0 else 1)
 
@@ -71,3 +72,13 @@ func _test_offset_is_not_swing_only() -> void:
 	var swing_only := RetargetMath.retarget_global((swing * source_rest).normalized(),offset)
 	_check(RetargetMath.angular_distance_degrees(full_result,swing_only) > 10.0,"twist component is retained (not swing-only)")
 
+
+func _test_segment_direction_alignment() -> void:
+	var target_rest_global := (Quaternion(Vector3.UP, deg_to_rad(28.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-17.0))).normalized()
+	var target_rest_direction := (target_rest_global * Vector3.DOWN).normalized()
+	var source_pose_direction := Vector3(0.31, -0.62, 0.72).normalized()
+	var aligned_global := RetargetMath.align_bone_global_to_segment(target_rest_direction, source_pose_direction, target_rest_global)
+	var target_local_segment := (target_rest_global.inverse() * target_rest_direction).normalized()
+	var actual_direction := (aligned_global * target_local_segment).normalized()
+	_check(actual_direction.angle_to(source_pose_direction) <= deg_to_rad(0.01), "segment-direction remap aligns target bone axis to source mocap segment")
+	_check(absf(aligned_global.length() - 1.0) <= 0.00001, "segment-direction remap returns a normalized quaternion")
