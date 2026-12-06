@@ -63,6 +63,8 @@ jobs:
         run: |
           mkdir -p .godot/imported out
           cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+      - name: Test inverse-bind matrix math (Godot runtime)
+        run: godot --headless --path . --script animation-pipeline/tests/test_t33_rebind_math.gd
       - name: Test report contract
         run: python3 animation-pipeline/tests/test_t33_audit_contract.py -v
       - name: Test local rest-space analysis
