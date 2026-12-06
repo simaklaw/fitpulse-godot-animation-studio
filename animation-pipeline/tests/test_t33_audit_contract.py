@@ -41,6 +41,13 @@ def assess(report):
     assert "parent_chain_gaps" in mapping
     assert "rest_segment_metrics" in report
     assert "landmark_alignment" in report
+    assert "skin_weight_inventory" in report.get("mesh_inventory", {}).get("meshy", [{}])[0]
+    skin = report["mesh_inventory"]["meshy"][0]["skin_weight_inventory"]
+    if skin.get("available"):
+        assert skin["skin_bind_count"] == len(skin["skin_bindings"])
+        assert skin["used_skin_bind_count"] + len(skin["unused_skin_bind_indices"]) == skin["skin_bind_count"]
+        assert skin["invalid_bone_index_count"] >= 0
+        assert skin["surface_array_length_mismatch_count"] >= 0
     assert_landmark_track_counts(report)
     return "POTENTIALLY_COMPATIBLE"
 
@@ -73,6 +80,7 @@ class AuditContractTests(unittest.TestCase):
                 "parent_chain_gaps": [],
             },
             "rest_segment_metrics": {"segment_count": 17, "median_target_to_source_scale_ratio": 100.0},
+            "mesh_inventory": {"animstack": [], "meshy": [{"has_skin_resource": True, "surface_count": 1, "skin_weight_inventory": {"available": True, "skin_bind_count": 2, "skin_bindings": [{}, {}], "used_skin_bind_count": 2, "unused_skin_bind_indices": [], "invalid_bone_index_count": 0, "surface_array_length_mismatch_count": 0}}]},
             "landmark_alignment": {
                 "available": True,
                 "current_mapping_pairs": candidate_rows,

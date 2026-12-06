@@ -90,7 +90,7 @@ func _initialize() -> void:
   elif pair.parent_chain_status == "MISMATCH": parent_chain_mismatches.append({"animstack_bone":pair.animstack_bone,"meshy_bone":pair.meshy_bone,"expected_target_parent":pair.expected_target_parent,"actual_target_parent":pair.target_parent})
  var rest_metrics := _rest_segment_metrics(pairs,source_index,target_index,ss,ts,source_to_target)
  var landmark_metrics := _landmark_alignment_metrics(pairs,source_index,target_index,ss,ts,source_track_counts)
- var source_meshes := _mesh_inventory(src); var target_meshes := _mesh_inventory(dst)
+ var source_meshes := _mesh_inventory(src,ss); var target_meshes := _mesh_inventory(dst,ts)
  var map_ok := missing_source.is_empty() and missing_target.is_empty()
  var report := {
   "schema_version":1,"task":"T3.3_MESHY_ON_ANIMSTACK_SKELETON_READ_ONLY_AUDIT","read_only":true,
@@ -145,13 +145,141 @@ func _bone_inventory(s:Skeleton3D)->Array:
   var p:=s.get_bone_parent(i)
   out.append({"name":str(s.get_bone_name(i)),"index":i,"parent":"" if p<0 else str(s.get_bone_name(p)),"rest_local_origin":_vec(s.get_bone_rest(i).origin),"rest_global_origin":_vec(s.get_bone_global_rest(i).origin)})
  return out
-func _mesh_inventory(n:Node)->Array:
+func _mesh_inventory(n:Node,skeleton:Skeleton3D)->Array:
  var out:Array=[]
  if n is MeshInstance3D:
   var m:=n as MeshInstance3D
-  out.append({"path":str(n.get_path()),"surface_count":0 if m.mesh==null else m.mesh.get_surface_count(),"has_skin_resource":m.skin!=null,"skeleton_path":str(m.skeleton)})
- for c in n.get_children(): out.append_array(_mesh_inventory(c))
+  var skin_report:Dictionary={"available":false,"reason":"mesh missing"}
+  if m.mesh!=null:
+   skin_report=_skin_weight_inventory(m.mesh,m.skin,skeleton)
+  out.append({"path":str(n.get_path()),"surface_count":0 if m.mesh==null else m.mesh.get_surface_count(),"has_skin_resource":m.skin!=null,"skeleton_path":str(m.skeleton),"skin_weight_inventory":skin_report})
+ for c in n.get_children(): out.append_array(_mesh_inventory(c,skeleton))
  return out
+func _skin_weight_inventory(mesh:Mesh,skin:Skin,skeleton:Skeleton3D)->Dictionary:
+ if skin==null:
+  return {"available":false,"reason":"Skin resource missing","surface_count":mesh.get_surface_count()}
+ var bind_count:=skin.get_bind_count()
+ var bind_records:Array=[]
+ var bind_resolved:Array[bool]=[]
+ var bind_stats:Array=[]
+ for bind_index in bind_count:
+  var bind_bone_index:=skin.get_bind_bone(bind_index)
+  var bind_name:=str(skin.get_bind_name(bind_index))
+  var resolved_index:=-1
+  if bind_name!="":
+   resolved_index=skeleton.find_bone(StringName(bind_name))
+  elif bind_bone_index>=0 and bind_bone_index<skeleton.get_bone_count():
+   resolved_index=bind_bone_index
+  var resolved_name:=""
+  if resolved_index>=0:
+   resolved_name=str(skeleton.get_bone_name(resolved_index))
+  var bind_pose:=skin.get_bind_pose(bind_index)
+  bind_records.append({"bind_index":bind_index,"bind_bone_index":bind_bone_index,"bind_name":bind_name,"resolved_skeleton_bone_index":resolved_index,"resolved_skeleton_bone_name":resolved_name,"resolves_to_skeleton_bone":resolved_index>=0,"bind_pose_origin":_vec(bind_pose.origin),"bind_pose_basis_determinant":bind_pose.basis.determinant()})
+  bind_resolved.append(resolved_index>=0)
+  bind_stats.append({"bind_index":bind_index,"weighted_vertex_count":0,"nonzero_influence_count":0,"total_weight":0.0})
+ var surfaces:Array=[]
+ var total_vertices:=0
+ var total_weighted_vertices:=0
+ var vertices_without_weights:=0
+ var total_nonzero_influences:=0
+ var invalid_bone_index_count:=0
+ var unresolved_bound_influence_count:=0
+ var invalid_weight_value_count:=0
+ var non_normalized_weight_sum_vertex_count:=0
+ var weight_sum_min:=INF
+ var weight_sum_max:=0.0
+ var weight_sum_total:=0.0
+ var max_influences_per_vertex:=0
+ var has_any_skin_arrays:=false
+ for surface_index in mesh.get_surface_count():
+  var format:=mesh.surface_get_format(surface_index)
+  var has_bones:=(format & Mesh.ARRAY_FORMAT_BONES)!=0
+  var has_weights:=(format & Mesh.ARRAY_FORMAT_WEIGHTS)!=0
+  var influences_per_vertex:=8 if (format & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)!=0 else 4
+  var arrays:=mesh.surface_get_arrays(surface_index)
+  var vertices=arrays[Mesh.ARRAY_VERTEX] if arrays.size()>Mesh.ARRAY_VERTEX else null
+  var vertex_count:=vertices.size() if vertices is PackedVector3Array else 0
+  var bone_values=arrays[Mesh.ARRAY_BONES] if arrays.size()>Mesh.ARRAY_BONES else null
+  var weight_values=arrays[Mesh.ARRAY_WEIGHTS] if arrays.size()>Mesh.ARRAY_WEIGHTS else null
+  var bone_array_size:=0 if bone_values==null else bone_values.size()
+  var weight_array_size:=0 if weight_values==null else weight_values.size()
+  var expected_array_size:=vertex_count*influences_per_vertex
+  var arrays_match:=has_bones and has_weights and bone_array_size==expected_array_size and weight_array_size==expected_array_size
+  var surface_weighted_vertices:=0
+  var surface_influences:=0
+  var surface_invalid_indices:=0
+  var surface_unresolved_binds:=0
+  var surface_invalid_weights:=0
+  if has_bones or has_weights:
+   has_any_skin_arrays=true
+  var safe_slots:=min(bone_array_size,weight_array_size)
+  for vertex_index in vertex_count:
+   var vertex_weight_sum:=0.0
+   var vertex_influences:=0
+   var vertex_bind_seen:={}
+   for slot in influences_per_vertex:
+    var offset:=vertex_index*influences_per_vertex+slot
+    if offset>=safe_slots:
+     continue
+    var weight:=float(weight_values[offset])
+    if not is_finite(weight) or weight < -0.000001 or weight > 1.000001:
+     invalid_weight_value_count+=1
+     surface_invalid_weights+=1
+     continue
+    if weight<=0.000001:
+     continue
+    vertex_weight_sum+=weight
+    vertex_influences+=1
+    total_nonzero_influences+=1
+    surface_influences+=1
+    var raw_bone:=float(bone_values[offset])
+    var bone_index:=int(round(raw_bone))
+    if abs(raw_bone-float(bone_index))>0.0001 or bone_index<0 or bone_index>=bind_count:
+     invalid_bone_index_count+=1
+     surface_invalid_indices+=1
+     continue
+    if not bind_resolved[bone_index]:
+     unresolved_bound_influence_count+=1
+     surface_unresolved_binds+=1
+    var stat:Dictionary=bind_stats[bone_index]
+    stat.nonzero_influence_count=int(stat.nonzero_influence_count)+1
+    stat.total_weight=float(stat.total_weight)+weight
+    if not vertex_bind_seen.has(bone_index):
+     stat.weighted_vertex_count=int(stat.weighted_vertex_count)+1
+     vertex_bind_seen[bone_index]=true
+    bind_stats[bone_index]=stat
+   if vertex_influences>0:
+    surface_weighted_vertices+=1
+    total_weighted_vertices+=1
+    weight_sum_min=min(weight_sum_min,vertex_weight_sum)
+    weight_sum_max=max(weight_sum_max,vertex_weight_sum)
+    weight_sum_total+=vertex_weight_sum
+    if abs(vertex_weight_sum-1.0)>0.02:
+     non_normalized_weight_sum_vertex_count+=1
+   else:
+    vertices_without_weights+=1
+   max_influences_per_vertex=max(max_influences_per_vertex,vertex_influences)
+  total_vertices+=vertex_count
+  surfaces.append({"surface_index":surface_index,"vertex_count":vertex_count,"has_bone_indices":has_bones,"has_bone_weights":has_weights,"influences_per_vertex":influences_per_vertex,"bone_array_size":bone_array_size,"weight_array_size":weight_array_size,"expected_array_size":expected_array_size,"array_lengths_match":arrays_match,"weighted_vertex_count":surface_weighted_vertices,"nonzero_influence_count":surface_influences,"invalid_bone_index_count":surface_invalid_indices,"unresolved_bound_influence_count":surface_unresolved_binds,"invalid_weight_value_count":surface_invalid_weights})
+ var bindings_with_usage:Array=[]
+ var unused_bindings:Array=[]
+ var unresolved_bindings:Array=[]
+ for bind_index in bind_count:
+  var record:Dictionary=bind_records[bind_index]
+  var stat:Dictionary=bind_stats[bind_index]
+  record["weighted_vertex_count"]=stat.weighted_vertex_count
+  record["nonzero_influence_count"]=stat.nonzero_influence_count
+  record["total_weight"]=stat.total_weight
+  bindings_with_usage.append(record)
+  if int(stat.weighted_vertex_count)==0:
+   unused_bindings.append(bind_index)
+  if not bool(record.resolves_to_skeleton_bone):
+   unresolved_bindings.append(bind_index)
+ var invalid_surface_arrays:=0
+ for surface in surfaces:
+  if not surface.array_lengths_match:
+   invalid_surface_arrays+=1
+ return {"available":true,"surface_count":mesh.get_surface_count(),"skin_bind_count":bind_count,"skin_bindings":bindings_with_usage,"used_skin_bind_count":bind_count-unused_bindings.size(),"unused_skin_bind_indices":unused_bindings,"unresolved_skin_bind_indices":unresolved_bindings,"surface_skin_arrays_present":has_any_skin_arrays,"surfaces":surfaces,"total_vertex_count":total_vertices,"weighted_vertex_count":total_weighted_vertices,"vertices_without_nonzero_weights":vertices_without_weights,"nonzero_influence_count":total_nonzero_influences,"max_influences_per_vertex":max_influences_per_vertex,"weight_sum_min":0.0 if total_weighted_vertices==0 else weight_sum_min,"weight_sum_max":weight_sum_max,"weight_sum_average":0.0 if total_weighted_vertices==0 else weight_sum_total/float(total_weighted_vertices),"vertices_with_weight_sum_outside_0_98_to_1_02":non_normalized_weight_sum_vertex_count,"invalid_bone_index_count":invalid_bone_index_count,"unresolved_bound_influence_count":unresolved_bound_influence_count,"invalid_weight_value_count":invalid_weight_value_count,"surface_array_length_mismatch_count":invalid_surface_arrays,"interpretation":"Read-only inventory of existing surface bone/weight arrays and Skin bind table; no vertex, bind pose, or weight data is changed."}
 func _parent_match_count(pairs:Array)->int:
  var n:=0
  for p in pairs:
