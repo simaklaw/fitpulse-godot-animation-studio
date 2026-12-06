@@ -79,6 +79,20 @@ func _run() -> void:
 		_fail("ROOT_ANCHOR_BONES_MISSING")
 		return
 
+	# Godot 4.6+ defaults MeshInstance3D.skeleton to an empty NodePath.
+	# Explicitly bind the imported target mesh to its actual Skeleton3D and
+	# force the setter to register the SkinReference before attempting a bake.
+	var target_skeleton_path := target_mesh.get_path_to(target_skeleton)
+	target_mesh.skeleton = target_skeleton_path
+	target_mesh.skin = target_mesh.skin
+	await process_frame
+	if target_mesh.get_node_or_null(target_mesh.skeleton) != target_skeleton:
+		_fail("TARGET_SKELETON_PATH_DID_NOT_RESOLVE: path=%s" % str(target_mesh.skeleton))
+		return
+	if target_mesh.get_skin_reference() == null:
+		_fail("TARGET_SKIN_REFERENCE_NOT_REGISTERED: path=%s skin=%s" % [str(target_mesh.skeleton), str(target_mesh.skin)])
+		return
+
 	# Capture the original target mesh's rest deformation before changing its
 	# skeleton binding. The imported GLB scene remains an in-memory instance.
 	var original_baked := target_mesh.bake_mesh_from_current_skeleton_pose()
