@@ -107,6 +107,7 @@ def analyze_mapping(report,mapping,label):
             "aligned_local_basis_delta_degrees":_angle_degrees(aligned_rot,target_local["r"])
         })
     return {"label":label,"pairs":rows,
+                "root_anchor_translation_target_units":root_translation,
                 "parent_chain_mismatch_count":sum(not r.get("parent_chain_compatible",False) for r in rows if "parent_chain_compatible" in r)}
 
 def analyze(report):
@@ -114,12 +115,14 @@ def analyze(report):
     candidate=dict(current)
     candidate.pop("spine_02",None); candidate.pop("spine_03",None)
     candidate["spine_04"]="Spine01"; candidate["spine_05"]="Spine"
+    current_result=analyze_mapping(report,current,"current bone map")
+    candidate_result=analyze_mapping(report,candidate,"spine_01->Spine02, spine_04->Spine01, spine_05->Spine")
     return {
         "schema_version":2,"task":"T3.3_PARENT_FRAME_ALIGNED_REST_SPACE_DIAGNOSTIC","read_only":True,
         "scale_target_units_per_source_unit":report["landmark_alignment"]["estimated_target_to_source_scale"],
-        "root_anchor_translation_target_units":root_translation,
-        "current_mapping":analyze_mapping(report,current,"current bone map"),
-        "track_preserving_spine_candidate":analyze_mapping(report,candidate,"spine_01->Spine02, spine_04->Spine01, spine_05->Spine"),
+        "root_anchor_translation_target_units":current_result["root_anchor_translation_target_units"],
+        "current_mapping":current_result,
+        "track_preserving_spine_candidate":candidate_result,
         "interpretation":("Source basis scale is removed before rigid-transform math. Source local offsets are rotated "
           "from the source mapped-parent frame into the target-parent frame using the mapped root alignment. "
           "These are rest-space correction measurements, not deformation errors or proof of compatibility. "

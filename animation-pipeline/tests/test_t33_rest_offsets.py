@@ -2,7 +2,7 @@
 import sys
 import unittest
 sys.path.insert(0,"animation-pipeline/tools")
-from analyze_t33_rest_offsets import analyze_mapping
+from analyze_t33_rest_offsets import analyze_mapping, analyze
 
 def bone(name,parent,origin,basis=None,tracks=0):
     basis=basis or [[1,0,0],[0,1,0],[0,0,1]]
@@ -56,6 +56,16 @@ class RestOffsetTests(unittest.TestCase):
         root = result["pairs"][0]
         self.assertAlmostEqual(root["aligned_local_translation_delta_cm"], 0.0)
         self.assertEqual(root["aligned_source_local_origin_cm"], [250.0, 0.0, 0.0])
+
+
+    def test_analyze_reports_root_translation_without_scope_error(self):
+        r = self.report()
+        r["source_skeleton"]["bones"][0]["rest_global_transform"]["origin"] = [1, 0, 0]
+        r["target_skeleton"]["bones"][0]["rest_global_transform"]["origin"] = [250, 0, 0]
+        r["bone_mapping"] = {"pairs": [{"animstack_bone": "root", "meshy_bone": "hips"}]}
+        result = analyze(r)
+        self.assertEqual(result["root_anchor_translation_target_units"], [150.0, 0.0, 0.0])
+        self.assertEqual(result["current_mapping"]["root_anchor_translation_target_units"], [150.0, 0.0, 0.0])
 
     def test_preserves_source_track_count(self):
         pair=analyze_mapping(self.report(),{"parent":"spine","child":"head"},"fixture")["pairs"][1]
