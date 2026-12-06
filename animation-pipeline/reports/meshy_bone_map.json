@@ -1,0 +1,53 @@
+{
+  "task": "T2.3-rig-validation",
+  "source_character": "characters/meshy/meshy_rigged.glb",
+  "source_branch": "agent-b/T2.2-meshy-rig-gate",
+  "source_blob_sha": "56a40b63376b32af3f30ebef6e4750affe6e7b97",
+  "target_skeleton_style": "UE (SportDemoAnimPack)",
+  "notes": [
+    "Сверять позвоночник по иерархии: Spine02 = нижняя кость, Spine = верхняя.",
+    "Корень Armature имеет scale 0.01, трансляции костей в см — нормализовать единицы перед ретаргетом.",
+    "Переносить только rotation (+ translation на Hips); translation/scale треки из пака на прочие кости не копировать.",
+    "Twist-кости пака игнорировать. Пальцев у Meshy нет — unmapped осознанно.",
+    "Клип running из Meshy удаляется при ретаргет."
+  ],
+  "bone_map": [
+    {"meshy": "Hips",          "ue": "pelvis",       "chain": "root"},
+    {"meshy": "Spine02",       "ue": "spine_01",     "chain": "spine"},
+    {"meshy": "Spine01",       "ue": "spine_02",     "chain": "spine"},
+    {"meshy": "Spine",         "ue": "spine_03",     "chain": "spine"},
+    {"meshy": "neck",          "ue": "neck_01",      "chain": "spine"},
+    {"meshy": "Head",          "ue": "head",         "chain": "spine"},
+    {"meshy": "head_end",      "ue": null,           "chain": "spine"},
+    {"meshy": "headfront",     "ue": null,           "chain": "spine"},
+    {"meshy": "LeftShoulder",  "ue": "clavicle_l",   "chain": "arm_l"},
+    {"meshy": "LeftArm",       "ue": "upperarm_l",   "chain": "arm_l"},
+    {"meshy": "LeftForeArm",   "ue": "lowerarm_l",   "chain": "arm_l"},
+    {"meshy": "LeftHand",      "ue": "hand_l",       "chain": "arm_l"},
+    {"meshy": "RightShoulder", "ue": "clavicle_r",   "chain": "arm_r"},
+    {"meshy": "RightArm",      "ue": "upperarm_r",   "chain": "arm_r"},
+    {"meshy": "RightForeArm",  "ue": "lowerarm_r",   "chain": "arm_r"},
+    {"meshy": "RightHand",     "ue": "hand_r",       "chain": "arm_r"},
+    {"meshy": "LeftUpLeg",     "ue": "thigh_l",      "chain": "leg_l"},
+    {"meshy": "LeftLeg",       "ue": "calf_l",       "chain": "leg_l"},
+    {"meshy": "LeftFoot",      "ue": "foot_l",       "chain": "leg_l"},
+    {"meshy": "LeftToeBase",   "ue": "ball_l",       "chain": "leg_l"},
+    {"meshy": "RightUpLeg",    "ue": "thigh_r",      "chain": "leg_r"},
+    {"meshy": "RightLeg",      "ue": "calf_r",       "chain": "leg_r"},
+    {"meshy": "RightFoot",     "ue": "foot_r",       "chain": "leg_r"},
+    {"meshy": "RightToeBase",  "ue": "ball_r",       "chain": "leg_r"}
+  ],
+  "unmapped_pack_bones": {
+    "fingers": "thumb/index/middle/ring/pinky_* — у Meshy отсутствуют (критично для хвата)",
+    "twist": "*_twist_* — игнорируются по решению по ретаргету",
+    "other": "scapula, jaw, IK, root — не переносятся"
+  },
+  "unmapped_meshy_bones": ["head_end", "headfront"],
+  "verdict": "GO_CONDITIONAL",
+  "go_scope": ["bodyweight_squat"],
+  "conditions": [
+    "нормализация scale/единиц + тест root motion",
+    "визуальный чек rest pose владельцем до production-ready",
+    "риск отсутствия пальцев зафиксирован для упражнений с хватом"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "exerciseId": "pull_up",
+  "generatedFrom": {
+    "repository": "simaklaw/fitpulse-godot-animation-studio",
+    "commit": "1c67e67b7d464122c904a25dacf462d17206f768",
+    "workflowRunId": 40668509852
+  },
+  "video": {
+    "width": 720,
+    "height": 720,
+    "fps": 30,
+    "frames": 72,
+    "durationSeconds": 2.4,
+    "loopSeamMaxMeanAbsoluteRgbDifference": 3.0
+  },
+  "sourceAssets": [
+    {
+      "asset": "elvs_male_athletic_tank1 / elvs_ladies_tank1",
+      "author": "Elvaerwyn",
+      "license": "CC-BY (as listed by MakeHuman Community)",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+      "attribution": "Athletic tank tops: Elvaerwyn, MakeHuman Community Shirts 03 asset pack (CC-BY, as listed by the pack index)."
+    },
+    {
+      "asset": "cortu_jeans_shorts",
+      "author": "Cortu",
+      "license": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/pants01.html"
+    },
+    {
+      "asset": "cortu_short_messy_hair / elvs_reverse_french_braid_bun",
+      "authors": [
+        "Cortu",
+        "Elvaerwyn"
+      ],
+      "license": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/hair01.html"
+    },
+    {
+      "asset": "punkduck_running_shoes_01",
+      "author": "Punkduck",
+      "license": "CC-BY (as listed by MakeHuman Community)",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/shoes02.html",
+      "attribution": "Running shoes: Punkduck, MakeHuman Community Shoes 02 asset pack (CC-BY, as listed by the pack index)."
+    }
+  ],
+  "profiles": {
+    "male": {
+      "video": "assets/fitpulse/pull-up/male/pull_up.mp4",
+      "poster": "assets/fitpulse/pull-up/male/poster.png",
+      "videoSha256": "eac6509366fc732002f67c610b80f9d07c19a6cd28f2739a07f8fca55e21c82d",
+      "posterSha256": "46c6c9b99a09b50ba23db16a9ce8feeab75526fedc36f4df495ff8c4ede72548",
+      "videoBytes": 76840,
+      "loopSeamMeanAbsoluteRgbDifference": 0.2626
+    },
+    "female": {
+      "video": "assets/fitpulse/pull-up/female/pull_up.mp4",
+      "poster": "assets/fitpulse/pull-up/female/poster.png",
+      "videoSha256": "3376822e1158c8a0caf824bd77cf7212db29a22507ad8f786c97fe26ba3a9ff6",
+      "posterSha256": "6ba2f17a4bce0196d6990c4cc435821c527f0f16a5e73642e301bce9d82271c3",
+      "videoBytes": 69899,
+      "loopSeamMeanAbsoluteRgbDifference": 0.2532
+    }
+  }
+}

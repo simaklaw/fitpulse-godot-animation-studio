@@ -1,0 +1,44 @@
+name: Inspect Meshy Rig
+
+on:
+  push:
+    branches:
+      - agent-b/T2.2-meshy-rig-gate
+    paths:
+      - "characters/meshy/meshy_rigged.glb"
+      - "characters/meshy/README.md"
+      - "animation-pipeline/tools/inspect_character_glb.py"
+      - ".github/workflows/inspect-meshy-rig.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Inspect skinned humanoid GLB
+        run: |
+          set -o pipefail
+          python animation-pipeline/tools/inspect_character_glb.py \
+            characters/meshy/meshy_rigged.glb \
+            --require-skin \
+            --json | tee rig-report.json
+
+      - name: Upload inspection report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: meshy-rig-inspection
+          path: rig-report.json
+          if-no-files-found: ignore
