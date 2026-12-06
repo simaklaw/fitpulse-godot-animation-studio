@@ -6,6 +6,8 @@ on:
       - ".github/workflows/t33-meshy-on-animstack-audit.yml"
       - "animation-pipeline/tools/audit_meshy_on_animstack_skeleton.gd"
       - "animation-pipeline/tests/test_t33_audit_contract.py"
+      - "animation-pipeline/tests/test_t33_rest_offsets.py"
+      - "animation-pipeline/tools/analyze_t33_rest_offsets.py"
       - "animation-pipeline/reports/meshy_v2_bone_map.json"
       - "characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb"
       - "assets sport/*.scn"
@@ -59,6 +61,8 @@ jobs:
           cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
       - name: Test report contract
         run: python3 animation-pipeline/tests/test_t33_audit_contract.py -v
+      - name: Test local rest-space analysis
+        run: python3 animation-pipeline/tests/test_t33_rest_offsets.py -v
       - name: Inspect source and target skeletons (read-only)
         run: |
           set -euo pipefail
@@ -69,6 +73,11 @@ jobs:
             --map animation-pipeline/reports/meshy_v2_bone_map.json \
             --report out/t33_skeleton_compatibility.json 2>&1 | tee out/audit.log
           test "${PIPESTATUS[0]}" -eq 0
+      - name: Analyze local rest-space offsets (read-only)
+        run: |
+          python3 animation-pipeline/tools/analyze_t33_rest_offsets.py \\
+            --input out/t33_skeleton_compatibility.json \\
+            --output out/t33_local_rest_offsets.json
       - name: Verify the audit changed no assets
         run: |
           python3 - <<'PY'
@@ -80,7 +89,11 @@ jobs:
           assert not a["skin_weights_modified"]
           assert not a["animation_modified"]
           assert not a["production_asset_created"]
-          print(json.dumps(a,indent=2))
+          q=json.load(open("out/t33_local_rest_offsets.json"))
+          assert q["read_only"] is True
+          assert q["current_mapping"]["pairs"]
+          assert q["track_preserving_spine_candidate"]["pairs"]
+          print(json.dumps({"assessment":a,"rest_offset_diagnostics":q},indent=2))
           PY
       - name: Publish summary
         if: always()
@@ -93,6 +106,7 @@ jobs:
           name: t33-meshy-on-animstack-skeleton-audit
           path: |
             out/t33_skeleton_compatibility.json
+            out/t33_local_rest_offsets.json
             out/audit.log
           if-no-files-found: warn
           retention-days: 14
