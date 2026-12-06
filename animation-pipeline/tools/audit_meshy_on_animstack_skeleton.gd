@@ -35,7 +35,7 @@ func _initialize() -> void:
   var lower := name.to_lower(); var is_finger := false
   for token in tokens:
    if lower.contains(token): is_finger = true
-  var item := {"name":name,"index":i,"parent":parent_name,"rest_local_origin":_vec(ss.get_bone_rest(i).origin),"rest_global_origin":_vec(ss.get_bone_global_rest(i).origin),"animation_tracks":tracks.size(),"track_paths":tracks}
+  var item := {"name":name,"index":i,"parent":parent_name,"rest_local_origin":_vec(ss.get_bone_rest(i).origin),"rest_global_origin":_vec(ss.get_bone_global_rest(i).origin),"rest_global_transform":_transform(ss.get_bone_global_rest(i)),"animation_tracks":tracks.size(),"track_paths":tracks}
   source_bones.append(item)
   source_track_counts[name] = tracks.size()
   if is_finger: finger_bones.append(item); finger_track_count += tracks.size()
@@ -149,7 +149,7 @@ func _bone_inventory(s:Skeleton3D)->Array:
  var out:Array=[]
  for i in s.get_bone_count():
   var p:=s.get_bone_parent(i)
-  out.append({"name":str(s.get_bone_name(i)),"index":i,"parent":"" if p<0 else str(s.get_bone_name(p)),"rest_local_origin":_vec(s.get_bone_rest(i).origin),"rest_global_origin":_vec(s.get_bone_global_rest(i).origin)})
+  out.append({"name":str(s.get_bone_name(i)),"index":i,"parent":"" if p<0 else str(s.get_bone_name(p)),"rest_local_origin":_vec(s.get_bone_rest(i).origin),"rest_global_origin":_vec(s.get_bone_global_rest(i).origin),"rest_global_transform":_transform(s.get_bone_global_rest(i))})
  return out
 func _mesh_inventory(n:Node,skeleton:Skeleton3D)->Array:
  var out:Array=[]
@@ -218,7 +218,7 @@ func _skin_weight_inventory(mesh:Mesh,skin:Skin,skeleton:Skeleton3D)->Dictionary
   if resolved_index>=0:
    resolved_name=str(skeleton.get_bone_name(resolved_index))
   var bind_pose:=skin.get_bind_pose(bind_index)
-  bind_records.append({"bind_index":bind_index,"bind_bone_index":bind_bone_index,"bind_name":bind_name,"resolved_skeleton_bone_index":resolved_index,"resolved_skeleton_bone_name":resolved_name,"resolves_to_skeleton_bone":resolved_index>=0,"bind_pose_origin":_vec(bind_pose.origin),"bind_pose_basis_determinant":bind_pose.basis.determinant()})
+  bind_records.append({"bind_index":bind_index,"bind_bone_index":bind_bone_index,"bind_name":bind_name,"resolved_skeleton_bone_index":resolved_index,"resolved_skeleton_bone_name":resolved_name,"resolves_to_skeleton_bone":resolved_index>=0,"bind_pose_origin":_vec(bind_pose.origin),"bind_pose_basis_determinant":bind_pose.basis.determinant(),"bind_pose_transform":_transform(bind_pose)})
   bind_resolved.append(resolved_index>=0)
   bind_stats.append({"bind_index":bind_index,"weighted_vertex_count":0,"nonzero_influence_count":0,"total_weight":0.0})
  var surfaces:Array=[]
@@ -439,6 +439,7 @@ func _landmark_pair(source_name:String,target_name:String,source_index:Dictionar
  var delta:=target_pos-predicted
  return {"animstack_bone":source_name,"meshy_bone":target_name,"source_track_count":int(source_track_counts.get(source_name,0)),"predicted_target_origin":_vec(predicted),"actual_target_origin":_vec(target_pos),"residual_vector":_vec(delta),"residual_distance":delta.length()}
 func _vec(v:Vector3)->Array: return [v.x,v.y,v.z]
+func _transform(t:Transform3D)->Dictionary: return {"basis_x":_vec(t.basis.x),"basis_y":_vec(t.basis.y),"basis_z":_vec(t.basis.z),"origin":_vec(t.origin),"determinant":t.basis.determinant()}
 func _write(path:String,data:Dictionary)->void:
  var f:=FileAccess.open(path,FileAccess.WRITE)
  if f: f.store_string(JSON.stringify(data,"  "))

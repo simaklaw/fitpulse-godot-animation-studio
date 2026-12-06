@@ -51,6 +51,8 @@ def assess(report):
     assert "parent_chain_gaps" in mapping
     assert "rest_segment_metrics" in report
     assert "landmark_alignment" in report
+    assert "rest_global_transform" in report.get("target_skeleton", {}).get("bones", [{}])[0]
+    assert "bind_pose_transform" in report.get("mesh_inventory", {}).get("meshy", [{}])[0].get("skin_weight_inventory", {}).get("skin_bindings", [{}])[0]
     assert "skin_rebind_mapping" in report
     assert report["assessment"]["skin_rebind_compatibility"] == report["skin_rebind_mapping"]["status"]
     assert report["skin_rebind_mapping"]["status"] == skin_rebind_status(report["skin_rebind_mapping"])
