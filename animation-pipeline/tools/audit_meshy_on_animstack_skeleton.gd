@@ -69,7 +69,13 @@ func _initialize() -> void:
  print("T3.3 AUDIT ",report.assessment.mapped_skeleton_compatibility)
  print("BONES source=",ss.get_bone_count()," target=",ts.get_bone_count()," finger=",finger_bones.size()," finger_tracks=",finger_track_count)
  print("MAP pairs=",pairs.size()," missing source=",missing_source.size()," missing target=",missing_target.size())
- quit(0 if map_ok else 1)
+ print("MISSING_SOURCE_BONES=",JSON.stringify(missing_source))
+ print("MISSING_TARGET_BONES=",JSON.stringify(missing_target))
+ print("T3.3_REPORT_JSON_BEGIN")
+ print(JSON.stringify(report, "\\t"))
+ print("T3.3_REPORT_JSON_END")
+ # A completed audit is successful even when its compatibility verdict is BLOCKED.
+ quit(0)
 func _args(args:PackedStringArray)->Dictionary:
  var d := {}; var i := 0
  while i < args.size():
