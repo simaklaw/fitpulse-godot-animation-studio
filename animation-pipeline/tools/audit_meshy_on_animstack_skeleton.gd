@@ -40,7 +40,10 @@ func _initialize() -> void:
   if is_finger: finger_bones.append(item); finger_track_count += tracks.size()
  var pairs: Array = []; var missing_source: Array[String] = []; var missing_target: Array[String] = []
  for entry in map_doc.get("bone_map",[]):
-  var tn := str(entry.get("meshy","")); var sn := str(entry.get("ue",""))
+  # Entries with ue=null are intentionally unmapped helper bones, not missing joints.
+  var raw_target = entry.get("meshy", null); var raw_source = entry.get("ue", null)
+  if raw_target == null or raw_source == null: continue
+  var tn := str(raw_target); var sn := str(raw_source)
   if tn == "" or sn == "": continue
   var sok := source_index.has(sn); var tok := target_index.has(tn)
   if not sok: missing_source.append(sn)
