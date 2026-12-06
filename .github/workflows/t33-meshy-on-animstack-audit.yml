@@ -8,6 +8,8 @@ on:
       - "animation-pipeline/tests/test_t33_audit_contract.py"
       - "animation-pipeline/tests/test_t33_rest_offsets.py"
       - "animation-pipeline/tools/analyze_t33_rest_offsets.py"
+      - "animation-pipeline/tools/t33_rebind_math.gd"
+      - "animation-pipeline/tests/test_t33_rebind_math.gd"
       - "animation-pipeline/reports/meshy_v2_bone_map.json"
       - "characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb"
       - "assets sport/*.scn"
