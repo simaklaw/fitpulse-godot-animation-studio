@@ -63,10 +63,11 @@ jobs:
             apt-get install -y -qq python3
           fi
           python3 --version
-      - name: Install Xvfb for the real-renderer diagnostics
+      - name: Install Xvfb and the X11 client libraries for the real-renderer diagnostics
         run: |
-          apt-get install -y --no-install-recommends xvfb
-          xvfb-run --help >/dev/null 2>&1 || true
+          # The godot-ci image has no X11 client libraries, so the x11 display driver
+          # cannot start. Same package set the other rendering workflows already use.
+          apt-get install -y --no-install-recommends xvfb libxcursor1 libfontconfig1 libxkbcommon0 libxinerama1 libxi6 libgl1 libglib2.0-0
       - name: Restore Godot import-cache layout
         run: |
           mkdir -p .godot/imported out
