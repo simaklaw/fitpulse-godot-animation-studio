@@ -41,6 +41,8 @@ def assess(report):
     assert "parent_chain_gaps" in mapping
     assert "rest_segment_metrics" in report
     assert "landmark_alignment" in report
+    assert "skin_rebind_mapping" in report
+    assert report["assessment"]["skin_rebind_compatibility"] == report["skin_rebind_mapping"]["status"]
     assert "skin_weight_inventory" in report.get("mesh_inventory", {}).get("meshy", [{}])[0]
     skin = report["mesh_inventory"]["meshy"][0]["skin_weight_inventory"]
     if skin.get("available"):
@@ -81,6 +83,7 @@ class AuditContractTests(unittest.TestCase):
             },
             "rest_segment_metrics": {"segment_count": 17, "median_target_to_source_scale_ratio": 100.0},
             "mesh_inventory": {"animstack": [], "meshy": [{"has_skin_resource": True, "surface_count": 1, "skin_weight_inventory": {"available": True, "skin_bind_count": 2, "skin_bindings": [{}, {}], "used_skin_bind_count": 2, "unused_skin_bind_indices": [], "invalid_bone_index_count": 0, "surface_array_length_mismatch_count": 0}}]},
+            "skin_rebind_mapping": {"available": True, "status": "WEIGHTED_BINDS_MAPPED_REQUIRES_REST_BIND_VALIDATION", "target_weighted_bind_count": 1, "mapped_weighted_bind_count": 1, "unmapped_weighted_bind_count": 0, "unresolved_target_bind_count": 0, "unmapped_weighted_binds": []},
             "landmark_alignment": {
                 "available": True,
                 "current_mapping_pairs": candidate_rows,
@@ -116,6 +119,29 @@ class AuditContractTests(unittest.TestCase):
         report["landmark_alignment"]["candidate_spine_residuals"][0]["source_track_count"] = 0
         with self.assertRaises(AssertionError):
             assess(report)
+
+    def test_weighted_unmapped_helper_blocks_skin_rebind(self):
+        report = self.make_report()
+        report["skin_rebind_mapping"].update({
+            "status": "BLOCKED_UNMAPPED_WEIGHTED_BIND",
+            "target_weighted_bind_count": 2,
+            "mapped_weighted_bind_count": 1,
+            "unmapped_weighted_bind_count": 1,
+            "unmapped_weighted_binds": [{
+                "target_bone": "headfront",
+                "weighted_vertex_count": 2699,
+                "total_weight": 77.12,
+            }],
+        })
+        report["assessment"]["skin_rebind_compatibility"] = "BLOCKED_UNMAPPED_WEIGHTED_BIND"
+        self.assertEqual(
+            report["assessment"]["skin_rebind_compatibility"],
+            report["skin_rebind_mapping"]["status"],
+        )
+        self.assertEqual(
+            report["skin_rebind_mapping"]["unmapped_weighted_binds"][0]["target_bone"],
+            "headfront",
+        )
 
     def test_spine_candidate_search_is_reported(self):
         alignment = self.make_report()["landmark_alignment"]

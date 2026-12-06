@@ -91,6 +91,11 @@ func _initialize() -> void:
  var rest_metrics := _rest_segment_metrics(pairs,source_index,target_index,ss,ts,source_to_target)
  var landmark_metrics := _landmark_alignment_metrics(pairs,source_index,target_index,ss,ts,source_track_counts)
  var source_meshes := _mesh_inventory(src,ss); var target_meshes := _mesh_inventory(dst,ts)
+ var target_to_source:Dictionary={}
+ for pair in pairs:
+  if pair.source_exists and pair.target_exists:
+   target_to_source[str(pair.meshy_bone)]=str(pair.animstack_bone)
+ var skin_mapping_metrics:=_weighted_skin_mapping_assessment(target_meshes,target_to_source)
  var map_ok := missing_source.is_empty() and missing_target.is_empty()
  var report := {
   "schema_version":1,"task":"T3.3_MESHY_ON_ANIMSTACK_SKELETON_READ_ONLY_AUDIT","read_only":true,
@@ -102,7 +107,8 @@ func _initialize() -> void:
   "rest_segment_metrics":rest_metrics,
   "landmark_alignment":landmark_metrics,
   "mesh_inventory":{"animstack":source_meshes,"meshy":target_meshes},
-  "assessment":{"mapped_skeleton_compatibility":"POTENTIALLY_COMPATIBLE" if map_ok else "BLOCKED_MISSING_BONES","finger_animation_available":finger_track_count>0,"geometry_rebind_performed":false,"skin_weights_modified":false,"animation_modified":false,"production_asset_created":false}
+  "skin_rebind_mapping":skin_mapping_metrics,
+  "assessment":{"mapped_skeleton_compatibility":"POTENTIALLY_COMPATIBLE" if map_ok else "BLOCKED_MISSING_BONES","skin_rebind_compatibility":skin_mapping_metrics.status,"finger_animation_available":finger_track_count>0,"geometry_rebind_performed":false,"skin_weights_modified":false,"animation_modified":false,"production_asset_created":false}
  }
  _write(str(a.report),report)
  print("T3.3 AUDIT ",report.assessment.mapped_skeleton_compatibility)
@@ -155,6 +161,44 @@ func _mesh_inventory(n:Node,skeleton:Skeleton3D)->Array:
   out.append({"path":str(n.get_path()),"surface_count":0 if m.mesh==null else m.mesh.get_surface_count(),"has_skin_resource":m.skin!=null,"skeleton_path":str(m.skeleton),"skin_weight_inventory":skin_report})
  for c in n.get_children(): out.append_array(_mesh_inventory(c,skeleton))
  return out
+func _weighted_skin_mapping_assessment(meshes:Array,target_to_source:Dictionary)->Dictionary:
+ var available_skin_meshes:=0
+ var unresolved_bind_count:=0
+ var weighted_bind_count:=0
+ var mapped_weighted_bind_count:=0
+ var unmapped_weight_mass:=0.0
+ var total_weight_mass:=0.0
+ var unmapped_weighted_binds:Array=[]
+ var unavailable_mesh_paths:Array=[]
+ for mesh_entry in meshes:
+  var inventory:Dictionary=mesh_entry.get("skin_weight_inventory",{})
+  if not inventory.get("available",false):
+   unavailable_mesh_paths.append(str(mesh_entry.get("path","")))
+   continue
+  available_skin_meshes+=1
+  unresolved_bind_count+=inventory.get("unresolved_skin_bind_indices",[]).size()
+  for binding in inventory.get("skin_bindings",[]):
+   var affected_vertices:=int(binding.get("weighted_vertex_count",0))
+   var weight_mass:=float(binding.get("total_weight",0.0))
+   total_weight_mass+=weight_mass
+   if affected_vertices<=0:
+    continue
+   weighted_bind_count+=1
+   var target_bone_name:=str(binding.get("resolved_skeleton_bone_name",""))
+   if target_to_source.has(target_bone_name):
+    mapped_weighted_bind_count+=1
+   else:
+    unmapped_weight_mass+=weight_mass
+    unmapped_weighted_binds.append({"target_mesh_path":str(mesh_entry.get("path","")),"bind_index":int(binding.get("bind_index",-1)),"target_bone":target_bone_name,"weighted_vertex_count":affected_vertices,"nonzero_influence_count":int(binding.get("nonzero_influence_count",0)),"total_weight":weight_mass,"average_weight_per_affected_vertex":0.0 if affected_vertices==0 else weight_mass/float(affected_vertices),"source_bone_mapping":null})
+ var status:="WEIGHTED_BINDS_MAPPED_REQUIRES_REST_BIND_VALIDATION"
+ if available_skin_meshes==0:
+  status="BLOCKED_SKIN_DATA_UNAVAILABLE"
+ elif unresolved_bind_count>0:
+  status="BLOCKED_UNRESOLVED_SKIN_BIND"
+ elif not unmapped_weighted_binds.is_empty():
+  status="BLOCKED_UNMAPPED_WEIGHTED_BIND"
+ var fraction:=0.0 if total_weight_mass<=0.000001 else unmapped_weight_mass/total_weight_mass
+ return {"available":available_skin_meshes>0,"available_skin_mesh_count":available_skin_meshes,"unavailable_skin_mesh_paths":unavailable_mesh_paths,"target_weighted_bind_count":weighted_bind_count,"mapped_weighted_bind_count":mapped_weighted_bind_count,"unmapped_weighted_bind_count":unmapped_weighted_binds.size(),"unresolved_target_bind_count":unresolved_bind_count,"unmapped_weighted_binds":unmapped_weighted_binds,"total_weight_mass":total_weight_mass,"unmapped_weight_mass":unmapped_weight_mass,"unmapped_weight_mass_fraction":fraction,"unmapped_weight_mass_percent":fraction*100.0,"status":status,"interpretation":"Every target Skin bind that influences at least one vertex must map to a source bone. Unused binds do not block this coverage check. WEIGHTED_BINDS_MAPPED_REQUIRES_REST_BIND_VALIDATION is not a rebind approval."}
 func _skin_weight_inventory(mesh:Mesh,skin:Skin,skeleton:Skeleton3D)->Dictionary:
  if skin==null:
   return {"available":false,"reason":"Skin resource missing","surface_count":mesh.get_surface_count()}
