@@ -1,0 +1,132 @@
+name: T3.3 · Meshy on AnimStack skeleton compatibility audit
+on:
+  push:
+    branches: [agent-a/T3.3-meshy-on-animstack-skeleton-audit]
+    paths:
+      - ".github/workflows/t33-meshy-on-animstack-audit.yml"
+      - "animation-pipeline/tools/audit_meshy_on_animstack_skeleton.gd"
+      - "animation-pipeline/tests/test_t33_audit_contract.py"
+      - "animation-pipeline/tests/test_t33_rest_offsets.py"
+      - "animation-pipeline/tools/analyze_t33_rest_offsets.py"
+      - "animation-pipeline/tools/t33_rebind_math.gd"
+      - "animation-pipeline/tests/test_t33_rebind_math.gd"
+      - "animation-pipeline/tools/t33_rebind_rest_validation.gd"
+      - "animation-pipeline/reports/meshy_v2_bone_map.json"
+      - "characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb"
+      - "assets sport/*.scn"
+  pull_request:
+    branches: [agent-a/T3.2-phase4-meshy-v2-fist-mesh]
+    paths:
+      - ".github/workflows/t33-meshy-on-animstack-audit.yml"
+      - "animation-pipeline/tools/audit_meshy_on_animstack_skeleton.gd"
+      - "animation-pipeline/tests/test_t33_audit_contract.py"
+      - "animation-pipeline/tests/test_t33_rest_offsets.py"
+      - "animation-pipeline/tools/analyze_t33_rest_offsets.py"
+      - "animation-pipeline/tools/t33_rebind_math.gd"
+      - "animation-pipeline/tests/test_t33_rebind_math.gd"
+      - "animation-pipeline/tools/t33_rebind_rest_validation.gd"
+      - "animation-pipeline/reports/meshy_v2_bone_map.json"
+      - "characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb"
+      - "assets sport/*.scn"
+  workflow_dispatch:
+    inputs:
+      scn_path:
+        description: "AnimStack imported scene"
+        required: true
+        default: "assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn"
+      clip_name:
+        description: "Source animation clip"
+        required: true
+        default: "Unreal Take"
+permissions:
+  contents: read
+concurrency:
+  group: t33-skeleton-audit-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Ensure Python is available for contract checks
+        run: |
+          if ! command -v python3 >/dev/null 2>&1; then
+            apt-get update -qq
+            apt-get install -y -qq python3
+          fi
+          python3 --version
+      - name: Restore Godot import-cache layout
+        run: |
+          mkdir -p .godot/imported out
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+      - name: Test inverse-bind matrix math (Godot runtime)
+        run: godot --headless --path . --script animation-pipeline/tests/test_t33_rebind_math.gd
+      - name: Validate in-memory Skin rebind and rest-pose deformation
+        run: |
+          mkdir -p out
+          godot --headless --path . --script animation-pipeline/tools/t33_rebind_rest_validation.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --anim-name "Unreal Take" \
+            --target characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --map animation-pipeline/reports/meshy_v2_bone_map.json \
+            --report out/t33_rebind_rest_validation.json
+      - name: Test report contract
+        run: python3 animation-pipeline/tests/test_t33_audit_contract.py -v
+      - name: Test local rest-space analysis
+        run: python3 animation-pipeline/tests/test_t33_rest_offsets.py -v
+      - name: Inspect source and target skeletons (read-only)
+        run: |
+          set -euo pipefail
+          SCN="${{ inputs.scn_path || 'assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn' }}"
+          godot --headless --path . --script animation-pipeline/tools/audit_meshy_on_animstack_skeleton.gd -- \
+            --pack "res://$SCN" --anim-name "${{ inputs.clip_name || 'Unreal Take' }}" \
+            --target characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --map animation-pipeline/reports/meshy_v2_bone_map.json \
+            --report out/t33_skeleton_compatibility.json 2>&1 | tee out/audit.log
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Analyze local rest-space offsets (read-only)
+        run: |
+          python3 animation-pipeline/tools/analyze_t33_rest_offsets.py \
+            --input out/t33_skeleton_compatibility.json \
+            --output out/t33_local_rest_offsets.json
+      - name: Verify the audit changed no assets
+        run: |
+          python3 - <<'PY'
+          import json
+          p=json.load(open("out/t33_skeleton_compatibility.json"))
+          assert p["read_only"] is True
+          a=p["assessment"]
+          assert not a["geometry_rebind_performed"]
+          assert not a["skin_weights_modified"]
+          assert not a["animation_modified"]
+          assert not a["production_asset_created"]
+          q=json.load(open("out/t33_local_rest_offsets.json"))
+          assert q["read_only"] is True
+          assert q["current_mapping"]["pairs"]
+          assert q["track_preserving_spine_candidate"]["pairs"]
+          print(json.dumps({"assessment":a,"rest_offset_diagnostics":q},indent=2))
+          PY
+      - name: Publish summary
+        if: always()
+        run: |
+          { echo "T3.3 read-only skeleton audit"; cat out/t33_skeleton_compatibility.json 2>/dev/null || true; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: t33-meshy-on-animstack-skeleton-audit
+          path: |
+            out/t33_skeleton_compatibility.json
+            out/t33_local_rest_offsets.json
+            out/t33_rebind_rest_validation.json
+            out/audit.log
+          if-no-files-found: warn
+          retention-days: 14
