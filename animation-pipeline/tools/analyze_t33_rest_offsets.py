@@ -107,7 +107,7 @@ def analyze_mapping(report,mapping,label):
             "aligned_local_basis_delta_degrees":_angle_degrees(aligned_rot,target_local["r"])
         })
     return {"label":label,"pairs":rows,
-            "parent_chain_mismatch_count":sum(not r.get("parent_chain_compatible",False) for r in rows if "parent_chain_compatible" in r)}
+                "parent_chain_mismatch_count":sum(not r.get("parent_chain_compatible",False) for r in rows if "parent_chain_compatible" in r)}
 
 def analyze(report):
     current={p["animstack_bone"]:p["meshy_bone"] for p in report["bone_mapping"]["pairs"]}
