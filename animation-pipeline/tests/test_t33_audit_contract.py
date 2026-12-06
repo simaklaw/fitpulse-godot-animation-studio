@@ -86,7 +86,7 @@ class AuditContractTests(unittest.TestCase):
             "read_only": read_only,
             "assessment": {"skin_rebind_compatibility": "WEIGHTED_BINDS_MAPPED_REQUIRES_REST_BIND_VALIDATION"},
             "source_skeleton": {"bone_count": 161, "bones": bones},
-            "target_skeleton": {"bone_count": 24},
+            "target_skeleton": {"bone_count": 24, "bones": [{"name": "Head", "rest_global_transform": {"basis_x": [1, 0, 0], "basis_y": [0, 1, 0], "basis_z": [0, 0, 1], "origin": [0, 1, 0], "determinant": 1.0}}]},
             "animation": {"track_count": 228},
             "bone_mapping": {
                 "mapped_pairs": 22,
@@ -96,7 +96,7 @@ class AuditContractTests(unittest.TestCase):
                 "parent_chain_gaps": [],
             },
             "rest_segment_metrics": {"segment_count": 17, "median_target_to_source_scale_ratio": 100.0},
-            "mesh_inventory": {"animstack": [], "meshy": [{"has_skin_resource": True, "surface_count": 1, "skin_weight_inventory": {"available": True, "skin_bind_count": 2, "skin_bindings": [{}, {}], "used_skin_bind_count": 2, "unused_skin_bind_indices": [], "invalid_bone_index_count": 0, "surface_array_length_mismatch_count": 0}}]},
+            "mesh_inventory": {"animstack": [], "meshy": [{"has_skin_resource": True, "surface_count": 1, "skin_weight_inventory": {"available": True, "skin_bind_count": 2, "skin_bindings": [{"resolved_skeleton_bone_name": "Head", "bind_pose_transform": {"basis_x": [1, 0, 0], "basis_y": [0, 1, 0], "basis_z": [0, 0, 1], "origin": [0, 1, 0], "determinant": 1.0}}, {"resolved_skeleton_bone_name": "Spine", "bind_pose_transform": {"basis_x": [1, 0, 0], "basis_y": [0, 1, 0], "basis_z": [0, 0, 1], "origin": [0, 0.5, 0], "determinant": 1.0}}], "used_skin_bind_count": 2, "unused_skin_bind_indices": [], "invalid_bone_index_count": 0, "surface_array_length_mismatch_count": 0}}]},
             "skin_rebind_mapping": {"available": True, "status": "WEIGHTED_BINDS_MAPPED_REQUIRES_REST_BIND_VALIDATION", "target_weighted_bind_count": 1, "mapped_weighted_bind_count": 1, "unmapped_weighted_bind_count": 0, "unresolved_target_bind_count": 0, "unmapped_weighted_binds": []},
             "landmark_alignment": {
                 "available": True,
