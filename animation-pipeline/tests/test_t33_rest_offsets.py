@@ -48,6 +48,15 @@ class RestOffsetTests(unittest.TestCase):
         self.assertTrue(analyze_mapping(r,{"parent":"spine","child":"head"},"fixture")["pairs"][1]["parent_chain_compatible"])
         self.assertFalse(analyze_mapping(r,{"parent":"hips","child":"head"},"fixture")["pairs"][1]["parent_chain_compatible"])
 
+    def test_root_translation_is_aligned_at_pelvis_anchor(self):
+        r = self.report()
+        r["source_skeleton"]["bones"][0]["rest_global_transform"]["origin"] = [1, 0, 0]
+        r["target_skeleton"]["bones"][0]["rest_global_transform"]["origin"] = [250, 0, 0]
+        result = analyze_mapping(r, {"root": "hips", "parent": "spine", "child": "head"}, "fixture")
+        root = result["pairs"][0]
+        self.assertAlmostEqual(root["aligned_local_translation_delta_cm"], 0.0)
+        self.assertEqual(root["aligned_source_local_origin_cm"], [250.0, 0.0, 0.0])
+
     def test_preserves_source_track_count(self):
         pair=analyze_mapping(self.report(),{"parent":"spine","child":"head"},"fixture")["pairs"][1]
         self.assertEqual(pair["source_animation_track_count"],1)

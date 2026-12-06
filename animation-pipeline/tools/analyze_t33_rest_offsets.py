@@ -58,6 +58,17 @@ def analyze_mapping(report,mapping,label):
     target={b["name"]:b for b in report["target_skeleton"]["bones"]}
     scale=float(report["landmark_alignment"]["estimated_target_to_source_scale"])
     root_alignment=_root_alignment(mapping,source,target)
+    root_translation = [0.0, 0.0, 0.0]
+    for root_source, root_target in mapping.items():
+        ancestor = source[root_source].get("parent", "")
+        while ancestor and ancestor not in mapping:
+            ancestor = source.get(ancestor, {}).get("parent", "")
+        if not ancestor and not target[root_target].get("parent", ""):
+            source_root = _transform(source[root_source])
+            target_root = _transform(target[root_target])
+            aligned_root_origin = [v * scale for v in _mv(root_alignment, source_root["p"])]
+            root_translation = _sub(target_root["p"], aligned_root_origin)
+            break
     rows=[]
     for sn,tn in mapping.items():
         if sn not in source or tn not in target:
@@ -78,6 +89,12 @@ def analyze_mapping(report,mapping,label):
         parent_alignment=_mm(_mm(_transpose(tp_transform["r"]),root_alignment),sp_transform["r"])
         aligned_pos=[v*scale for v in _mv(parent_alignment,source_local["p"])]
         aligned_rot=_mm(parent_alignment,source_local["r"])
+        if not ancestor and not tp:
+            # The root pair establishes the global translation anchor. Without
+            # this term its raw origin delta is a coordinate-origin artifact.
+            aligned_pos = [v + root_translation[i] for i, v in enumerate(
+                [v * scale for v in _mv(root_alignment, source_local["p"])])]
+
         rows.append({
             "source_bone":sn,"target_bone":tn,
             "source_nearest_mapped_ancestor":ancestor or None,
@@ -100,6 +117,7 @@ def analyze(report):
     return {
         "schema_version":2,"task":"T3.3_PARENT_FRAME_ALIGNED_REST_SPACE_DIAGNOSTIC","read_only":True,
         "scale_target_units_per_source_unit":report["landmark_alignment"]["estimated_target_to_source_scale"],
+        "root_anchor_translation_target_units":root_translation,
         "current_mapping":analyze_mapping(report,current,"current bone map"),
         "track_preserving_spine_candidate":analyze_mapping(report,candidate,"spine_01->Spine02, spine_04->Spine01, spine_05->Spine"),
         "interpretation":("Source basis scale is removed before rigid-transform math. Source local offsets are rotated "
