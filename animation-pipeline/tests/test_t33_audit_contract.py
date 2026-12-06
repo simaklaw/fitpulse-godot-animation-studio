@@ -82,6 +82,7 @@ class AuditContractTests(unittest.TestCase):
                 "candidate_mapping_residuals": candidate_rows,
                 "best_position_fit_spine_mapping": candidate_rows,
                 "best_position_fit_spine_residuals": candidate_rows,
+                "candidate_selection_method": "maximize mapped source spine animation-track count; tie-break by lowest positional RMS residual",
                 "candidate_track_coverage": {
                     "animated_bone_count": 2,
                     "source_track_count": 2,
