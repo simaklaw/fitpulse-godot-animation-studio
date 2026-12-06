@@ -186,42 +186,42 @@ func _skin_weight_inventory(mesh:Mesh,skin:Skin,skeleton:Skeleton3D)->Dictionary
  var unresolved_bound_influence_count:=0
  var invalid_weight_value_count:=0
  var non_normalized_weight_sum_vertex_count:=0
- var weight_sum_min:=INF
- var weight_sum_max:=0.0
- var weight_sum_total:=0.0
+ var weight_sum_min:float=INF
+ var weight_sum_max:float=0.0
+ var weight_sum_total:float=0.0
  var max_influences_per_vertex:=0
  var has_any_skin_arrays:=false
  for surface_index in mesh.get_surface_count():
-  var format:=mesh.surface_get_format(surface_index)
-  var has_bones:=(format & Mesh.ARRAY_FORMAT_BONES)!=0
-  var has_weights:=(format & Mesh.ARRAY_FORMAT_WEIGHTS)!=0
-  var influences_per_vertex:=8 if (format & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)!=0 else 4
-  var arrays:=mesh.surface_get_arrays(surface_index)
-  var vertices=arrays[Mesh.ARRAY_VERTEX] if arrays.size()>Mesh.ARRAY_VERTEX else null
-  var vertex_count:=vertices.size() if vertices is PackedVector3Array else 0
-  var bone_values=arrays[Mesh.ARRAY_BONES] if arrays.size()>Mesh.ARRAY_BONES else null
-  var weight_values=arrays[Mesh.ARRAY_WEIGHTS] if arrays.size()>Mesh.ARRAY_WEIGHTS else null
-  var bone_array_size:=0 if bone_values==null else bone_values.size()
-  var weight_array_size:=0 if weight_values==null else weight_values.size()
-  var expected_array_size:=vertex_count*influences_per_vertex
-  var arrays_match:=has_bones and has_weights and bone_array_size==expected_array_size and weight_array_size==expected_array_size
-  var surface_weighted_vertices:=0
-  var surface_influences:=0
-  var surface_invalid_indices:=0
-  var surface_unresolved_binds:=0
-  var surface_invalid_weights:=0
+  var format:int=mesh.surface_get_format(surface_index)
+  var has_bones:bool=(format & Mesh.ARRAY_FORMAT_BONES)!=0
+  var has_weights:bool=(format & Mesh.ARRAY_FORMAT_WEIGHTS)!=0
+  var influences_per_vertex:int=8 if (format & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)!=0 else 4
+  var arrays:Array=mesh.surface_get_arrays(surface_index)
+  var vertices:Variant=arrays[Mesh.ARRAY_VERTEX] if arrays.size()>Mesh.ARRAY_VERTEX else null
+  var vertex_count:int=vertices.size() if vertices is PackedVector3Array else 0
+  var bone_values:Variant=arrays[Mesh.ARRAY_BONES] if arrays.size()>Mesh.ARRAY_BONES else null
+  var weight_values:Variant=arrays[Mesh.ARRAY_WEIGHTS] if arrays.size()>Mesh.ARRAY_WEIGHTS else null
+  var bone_array_size:int=0 if bone_values==null else bone_values.size()
+  var weight_array_size:int=0 if weight_values==null else weight_values.size()
+  var expected_array_size:int=vertex_count*influences_per_vertex
+  var arrays_match:bool=has_bones and has_weights and bone_array_size==expected_array_size and weight_array_size==expected_array_size
+  var surface_weighted_vertices:int=0
+  var surface_influences:int=0
+  var surface_invalid_indices:int=0
+  var surface_unresolved_binds:int=0
+  var surface_invalid_weights:int=0
   if has_bones or has_weights:
    has_any_skin_arrays=true
-  var safe_slots:=min(bone_array_size,weight_array_size)
+  var safe_slots:int=mini(bone_array_size,weight_array_size)
   for vertex_index in vertex_count:
-   var vertex_weight_sum:=0.0
-   var vertex_influences:=0
-   var vertex_bind_seen:={}
+   var vertex_weight_sum:float=0.0
+   var vertex_influences:int=0
+   var vertex_bind_seen:Dictionary={}
    for slot in influences_per_vertex:
-    var offset:=vertex_index*influences_per_vertex+slot
+    var offset:int=vertex_index*influences_per_vertex+slot
     if offset>=safe_slots:
      continue
-    var weight:=float(weight_values[offset])
+    var weight:float=float(weight_values[offset])
     if not is_finite(weight) or weight < -0.000001 or weight > 1.000001:
      invalid_weight_value_count+=1
      surface_invalid_weights+=1
@@ -232,8 +232,8 @@ func _skin_weight_inventory(mesh:Mesh,skin:Skin,skeleton:Skeleton3D)->Dictionary
     vertex_influences+=1
     total_nonzero_influences+=1
     surface_influences+=1
-    var raw_bone:=float(bone_values[offset])
-    var bone_index:=int(round(raw_bone))
+    var raw_bone:float=float(bone_values[offset])
+    var bone_index:int=int(round(raw_bone))
     if abs(raw_bone-float(bone_index))>0.0001 or bone_index<0 or bone_index>=bind_count:
      invalid_bone_index_count+=1
      surface_invalid_indices+=1
