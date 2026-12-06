@@ -80,24 +80,64 @@ func _run() -> void:
 		return
 
 	# Godot 4.6+ defaults MeshInstance3D.skeleton to an empty NodePath.
-	# Explicitly bind the imported target mesh to its actual Skeleton3D and
-	# force the setter to register the SkinReference before attempting a bake.
+	# Resolve the path, then inspect both the node-level SkinReference and its
+	# RenderingServer RID. A non-null SkinReference alone is not sufficient.
 	var target_skeleton_path := target_mesh.get_path_to(target_skeleton)
 	target_mesh.skeleton = target_skeleton_path
-	target_mesh.skin = target_mesh.skin
 	await process_frame
 	if target_mesh.get_node_or_null(target_mesh.skeleton) != target_skeleton:
 		_fail("TARGET_SKELETON_PATH_DID_NOT_RESOLVE: path=%s" % str(target_mesh.skeleton))
 		return
-	if target_mesh.get_skin_reference() == null:
-		_fail("TARGET_SKIN_REFERENCE_NOT_REGISTERED: path=%s skin=%s" % [str(target_mesh.skeleton), str(target_mesh.skin)])
+
+	var skin_before_register := _skin_registration_snapshot(target_mesh, target_skeleton)
+	# Explicit registration is the supported Skeleton3D API. Keep the returned
+	# reference alive and force the skeleton to flush its current bone data.
+	var explicitly_registered_ref := target_skeleton.register_skin(target_mesh.skin)
+	target_skeleton.force_update_all_bone_transforms()
+	await process_frame
+	await process_frame
+	var skin_after_register := _skin_registration_snapshot(target_mesh, target_skeleton)
+	var explicit_rid: RID = explicitly_registered_ref.get_skeleton() if explicitly_registered_ref != null else RID()
+	var explicit_rid_bones := RenderingServer.skeleton_get_bone_count(explicit_rid) if explicit_rid.is_valid() else -1
+
+	# If the instance's reference is not the same valid reference, cycle only
+	# the in-memory MeshInstance3D skin property to force its setter to resolve
+	# the already-registered Skin against the explicit skeleton path.
+	var instance_ref := target_mesh.get_skin_reference()
+	if explicitly_registered_ref != null and (instance_ref == null or instance_ref.get_skeleton() != explicit_rid):
+		var imported_skin := target_mesh.skin
+		target_mesh.skin = null
+		target_mesh.skin = imported_skin
+		await process_frame
+		await process_frame
+	var skin_after_refresh := _skin_registration_snapshot(target_mesh, target_skeleton)
+	var registration_report := {
+		"before_explicit_register": skin_before_register,
+		"after_explicit_register": skin_after_register,
+		"after_instance_refresh": skin_after_refresh,
+		"explicit_register_rid_valid": explicit_rid.is_valid(),
+		"explicit_register_rendering_server_bone_count": explicit_rid_bones,
+		"explicit_register_skin_bind_count": target_mesh.skin.get_bind_count()
+	}
+	print("T3.3_SKIN_REGISTRATION_DIAGNOSTICS=" + JSON.stringify(registration_report))
+	var final_ref := target_mesh.get_skin_reference()
+	if final_ref == null:
+		_fail("TARGET_SKIN_REFERENCE_NULL_AFTER_EXPLICIT_REGISTER: " + JSON.stringify(registration_report))
+		return
+	var final_rid := final_ref.get_skeleton()
+	if not final_rid.is_valid():
+		_fail("TARGET_SKIN_REFERENCE_RID_INVALID_AFTER_EXPLICIT_REGISTER: " + JSON.stringify(registration_report))
+		return
+	var final_rs_bones := RenderingServer.skeleton_get_bone_count(final_rid)
+	if final_rs_bones <= 0 or final_rs_bones < target_mesh.skin.get_bind_count():
+		_fail("TARGET_RENDERING_SERVER_SKELETON_BONE_COUNT_INVALID: " + JSON.stringify(registration_report) + " final_rs_bones=%d" % final_rs_bones)
 		return
 
 	# Capture the original target mesh's rest deformation before changing its
 	# skeleton binding. The imported GLB scene remains an in-memory instance.
 	var original_baked := target_mesh.bake_mesh_from_current_skeleton_pose()
 	if original_baked == null:
-		_fail("ORIGINAL_REST_BAKE_FAILED")
+		_fail("ORIGINAL_REST_BAKE_FAILED_AFTER_EXPLICIT_REGISTER: " + JSON.stringify(registration_report))
 		return
 	var original_vertices := _collect_vertices(original_baked)
 	if original_vertices.is_empty():
@@ -222,6 +262,23 @@ func _run() -> void:
 		return
 	print("T3.3 IN-MEMORY REST REBIND PASS; ANIMATED DEFORMATION STILL BLOCKED")
 	quit(0)
+
+func _skin_registration_snapshot(mesh_instance: MeshInstance3D, skeleton: Skeleton3D) -> Dictionary:
+	var skin_ref := mesh_instance.get_skin_reference()
+	var rid := skin_ref.get_skeleton() if skin_ref != null else RID()
+	var skin_ref_skin := skin_ref.get_skin() if skin_ref != null else null
+	return {
+		"mesh_path": str(mesh_instance.get_path()),
+		"skeleton_path": str(mesh_instance.skeleton),
+		"skeleton_path_resolves_to_expected_node": mesh_instance.get_node_or_null(mesh_instance.skeleton) == skeleton,
+		"skeleton_node_bone_count": skeleton.get_bone_count(),
+		"mesh_skin_is_null": mesh_instance.skin == null,
+		"mesh_skin_bind_count": mesh_instance.skin.get_bind_count() if mesh_instance.skin != null else -1,
+		"skin_reference_is_null": skin_ref == null,
+		"skin_reference_skin_matches_mesh_skin": skin_ref_skin == mesh_instance.skin,
+		"skin_reference_rid_valid": rid.is_valid(),
+		"rendering_server_bone_count": RenderingServer.skeleton_get_bone_count(rid) if rid.is_valid() else -1
+	}
 
 func _collect_vertices(mesh: Mesh) -> PackedVector3Array:
 	var vertices := PackedVector3Array()
