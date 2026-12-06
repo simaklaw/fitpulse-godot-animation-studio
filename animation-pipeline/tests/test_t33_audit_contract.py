@@ -3,6 +3,16 @@
 import unittest
 
 
+def skin_rebind_status(mapping):
+    if not mapping.get("available"):
+        return "BLOCKED_SKIN_DATA_UNAVAILABLE"
+    if mapping.get("unresolved_target_bind_count", 0) > 0:
+        return "BLOCKED_UNRESOLVED_SKIN_BIND"
+    if mapping.get("unmapped_weighted_bind_count", 0) > 0:
+        return "BLOCKED_UNMAPPED_WEIGHTED_BIND"
+    return "WEIGHTED_BINDS_MAPPED_REQUIRES_REST_BIND_VALIDATION"
+
+
 def assert_landmark_track_counts(report):
     """Ensure every reported mapped-track count matches the source inventory."""
     alignment = report["landmark_alignment"]
@@ -43,6 +53,7 @@ def assess(report):
     assert "landmark_alignment" in report
     assert "skin_rebind_mapping" in report
     assert report["assessment"]["skin_rebind_compatibility"] == report["skin_rebind_mapping"]["status"]
+    assert report["skin_rebind_mapping"]["status"] == skin_rebind_status(report["skin_rebind_mapping"])
     assert "skin_weight_inventory" in report.get("mesh_inventory", {}).get("meshy", [{}])[0]
     skin = report["mesh_inventory"]["meshy"][0]["skin_weight_inventory"]
     if skin.get("available"):
@@ -71,6 +82,7 @@ class AuditContractTests(unittest.TestCase):
         ]
         return {
             "read_only": read_only,
+            "assessment": {"skin_rebind_compatibility": "WEIGHTED_BINDS_MAPPED_REQUIRES_REST_BIND_VALIDATION"},
             "source_skeleton": {"bone_count": 161, "bones": bones},
             "target_skeleton": {"bone_count": 24},
             "animation": {"track_count": 228},
@@ -137,6 +149,10 @@ class AuditContractTests(unittest.TestCase):
         self.assertEqual(
             report["assessment"]["skin_rebind_compatibility"],
             report["skin_rebind_mapping"]["status"],
+        )
+        self.assertEqual(
+            skin_rebind_status(report["skin_rebind_mapping"]),
+            "BLOCKED_UNMAPPED_WEIGHTED_BIND",
         )
         self.assertEqual(
             report["skin_rebind_mapping"]["unmapped_weighted_binds"][0]["target_bone"],
