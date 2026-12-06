@@ -77,8 +77,8 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
       - name: Analyze local rest-space offsets (read-only)
         run: |
-          python3 animation-pipeline/tools/analyze_t33_rest_offsets.py \\
-            --input out/t33_skeleton_compatibility.json \\
+          python3 animation-pipeline/tools/analyze_t33_rest_offsets.py \
+            --input out/t33_skeleton_compatibility.json \
             --output out/t33_local_rest_offsets.json
       - name: Verify the audit changed no assets
         run: |
