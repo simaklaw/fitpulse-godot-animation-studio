@@ -46,6 +46,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Ensure Python is available for contract checks
+        run: |
+          if ! command -v python3 >/dev/null 2>&1; then
+            apt-get update -qq
+            apt-get install -y -qq python3
+          fi
+          python3 --version
       - name: Restore Godot import-cache layout
         run: |
           mkdir -p .godot/imported out
