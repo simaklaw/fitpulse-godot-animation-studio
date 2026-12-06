@@ -2,6 +2,32 @@
 """Contract tests for the T3.3 read-only compatibility report."""
 import unittest
 
+
+def assert_landmark_track_counts(report):
+    """Ensure every reported mapped-track count matches the source inventory."""
+    alignment = report["landmark_alignment"]
+    if not alignment.get("available"):
+        return
+    inventory = {
+        bone["name"]: bone["animation_tracks"]
+        for bone in report["source_skeleton"]["bones"]
+    }
+    fields = (
+        "current_mapping_pairs",
+        "current_spine_residuals",
+        "candidate_spine_residuals",
+        "candidate_mapping_residuals",
+        "best_position_fit_spine_residuals",
+    )
+    for field in fields:
+        for pair in alignment.get(field, []):
+            name = pair["animstack_bone"]
+            assert name in inventory, f"{field}: unknown source bone {name}"
+            assert pair["source_track_count"] == inventory[name], (
+                f"{field}: incorrect track count for {name}"
+            )
+
+
 def assess(report):
     assert report.get("read_only") is True
     assert report["source_skeleton"]["bone_count"] > 0
@@ -15,23 +41,80 @@ def assess(report):
     assert "parent_chain_gaps" in mapping
     assert "rest_segment_metrics" in report
     assert "landmark_alignment" in report
+    assert_landmark_track_counts(report)
     return "POTENTIALLY_COMPATIBLE"
+
 
 class AuditContractTests(unittest.TestCase):
     def make_report(self, missing_source=None, read_only=True):
-        return {"read_only":read_only,"source_skeleton":{"bone_count":161},
-                "target_skeleton":{"bone_count":24},"animation":{"track_count":80},
-                "bone_mapping":{"mapped_pairs":22,"missing_source_bones":missing_source or [],
-                                "missing_target_bones":[],"parent_chain_compatible_count":18,"parent_chain_gaps":[]},
-                "rest_segment_metrics":{"segment_count":17,"median_target_to_source_scale_ratio":100.0},
-                "landmark_alignment":{"available":True,"candidate_spine_mapping":[["spine_01","Spine02"],["spine_04","Spine01"],["spine_05","Spine"]]}}
+        bones = [
+            {"name": "pelvis", "animation_tracks": 2},
+            {"name": "spine_01", "animation_tracks": 1},
+            {"name": "spine_02", "animation_tracks": 0},
+            {"name": "spine_03", "animation_tracks": 0},
+            {"name": "spine_04", "animation_tracks": 1},
+            {"name": "spine_05", "animation_tracks": 0},
+        ]
+        candidate_rows = [
+            {"animstack_bone": "spine_01", "meshy_bone": "Spine02", "source_track_count": 1, "residual_distance": 12.0},
+            {"animstack_bone": "spine_04", "meshy_bone": "Spine01", "source_track_count": 1, "residual_distance": 6.0},
+            {"animstack_bone": "spine_05", "meshy_bone": "Spine", "source_track_count": 0, "residual_distance": 4.0},
+        ]
+        return {
+            "read_only": read_only,
+            "source_skeleton": {"bone_count": 161, "bones": bones},
+            "target_skeleton": {"bone_count": 24},
+            "animation": {"track_count": 228},
+            "bone_mapping": {
+                "mapped_pairs": 22,
+                "missing_source_bones": missing_source or [],
+                "missing_target_bones": [],
+                "parent_chain_compatible_count": 22,
+                "parent_chain_gaps": [],
+            },
+            "rest_segment_metrics": {"segment_count": 17, "median_target_to_source_scale_ratio": 100.0},
+            "landmark_alignment": {
+                "available": True,
+                "current_mapping_pairs": candidate_rows,
+                "current_spine_residuals": candidate_rows[:1],
+                "candidate_spine_mapping": candidate_rows,
+                "candidate_spine_residuals": candidate_rows,
+                "candidate_mapping_residuals": candidate_rows,
+                "best_position_fit_spine_mapping": candidate_rows,
+                "best_position_fit_spine_residuals": candidate_rows,
+                "candidate_track_coverage": {
+                    "animated_bone_count": 2,
+                    "source_track_count": 2,
+                    "preserves_all_available_tracks": True,
+                },
+                "spine_mapping_candidates": [{"mapping": candidate_rows, "rms_residual": 8.0}],
+            },
+        }
+
     def test_complete_map_is_only_potentially_compatible(self):
-        self.assertEqual(assess(self.make_report()),"POTENTIALLY_COMPATIBLE")
+        self.assertEqual(assess(self.make_report()), "POTENTIALLY_COMPATIBLE")
+
     def test_missing_source_bone_blocks_rebind(self):
-        self.assertEqual(assess(self.make_report(["hand_l"])),"BLOCKED_MISSING_BONES")
+        self.assertEqual(assess(self.make_report(["hand_l"])), "BLOCKED_MISSING_BONES")
+
     def test_audit_must_be_read_only(self):
         with self.assertRaises(AssertionError):
             assess(self.make_report(read_only=False))
+
+    def test_landmark_track_counts_match_source_inventory(self):
+        report = self.make_report()
+        self.assertEqual(assess(report), "POTENTIALLY_COMPATIBLE")
+        report["landmark_alignment"]["candidate_spine_residuals"][0]["source_track_count"] = 0
+        with self.assertRaises(AssertionError):
+            assess(report)
+
+    def test_spine_candidate_search_is_reported(self):
+        alignment = self.make_report()["landmark_alignment"]
+        self.assertIn("spine_mapping_candidates", alignment)
+        self.assertIn("candidate_selection_method", alignment)
+        self.assertIn("best_position_fit_spine_mapping", alignment)
+        self.assertIn("candidate_track_coverage", alignment)
+
 
 if __name__ == "__main__":
     unittest.main()
