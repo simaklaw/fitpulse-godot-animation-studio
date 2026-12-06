@@ -77,6 +77,7 @@ func _initialize() -> void:
   elif pair.parent_chain_status == "GAP_UNMAPPED_SOURCE_PARENT": parent_chain_gaps.append({"animstack_bone":pair.animstack_bone,"meshy_bone":pair.meshy_bone,"source_parent":pair.source_parent,"target_parent":pair.target_parent})
   elif pair.parent_chain_status == "MISMATCH": parent_chain_mismatches.append({"animstack_bone":pair.animstack_bone,"meshy_bone":pair.meshy_bone,"expected_target_parent":pair.expected_target_parent,"actual_target_parent":pair.target_parent})
  var rest_metrics := _rest_segment_metrics(pairs,source_index,target_index,ss,ts,source_to_target)
+ var landmark_metrics := _landmark_alignment_metrics(pairs,source_index,target_index,ss,ts)
  var source_meshes := _mesh_inventory(src); var target_meshes := _mesh_inventory(dst)
  var map_ok := missing_source.is_empty() and missing_target.is_empty()
  var report := {
@@ -87,6 +88,7 @@ func _initialize() -> void:
   "target_skeleton":{"bone_count":ts.get_bone_count(),"bones":_bone_inventory(ts)},
   "bone_mapping":{"mapped_pairs":pairs.size(),"all_source_bones_present":missing_source.is_empty(),"all_target_bones_present":missing_target.is_empty(),"missing_source_bones":missing_source,"missing_target_bones":missing_target,"parent_name_match_count":_parent_match_count(pairs),"parent_chain_compatible_count":parent_chain_ok,"parent_chain_gaps":parent_chain_gaps,"parent_chain_mismatches":parent_chain_mismatches,"pairs":pairs},
   "rest_segment_metrics":rest_metrics,
+  "landmark_alignment":landmark_metrics,
   "mesh_inventory":{"animstack":source_meshes,"meshy":target_meshes},
   "assessment":{"mapped_skeleton_compatibility":"POTENTIALLY_COMPATIBLE" if map_ok else "BLOCKED_MISSING_BONES","finger_animation_available":finger_track_count>0,"geometry_rebind_performed":false,"skin_weights_modified":false,"animation_modified":false,"production_asset_created":false}
  }
@@ -171,6 +173,55 @@ func _rest_segment_metrics(pairs:Array,source_index:Dictionary,target_index:Dict
  var max_deviation:=0.0
  if deviations.size()>0: max_deviation=float(deviations[deviations.size()-1])
  return {"method":"Euclidean distance between mapped global rest origins; only directly mapped parent-child pairs; no axis assumptions","segment_count":segments.size(),"median_target_to_source_scale_ratio":median,"max_relative_deviation_from_median":max_deviation,"segments":segments}
+func _landmark_alignment_metrics(pairs:Array,source_index:Dictionary,target_index:Dictionary,ss:Skeleton3D,ts:Skeleton3D)->Dictionary:
+ var source_anchor:="pelvis"; var source_head:="head"; var target_anchor:="Hips"; var target_head:="Head"
+ if not source_index.has(source_anchor) or not source_index.has(source_head) or not target_index.has(target_anchor) or not target_index.has(target_head):
+  return {"available":false,"reason":"pelvis/head landmarks missing"}
+ var source_a:=ss.get_bone_global_rest(int(source_index[source_anchor])).origin
+ var source_h:=ss.get_bone_global_rest(int(source_index[source_head])).origin
+ var target_a:=ts.get_bone_global_rest(int(target_index[target_anchor])).origin
+ var target_h:=ts.get_bone_global_rest(int(target_index[target_head])).origin
+ var source_height:=source_a.distance_to(source_h); var target_height:=target_a.distance_to(target_h)
+ if source_height<=0.000001 or target_height<=0.000001:
+  return {"available":false,"reason":"invalid landmark distance"}
+ var scale:=target_height/source_height
+ var translation:=target_a-source_a*scale
+ var current:Array=[]
+ for pair in pairs:
+  var sn:=str(pair.animstack_bone); var tn:=str(pair.meshy_bone)
+  if source_index.has(sn) and target_index.has(tn):
+   current.append(_landmark_pair(sn,tn,source_index,target_index,ss,ts,scale,translation))
+ var candidate_specs:Array=[
+  ["pelvis","Hips"],["spine_01","Spine02"],["spine_04","Spine01"],["spine_05","Spine"],
+  ["neck_01","neck"],["head","Head"],["clavicle_l","LeftShoulder"],["upperarm_l","LeftArm"],
+  ["lowerarm_l","LeftForeArm"],["hand_l","LeftHand"],["clavicle_r","RightShoulder"],
+  ["upperarm_r","RightArm"],["lowerarm_r","RightForeArm"],["hand_r","RightHand"],
+  ["thigh_l","LeftUpLeg"],["calf_l","LeftLeg"],["foot_l","LeftFoot"],["ball_l","LeftToeBase"],
+  ["thigh_r","RightUpLeg"],["calf_r","RightLeg"],["foot_r","RightFoot"],["ball_r","RightToeBase"]
+ ]
+ var candidate:Array=[]; var candidate_track_pairs:Array=[]
+ for spec in candidate_specs:
+  var sn:=str(spec[0]); var tn:=str(spec[1])
+  if source_index.has(sn) and target_index.has(tn):
+   candidate.append(_landmark_pair(sn,tn,source_index,target_index,ss,ts,scale,translation))
+   var tracks:=0
+   for i in ss.get_bone_count():
+    if str(ss.get_bone_name(i))==sn:
+     # Track counts are reported in the source bone inventory; this is a useful diagnostic only.
+     tracks=0
+   candidate_track_pairs.append({"animstack_bone":sn,"meshy_bone":tn})
+ var current_spine:Array=[]; var candidate_spine:Array=[]
+ for item in current:
+  if str(item.animstack_bone).begins_with("spine_"): current_spine.append(item)
+ for item in candidate:
+  if str(item.animstack_bone).begins_with("spine_"): candidate_spine.append(item)
+ return {"available":true,"method":"uniform scale from pelvis-to-head rest distance; translation aligns pelvis; same-axis positional residual only; no rotations or mesh deformation evaluated","estimated_target_to_source_scale":scale,"current_mapping_pairs":current,"candidate_spine_mapping":[{"animstack_bone":"spine_01","meshy_bone":"Spine02"},{"animstack_bone":"spine_04","meshy_bone":"Spine01"},{"animstack_bone":"spine_05","meshy_bone":"Spine"}],"current_spine_residuals":current_spine,"candidate_spine_residuals":candidate_spine,"candidate_mapping_residuals":candidate}
+func _landmark_pair(source_name:String,target_name:String,source_index:Dictionary,target_index:Dictionary,ss:Skeleton3D,ts:Skeleton3D,scale:float,translation:Vector3)->Dictionary:
+ var source_pos:=ss.get_bone_global_rest(int(source_index[source_name])).origin
+ var target_pos:=ts.get_bone_global_rest(int(target_index[target_name])).origin
+ var predicted:=source_pos*scale+translation
+ var delta:=target_pos-predicted
+ return {"animstack_bone":source_name,"meshy_bone":target_name,"source_track_count":0,"predicted_target_origin":_vec(predicted),"actual_target_origin":_vec(target_pos),"residual_vector":_vec(delta),"residual_distance":delta.length()}
 func _vec(v:Vector3)->Array: return [v.x,v.y,v.z]
 func _write(path:String,data:Dictionary)->void:
  var f:=FileAccess.open(path,FileAccess.WRITE)
