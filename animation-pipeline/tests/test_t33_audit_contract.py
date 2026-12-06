@@ -53,6 +53,15 @@ def assess(report):
     assert "landmark_alignment" in report
     assert "rest_global_transform" in report.get("target_skeleton", {}).get("bones", [{}])[0]
     assert "bind_pose_transform" in report.get("mesh_inventory", {}).get("meshy", [{}])[0].get("skin_weight_inventory", {}).get("skin_bindings", [{}])[0]
+    assert "target_animation" in report
+    assert "headfront_collapse_assessment" in report
+    collapse = report["headfront_collapse_assessment"]
+    if collapse.get("status") == "CANDIDATE_SAFE_TO_COLLAPSE_TO_HEAD":
+        assert collapse["parent_is_head"] is True
+        assert collapse["headfront_has_no_independent_animation"] is True
+        assert collapse["bind_rest_composition_match"] is True
+        assert collapse["head_skin_bind_available"] is True
+        assert collapse["headfront_skin_bind_available"] is True
     assert "skin_rebind_mapping" in report
     assert report["assessment"]["skin_rebind_compatibility"] == report["skin_rebind_mapping"]["status"]
     assert report["skin_rebind_mapping"]["status"] == skin_rebind_status(report["skin_rebind_mapping"])
@@ -87,6 +96,8 @@ class AuditContractTests(unittest.TestCase):
             "assessment": {"skin_rebind_compatibility": "WEIGHTED_BINDS_MAPPED_REQUIRES_REST_BIND_VALIDATION"},
             "source_skeleton": {"bone_count": 161, "bones": bones},
             "target_skeleton": {"bone_count": 24, "bones": [{"name": "Head", "rest_global_transform": {"basis_x": [1, 0, 0], "basis_y": [0, 1, 0], "basis_z": [0, 0, 1], "origin": [0, 1, 0], "determinant": 1.0}}]},
+            "target_animation": {"animation_player_found": False, "animation_count": 0, "headfront_track_count": 0},
+            "headfront_collapse_assessment": {"status": "BLOCKED_REQUIRED_BONE_MISSING"},
             "animation": {"track_count": 228},
             "bone_mapping": {
                 "mapped_pairs": 22,

@@ -91,10 +91,12 @@ func _initialize() -> void:
  var rest_metrics := _rest_segment_metrics(pairs,source_index,target_index,ss,ts,source_to_target)
  var landmark_metrics := _landmark_alignment_metrics(pairs,source_index,target_index,ss,ts,source_track_counts)
  var source_meshes := _mesh_inventory(src,ss); var target_meshes := _mesh_inventory(dst,ts)
+ var target_animation_metrics := _target_animation_inventory(dst)
  var target_to_source:Dictionary={}
  for pair in pairs:
   if pair.source_exists and pair.target_exists:
    target_to_source[str(pair.meshy_bone)]=str(pair.animstack_bone)
+ var headfront_collapse := _headfront_parent_collapse_assessment(dst,ts,target_to_source,target_animation_metrics)
  var skin_mapping_metrics:=_weighted_skin_mapping_assessment(target_meshes,target_to_source)
  var map_ok := missing_source.is_empty() and missing_target.is_empty()
  var report := {
@@ -102,7 +104,7 @@ func _initialize() -> void:
   "source_pack":str(a.pack),"target_glb":str(a.target),
   "animation":{"name":str(a.get("anim-name","Unreal Take")),"length_s":clip.length,"track_count":clip.get_track_count(),"track_paths":track_paths},
   "source_skeleton":{"bone_count":ss.get_bone_count(),"bones":source_bones,"finger_bone_count":finger_bones.size(),"finger_bones_with_animation_tracks":finger_track_count,"finger_bones":finger_bones},
-  "target_skeleton":{"bone_count":ts.get_bone_count(),"bones":_bone_inventory(ts)},
+  "target_skeleton":{"bone_count":ts.get_bone_count(),"bones":_bone_inventory(ts)},"target_animation":target_animation_metrics,"headfront_collapse_assessment":headfront_collapse,
   "bone_mapping":{"mapped_pairs":pairs.size(),"all_source_bones_present":missing_source.is_empty(),"all_target_bones_present":missing_target.is_empty(),"missing_source_bones":missing_source,"missing_target_bones":missing_target,"parent_name_match_count":_parent_match_count(pairs),"parent_chain_compatible_count":parent_chain_ok,"parent_chain_gaps":parent_chain_gaps,"parent_chain_mismatches":parent_chain_mismatches,"pairs":pairs},
   "rest_segment_metrics":rest_metrics,
   "landmark_alignment":landmark_metrics,
@@ -161,6 +163,61 @@ func _mesh_inventory(n:Node,skeleton:Skeleton3D)->Array:
   out.append({"path":str(n.get_path()),"surface_count":0 if m.mesh==null else m.mesh.get_surface_count(),"has_skin_resource":m.skin!=null,"skeleton_path":str(m.skeleton),"skin_weight_inventory":skin_report})
  for c in n.get_children(): out.append_array(_mesh_inventory(c,skeleton))
  return out
+func _target_animation_inventory(n:Node)->Dictionary:
+ var p:=_find_player(n)
+ var names:Array[String]=[]
+ var headfront_tracks:Array[String]=[]
+ var head_tracks:Array[String]=[]
+ var all_tracks:Array[String]=[]
+ if p!=null:
+  for library_name in p.get_animation_library_list():
+   var lib:=p.get_animation_library(library_name)
+   for animation_name in lib.get_animation_list():
+    var clip:=lib.get_animation(animation_name)
+    names.append(str(library_name)+"/"+str(animation_name))
+    for track_index in clip.get_track_count():
+     var path:=str(clip.track_get_path(track_index))
+     all_tracks.append(path)
+     if path.ends_with(":headfront"): headfront_tracks.append(str(animation_name)+":"+path)
+     if path.ends_with(":Head") or path.ends_with(":head"): head_tracks.append(str(animation_name)+":"+path)
+ return {"animation_player_found":p!=null,"animation_count":names.size(),"animation_names":names,"track_count":all_tracks.size(),"headfront_track_count":headfront_tracks.size(),"headfront_tracks":headfront_tracks,"head_track_count":head_tracks.size(),"head_tracks":head_tracks,"interpretation":"Target GLB animation inventory; zero headfront tracks means the helper has no independent animated channel in the imported target scene."}
+func _find_skin_bind(n:Node,skeleton:Skeleton3D,bone_name:String)->Dictionary:
+ if n is MeshInstance3D:
+  var m:=n as MeshInstance3D
+  if m.skin!=null:
+   for bind_index in m.skin.get_bind_count():
+    var bone_index:=m.skin.get_bind_bone(bind_index)
+    var bind_name:=str(m.skin.get_bind_name(bind_index))
+    var resolved:=skeleton.find_bone(StringName(bind_name)) if bind_name!="" else bone_index
+    if resolved>=0 and resolved<skeleton.get_bone_count() and str(skeleton.get_bone_name(resolved))==bone_name:
+     return {"available":true,"mesh_path":str(m.get_path()),"bind_index":bind_index,"pose":m.skin.get_bind_pose(bind_index)}
+ for child in n.get_children():
+  var found:=_find_skin_bind(child,skeleton,bone_name)
+  if found.get("available",false): return found
+ return {"available":false}
+func _headfront_parent_collapse_assessment(n:Node,skeleton:Skeleton3D,target_to_source:Dictionary,target_animation:Dictionary)->Dictionary:
+ var head_index:=skeleton.find_bone("Head")
+ var front_index:=skeleton.find_bone("headfront")
+ if head_index<0 or front_index<0:
+  return {"status":"BLOCKED_REQUIRED_BONE_MISSING","head_bone_found":head_index>=0,"headfront_bone_found":front_index>=0}
+ var parent_index:=skeleton.get_bone_parent(front_index)
+ var parent_is_head:=parent_index==head_index
+ var head_bind:=_find_skin_bind(n,skeleton,"Head")
+ var front_bind:=_find_skin_bind(n,skeleton,"headfront")
+ var bind_composition_match:=false
+ var head_composition:Transform3D=Transform3D.IDENTITY
+ var front_composition:Transform3D=Transform3D.IDENTITY
+ var origin_error:=INF
+ var basis_error:=INF
+ if head_bind.get("available",false) and front_bind.get("available",false):
+  head_composition=skeleton.get_bone_global_rest(head_index)*head_bind.pose
+  front_composition=skeleton.get_bone_global_rest(front_index)*front_bind.pose
+  origin_error=head_composition.origin.distance_to(front_composition.origin)
+  basis_error=max(head_composition.basis.x.distance_to(front_composition.basis.x),max(head_composition.basis.y.distance_to(front_composition.basis.y),head_composition.basis.z.distance_to(front_composition.basis.z)))
+  bind_composition_match=origin_error<=0.001 and basis_error<=0.001
+ var no_independent_animation=int(target_animation.get("headfront_track_count",0))==0
+ var safe_candidate:=parent_is_head and head_bind.get("available",false) and front_bind.get("available",false) and bind_composition_match and no_independent_animation
+ return {"status":"CANDIDATE_SAFE_TO_COLLAPSE_TO_HEAD" if safe_candidate else "BLOCKED_COLLAPSE_VALIDATION","head_bone_found":true,"headfront_bone_found":true,"headfront_parent":"Head" if parent_is_head else str(skeleton.get_bone_name(parent_index)),"parent_is_head":parent_is_head,"head_skin_bind_available":head_bind.get("available",false),"headfront_skin_bind_available":front_bind.get("available",false),"headfront_independent_track_count":int(target_animation.get("headfront_track_count",0)),"headfront_has_no_independent_animation":no_independent_animation,"bind_rest_composition_match":bind_composition_match,"bind_rest_origin_error":origin_error,"bind_rest_basis_max_axis_error":basis_error,"head_rest_times_bind":_transform(head_composition),"headfront_rest_times_bind":_transform(front_composition),"proposed_source_bone":str(target_to_source.get("Head","")),"interpretation":"Algebraic candidate only: the static child helper may follow Head without independent motion, and both bind/rest compositions match. This does not perform a rebind or replace animated deformation/render QA."}
 func _weighted_skin_mapping_assessment(meshes:Array,target_to_source:Dictionary)->Dictionary:
  var available_skin_meshes:=0
  var unresolved_bind_count:=0
