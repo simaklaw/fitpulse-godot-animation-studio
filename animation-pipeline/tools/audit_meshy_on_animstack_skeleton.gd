@@ -39,6 +39,10 @@ func _initialize() -> void:
   source_bones.append(item)
   if is_finger: finger_bones.append(item); finger_track_count += tracks.size()
  var pairs: Array = []; var missing_source: Array[String] = []; var missing_target: Array[String] = []
+ var source_to_target := {}
+ for entry in map_doc.get("bone_map",[]):
+  var mt = entry.get("meshy", null); var st = entry.get("ue", null)
+  if mt != null and st != null and str(mt) != "" and str(st) != "": source_to_target[str(st)] = str(mt)
  for entry in map_doc.get("bone_map",[]):
   # Entries with ue=null are intentionally unmapped helper bones, not missing joints.
   var raw_target = entry.get("meshy", null); var raw_source = entry.get("ue", null)
@@ -55,7 +59,24 @@ func _initialize() -> void:
   if tok:
    var p := ts.get_bone_parent(int(target_index[tn]))
    if p >= 0: tp = str(ts.get_bone_name(p))
-  pairs.append({"meshy_bone":tn,"animstack_bone":sn,"source_exists":sok,"target_exists":tok,"source_parent":sp,"target_parent":tp,"parent_name_matches":sp==tp})
+  var expected_target_parent := ""
+  var parent_status := "UNVERIFIED"
+  if sp == "root" and tp == "":
+   parent_status = "ROOT_MATCH"
+  elif source_to_target.has(sp):
+   expected_target_parent = str(source_to_target[sp])
+   parent_status = "MATCH" if expected_target_parent == tp else "MISMATCH"
+  elif sp == "" and tp == "":
+   parent_status = "ROOT_MATCH"
+  else:
+   parent_status = "GAP_UNMAPPED_SOURCE_PARENT"
+  pairs.append({"meshy_bone":tn,"animstack_bone":sn,"source_exists":sok,"target_exists":tok,"source_parent":sp,"target_parent":tp,"expected_target_parent":expected_target_parent,"parent_chain_status":parent_status,"parent_name_matches":sp==tp})
+ var parent_chain_ok := 0; var parent_chain_gaps: Array = []; var parent_chain_mismatches: Array = []
+ for pair in pairs:
+  if pair.parent_chain_status == "MATCH" or pair.parent_chain_status == "ROOT_MATCH": parent_chain_ok += 1
+  elif pair.parent_chain_status == "GAP_UNMAPPED_SOURCE_PARENT": parent_chain_gaps.append({"animstack_bone":pair.animstack_bone,"meshy_bone":pair.meshy_bone,"source_parent":pair.source_parent,"target_parent":pair.target_parent})
+  elif pair.parent_chain_status == "MISMATCH": parent_chain_mismatches.append({"animstack_bone":pair.animstack_bone,"meshy_bone":pair.meshy_bone,"expected_target_parent":pair.expected_target_parent,"actual_target_parent":pair.target_parent})
+ var rest_metrics := _rest_segment_metrics(pairs,source_index,target_index,ss,ts,source_to_target)
  var source_meshes := _mesh_inventory(src); var target_meshes := _mesh_inventory(dst)
  var map_ok := missing_source.is_empty() and missing_target.is_empty()
  var report := {
@@ -64,7 +85,8 @@ func _initialize() -> void:
   "animation":{"name":str(a.get("anim-name","Unreal Take")),"length_s":clip.length,"track_count":clip.get_track_count(),"track_paths":track_paths},
   "source_skeleton":{"bone_count":ss.get_bone_count(),"bones":source_bones,"finger_bone_count":finger_bones.size(),"finger_bones_with_animation_tracks":finger_track_count,"finger_bones":finger_bones},
   "target_skeleton":{"bone_count":ts.get_bone_count(),"bones":_bone_inventory(ts)},
-  "bone_mapping":{"mapped_pairs":pairs.size(),"all_source_bones_present":missing_source.is_empty(),"all_target_bones_present":missing_target.is_empty(),"missing_source_bones":missing_source,"missing_target_bones":missing_target,"parent_name_match_count":_parent_match_count(pairs),"pairs":pairs},
+  "bone_mapping":{"mapped_pairs":pairs.size(),"all_source_bones_present":missing_source.is_empty(),"all_target_bones_present":missing_target.is_empty(),"missing_source_bones":missing_source,"missing_target_bones":missing_target,"parent_name_match_count":_parent_match_count(pairs),"parent_chain_compatible_count":parent_chain_ok,"parent_chain_gaps":parent_chain_gaps,"parent_chain_mismatches":parent_chain_mismatches,"pairs":pairs},
+  "rest_segment_metrics":rest_metrics,
   "mesh_inventory":{"animstack":source_meshes,"meshy":target_meshes},
   "assessment":{"mapped_skeleton_compatibility":"POTENTIALLY_COMPATIBLE" if map_ok else "BLOCKED_MISSING_BONES","finger_animation_available":finger_track_count>0,"geometry_rebind_performed":false,"skin_weights_modified":false,"animation_modified":false,"production_asset_created":false}
  }
@@ -121,6 +143,34 @@ func _parent_match_count(pairs:Array)->int:
  for p in pairs:
   if p.parent_name_matches: n+=1
  return n
+func _rest_segment_metrics(pairs:Array,source_index:Dictionary,target_index:Dictionary,ss:Skeleton3D,ts:Skeleton3D,source_to_target:Dictionary)->Dictionary:
+ var segments:Array=[]; var ratios:Array[float]=[]
+ for pair in pairs:
+  var source_name:=str(pair.animstack_bone)
+  var si:=int(source_index[source_name]); var source_parent:=ss.get_bone_parent(si)
+  if source_parent < 0: continue
+  var source_parent_name:=str(ss.get_bone_name(source_parent))
+  if not source_to_target.has(source_parent_name): continue
+  var target_name:=str(pair.meshy_bone); var target_parent_name:=str(source_to_target[source_parent_name])
+  if not target_index.has(target_name) or not target_index.has(target_parent_name): continue
+  var source_length:=ss.get_bone_global_rest(si).origin.distance_to(ss.get_bone_global_rest(source_parent).origin)
+  var target_length:=ts.get_bone_global_rest(int(target_index[target_name])).origin.distance_to(ts.get_bone_global_rest(int(target_index[target_parent_name])).origin)
+  if source_length <= 0.000001 or target_length <= 0.000001: continue
+  var ratio:=target_length/source_length
+  ratios.append(ratio)
+  segments.append({"animstack_bone":source_name,"meshy_bone":target_name,"source_parent":source_parent_name,"target_parent":target_parent_name,"source_length":source_length,"target_length":target_length,"target_to_source_scale_ratio":ratio})
+ ratios.sort()
+ var median:=0.0
+ if ratios.size()>0:
+  var mid:=int(ratios.size()/2)
+  median=ratios[mid] if ratios.size()%2==1 else (ratios[mid-1]+ratios[mid])/2.0
+ var deviations:Array=[]
+ if median>0.0:
+  for ratio in ratios: deviations.append(abs(ratio/median-1.0))
+ deviations.sort()
+ var max_deviation:=0.0
+ if deviations.size()>0: max_deviation=float(deviations[deviations.size()-1])
+ return {"method":"Euclidean distance between mapped global rest origins; only directly mapped parent-child pairs; no axis assumptions","segment_count":segments.size(),"median_target_to_source_scale_ratio":median,"max_relative_deviation_from_median":max_deviation,"segments":segments}
 func _vec(v:Vector3)->Array: return [v.x,v.y,v.z]
 func _write(path:String,data:Dictionary)->void:
  var f:=FileAccess.open(path,FileAccess.WRITE)
