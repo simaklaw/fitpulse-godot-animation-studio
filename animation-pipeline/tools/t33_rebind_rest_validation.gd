@@ -33,6 +33,9 @@ const RIG_POSITION_TOLERANCE_CM := 12.0
 const RIG_ORIENTATION_TOLERANCE_DEG := 25.0
 const RIG_LENGTH_TOLERANCE := 0.25
 const ANIMATION_MOTION_MIN_CM := 5.0
+# A rebind that re-poses the Meshy mesh by more than this is not usable as a character:
+# the geometry is torn between the driving bones (the two rigs rest in different poses).
+const REST_RESHAPE_TOLERANCE_CM := 5.0
 
 var _report: Dictionary = {}
 var _stages: Dictionary = {}
@@ -414,6 +417,16 @@ func _rebind(mapping: Dictionary, root_alignment: Transform3D) -> Dictionary:
 	if not bool(stage["bind_determinant_sane"]):
 		stage["passed"] = false
 		stage["verdict"] = "FAIL"
+	# The bind table can be numerically perfect and still be useless as a character:
+	# the source rig rests in a different pose than the Meshy rig, so re-posing the Meshy
+	# mesh onto the source rig tears the surface between the driving bones.
+	var reshape_max: float = float(comparison.get("max", 0.0))
+	var reshape_usable: bool = reshape_max <= REST_RESHAPE_TOLERANCE_CM
+	stage["geometry_usable"] = reshape_usable
+	stage["rest_reshape_tolerance_cm"] = REST_RESHAPE_TOLERANCE_CM
+	if not reshape_usable:
+		stage["verdict"] = "MECHANISM_OK_CHARACTER_REJECTED"
+		stage["note"] = "The bind table and the animation transfer are numerically correct, but the Meshy mesh is re-posed onto the source rig by %.2f cm (tolerance %.2f cm). The two rigs rest in different poses (T-pose Meshy vs A-pose AnimStack, orientation deltas up to 179 deg), so the surface is torn between the driving bones. A static bind cannot carry the per-bone swing/twist conversion that the T3.2 retarget path applies; use the retarget path for the character." % [reshape_max, REST_RESHAPE_TOLERANCE_CM]
 	result["ok"] = bool(stage["passed"])
 	result["stage"] = stage
 	return result
@@ -706,7 +719,12 @@ func _overall_passed() -> bool:
 func _finish(passed: bool) -> void:
 	_report["stages"] = _stages
 	_report["overall_passed"] = passed
-	_report["assessment"] = "T33_REBIND_DIAGNOSTIC_PASSED_AWAITING_VISUAL_REVIEW" if passed else "T33_REBIND_DIAGNOSTIC_FAILED"
+	var usable: bool = bool(_stages.get("rest_rebind", {}).get("geometry_usable", false))
+	_report["character_usable"] = usable
+	_report["recommendation"] = "T3.2 retarget path (per-bone swing/twist on the Meshy rig) for the character; the direct 1:1 rebind stays a diagnostic because the two rigs rest in different poses." if not usable else "Direct rebind is geometrically within tolerance; visual review still required."
+	_report["assessment"] = "T33_REBIND_MECHANISM_VERIFIED_AWAITING_VISUAL_REVIEW" if passed else "T33_REBIND_DIAGNOSTIC_FAILED"
+	if passed and not usable:
+		_report["assessment"] = "T33_REBIND_MECHANISM_VERIFIED_CHARACTER_NOT_USABLE"
 	_report["interpretation"] = "Diagnostic only. It proves Skin registration and rest rebind in a real renderer and measures how the real AnimStack clip deforms the Meshy mesh. It does not approve the character, the bone map, or the animated deformation for production."
 	var report_path: String = str(_report.get("report_path", "out/t33_rebind_rest_validation.json"))
 	_write_report(report_path, _report)
