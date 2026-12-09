@@ -1,0 +1,144 @@
+name: T3.4 · Meshy v2 rebaked onto the AnimStack source rig
+on:
+  push:
+    branches: [agent-b/T3.4-source-rig-rebake]
+    paths:
+      - ".github/workflows/t34-source-rig-rebake.yml"
+      - "animation-pipeline/tools/t34_rigfit_math.gd"
+      - "animation-pipeline/tools/t34_source_rig_rebake.gd"
+      - "animation-pipeline/tools/t34_render_rebaked.gd"
+      - "animation-pipeline/tools/verify_t34_glb.py"
+      - "animation-pipeline/tests/test_t34_rigfit_math.gd"
+      - "animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json"
+      - "characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb"
+      - "assets sport/*.scn"
+  pull_request:
+    branches: [agent-b/T3.3-rebind-renderer-fix, agent-a/T3.3-meshy-on-animstack-skeleton-audit]
+    paths:
+      - ".github/workflows/t34-source-rig-rebake.yml"
+      - "animation-pipeline/tools/t34_rigfit_math.gd"
+      - "animation-pipeline/tools/t34_source_rig_rebake.gd"
+      - "animation-pipeline/tools/t34_render_rebaked.gd"
+      - "animation-pipeline/tools/verify_t34_glb.py"
+      - "animation-pipeline/tests/test_t34_rigfit_math.gd"
+      - "animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json"
+      - "characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb"
+      - "assets sport/*.scn"
+  workflow_dispatch:
+    inputs:
+      scn_path:
+        description: "AnimStack imported scene"
+        required: true
+        default: "assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn"
+      clip_name:
+        description: "Source animation clip"
+        required: true
+        default: "Unreal Take"
+permissions:
+  contents: read
+concurrency:
+  group: t34-source-rig-rebake-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  rebake:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Ensure Python is available for the glTF verifier
+        run: |
+          if ! command -v python3 >/dev/null 2>&1; then
+            apt-get update -qq
+            apt-get install -y -qq python3
+          fi
+          python3 --version
+      - name: Install Xvfb and the X11 client libraries for the frame renders
+        run: |
+          apt-get install -y --no-install-recommends xvfb libxcursor1 libfontconfig1 libxkbcommon0 libxinerama1 libxi6 libgl1 libglib2.0-0
+      - name: Restore Godot import-cache layout
+        run: |
+          mkdir -p .godot/imported out
+          cp "assets sport/"*.ctex .godot/imported/ 2>/dev/null || true
+      - name: Test the rig-fit maths (Godot runtime)
+        run: godot --headless --path . --script animation-pipeline/tests/test_t34_rigfit_math.gd
+      # The rebake itself is pure maths on the mesh, the weights and the two rigs, so it
+      # runs headless: no RenderingServer skeleton RID is involved.
+      - name: Rebake the Meshy character onto the source rig
+        run: |
+          mkdir -p out
+          godot --headless --path . --script animation-pipeline/tools/t34_source_rig_rebake.gd -- \
+            --pack "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --target characters/meshy/intake/meshy_v2_rigged_candidate_with_running.glb \
+            --map animation-pipeline/reports/meshy_v2_bone_map_spatial_diagnostic.json \
+            --out out/meshy_v2_on_animstack_rig.glb \
+            --report out/t34_report.json 2>&1 | tee out/rebake.log
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Verify the exported glTF against the source clip
+        run: |
+          python3 animation-pipeline/tools/verify_t34_glb.py \
+            --glb out/meshy_v2_on_animstack_rig.glb \
+            --report out/t34_report.json \
+            --out out/t34_glb_verification.json
+      - name: Assert the rig, the clip and the verdict
+        run: |
+          python3 - <<'PY'
+          import json
+          report = json.load(open("out/t34_report.json"))
+          verification = json.load(open("out/t34_glb_verification.json"))
+          assert report["verdict"] == "PASS", report["verdict"]
+          assert report["source_bone_count"] == 161
+          assert report["target_bone_count"] == 24
+          assert report["mapped_bones"] == 22
+          assert report["vertex_count"] == 13778
+          assert verification["passed"] is True
+          assert verification["skin_joint_count"] == 161
+          assert verification["channel_count"] == 228
+          assert verification["tracks_compared"] == 228
+          assert verification["max_key_time_error_s"] < 1e-5
+          assert verification["max_key_value_error"] < 1e-5
+          assert verification["missing_bones"] == []
+          print(json.dumps({
+              "verdict": report["verdict"],
+              "alignment": report["alignment"],
+              "max_joint_residual_cm": report["max_joint_residual_cm"],
+              "verification": {k: v for k, v in verification.items() if k != "failures"},
+          }, indent=2))
+          PY
+      # The frames are the visual evidence. Godot's --headless display driver forces the
+      # dummy rasterizer, so the render runs under Xvfb with a real renderer, exactly
+      # like the other 3D workflows in this repository.
+      - name: Render the rebaked character driven by the source clip
+        run: |
+          xvfb-run -a godot --path . --display-driver x11 --rendering-method gl_compatibility \
+            --script animation-pipeline/tools/t34_render_rebaked.gd -- \
+            --glb out/meshy_v2_on_animstack_rig.glb \
+            --source "res://assets sport/AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn" \
+            --out-dir out/t34_frames --times 0,0.4,0.8,1.2 2>&1 | tee out/render.log
+          test "${PIPESTATUS[0]}" -eq 0
+          ls -la out/t34_frames
+      - name: Publish summary
+        if: always()
+        run: |
+          { echo "T3.4 source-rig rebake"; python3 -c "import json;d=json.load(open('out/t34_report.json'));d.pop('source_clip_reference',None);print(json.dumps(d,indent=2))" 2>/dev/null || true; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "T3.4 exported glTF verification"; cat out/t34_glb_verification.json 2>/dev/null || true; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the rebaked asset and the evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: t34-source-rig-rebake
+          path: |
+            out/meshy_v2_on_animstack_rig.glb
+            out/t34_report.json
+            out/t34_glb_verification.json
+            out/t34_frames
+            out/rebake.log
+            out/render.log
+          if-no-files-found: warn
+          retention-days: 14
