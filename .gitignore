@@ -2,3 +2,6 @@
 # The publish workflows copy only verified videos, posters and manifests into assets/.
 /downloaded/
 /output/
+
+# Local build output of the animation pipeline tools (generated GLBs, reports, frames).
+/out/
