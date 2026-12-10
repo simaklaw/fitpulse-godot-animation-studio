@@ -1,0 +1,60 @@
+name: Standalone 3D viewer preview
+
+on:
+  push:
+    branches:
+      - agent-a/T7.2-standalone-3d-viewer
+    paths:
+      - "preview/3d-viewer/**"
+      - ".github/workflows/preview-3d-viewer.yml"
+  pull_request:
+    paths:
+      - "preview/3d-viewer/**"
+      - ".github/workflows/preview-3d-viewer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: fitpulse-3d-viewer-preview-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check JavaScript syntax
+        run: node --check preview/3d-viewer/viewer.js
+      - name: Run viewer contract tests
+        run: python -m unittest discover -s preview/3d-viewer/tests -v
+      - name: Assemble static preview
+        run: |
+          mkdir -p site
+          cp -R preview/3d-viewer/. site/
+          test -s site/index.html
+          test -s site/viewer.js
+          test -s site/styles.css
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
