@@ -19,7 +19,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: fitpulse-3d-viewer-preview
+  group: fitpulse-3d-viewer-preview-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
