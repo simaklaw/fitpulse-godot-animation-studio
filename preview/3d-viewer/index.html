@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101512">
+  <title>FitPulse — 3D просмотр упражнения</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark">F</div>
+      <div>
+        <p class="eyebrow">FITPULSE · INDEPENDENT PREVIEW</p>
+        <h1>3D демонстрация упражнения</h1>
+      </div>
+      <span class="preview-tag">ТЕХНИЧЕСКИЙ ПИЛОТ</span>
+    </header>
+
+    <section class="intro">
+      <div>
+        <p class="eyebrow">УПРАЖНЕНИЕ / 01</p>
+        <h2>Отжимание от пола</h2>
+        <p class="subline">Настоящая 3D-модель и встроенный анимационный клип. Это внешний технический образец, не утверждённый ассет FitPulse.</p>
+      </div>
+      <div class="source-state" id="status" role="status" aria-live="polite">
+        <span class="status-dot"></span><span id="status-text">Подключение к модели…</span>
+      </div>
+    </section>
+
+    <section class="viewer-card" aria-label="Интерактивная 3D-модель">
+      <div class="stage" id="stage">
+        <div class="loading" id="loading">
+          <div class="loader"></div>
+          <strong>Загружаем 3D-модель</strong>
+          <span>Первое открытие может занять несколько секунд</span>
+        </div>
+        <div class="stage-hint">Проведите пальцем — вращение · Сведите/разведите пальцы — масштаб</div>
+        <div class="view-controls" aria-label="Ракурс камеры">
+          <button type="button" data-view="front">Спереди</button>
+          <button type="button" data-view="side" class="active">Сбоку</button>
+          <button type="button" data-view="three-quarter">3/4</button>
+          <button type="button" data-view="back">Сзади</button>
+          <button type="button" data-view="reset">Сброс</button>
+        </div>
+      </div>
+
+      <div class="player">
+        <div class="transport">
+          <button id="play" class="play-button" type="button" disabled aria-label="Воспроизвести">▶</button>
+          <button id="step-back" class="step-button" type="button" disabled aria-label="Предыдущий кадр">−1</button>
+          <button id="step-forward" class="step-button" type="button" disabled aria-label="Следующий кадр">+1</button>
+          <div class="timeline-wrap">
+            <input id="scrub" type="range" min="0" max="1000" value="0" disabled aria-label="Позиция анимации">
+            <div class="time-row"><span id="time-current">0:00.00</span><span id="time-total">0:00.00</span></div>
+          </div>
+          <label class="speed-label" for="speed">Скорость</label>
+          <select id="speed" disabled>
+            <option value="0.5">0,5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+        <div class="clip-meta">
+          <span id="clip-name">Клип: ожидает загрузки</span>
+          <span id="frame-readout">Кадр —</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="details">
+      <article class="detail-card">
+        <p class="eyebrow">УПРАВЛЕНИЕ</p>
+        <h3>Проверьте движение</h3>
+        <ul>
+          <li>Вращайте модель и осматривайте её со всех сторон.</li>
+          <li>Останавливайте анимацию и перемещайтесь по шкале.</li>
+          <li>Используйте −1 / +1 для покадрового просмотра.</li>
+          <li>Сравните движение на скорости 0,5×, 1× и 2×.</li>
+        </ul>
+      </article>
+      <article class="detail-card provenance">
+        <p class="eyebrow">ИСТОЧНИК ОБРАЗЦА</p>
+        <h3>OpenGym3D · Push-up</h3>
+        <p>Внешняя сборка OpenGym3D: персонаж MPFB2 и клип Pushup из Mesh2Motion. В каталоге источника движение указано как CC0 1.0. Этот пример нужен для проверки самого просмотрщика, а не для оценки готовности FitPulse-модели.</p>
+        <a href="https://github.com/AssiamahS/opengym3d" target="_blank" rel="noopener noreferrer">Открыть источник и лицензии ↗</a>
+      </article>
+    </section>
+
+    <footer>Отдельный просмотрщик · не связан с приложением forma · ничего не меняет в тренировке</footer>
+  </main>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>
