@@ -1,0 +1,94 @@
+name: T7.3 Human Asset Comparative Audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "HUMAN_*.fbx"
+      - "HUMAN_*.OBJ"
+      - "Male 02/**"
+      - "Adjustable Mannequin v1.2.blend"
+      - "limbKit_02.blend"
+      - "characters/meshy/meshy_rigged.glb"
+      - "animation-pipeline/scripts/human_asset_audit.py"
+      - "animation-pipeline/tools/human_asset_audit_blender.py"
+      - "animation-pipeline/tests/test_human_asset_audit.py"
+      - ".github/workflows/t73-human-asset-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t73-human-asset-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout with Git LFS objects
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+
+      - name: Verify LFS materialization
+        run: |
+          set -euo pipefail
+          git lfs pull
+          mkdir -p out
+          python3 animation-pipeline/scripts/human_asset_audit.py --root . --output out/input_manifest.json --check-lfs
+          git lfs ls-files > out/git-lfs-files.txt
+
+      - name: Python unit tests (LFS guard and asset manifest)
+        run: |
+          python3 -m unittest animation-pipeline.tests.test_human_asset_audit -v
+
+      - name: Install Blender and headless display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender xvfb
+          blender --version | tee out/blender-version.txt
+
+      - name: Import and inspect candidate models (read-only)
+        run: |
+          set -euo pipefail
+          mkdir -p out/previews
+          xvfb-run -a blender --background --python animation-pipeline/tools/human_asset_audit_blender.py -- \
+            --root "$GITHUB_WORKSPACE" --output "$GITHUB_WORKSPACE/out/previews" \
+            2>&1 | tee out/blender-audit.log
+
+      - name: Build checksums and audit summary
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -d out ]; then
+            find out -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 -r sha256sum > out/SHA256SUMS.txt
+          fi
+          {
+            echo "## T7.3 Human asset audit"
+            echo "- Source commit: $GITHUB_SHA"
+            echo "- PR #65 asset intake branch is used as the audit input."
+            echo "- Read-only import: no source asset is saved or modified."
+            if [ -f out/previews/human_asset_comparative_audit.json ]; then
+              echo "JSON report produced: out/previews/human_asset_comparative_audit.json"
+              cat out/previews/human_asset_comparative_audit.json
+            else
+              echo "Blender report was not produced; inspect job logs."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t73-human-asset-comparative-audit
+          path: |
+            out/**
+          if-no-files-found: warn
+          retention-days: 30
