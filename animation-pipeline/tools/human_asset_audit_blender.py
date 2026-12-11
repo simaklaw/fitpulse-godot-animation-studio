@@ -58,7 +58,7 @@ def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
         bpy.ops.import_scene.fbx(filepath=str(asset_path), automatic_bone_orientation=False)
     elif suffix == ".obj":
         bpy.ops.wm.obj_import(filepath=str(asset_path))
-    elif suffix == ".blend":
+    elif suffix == ".glb":\n        bpy.ops.import_scene.gltf(filepath=str(asset_path))\n    elif suffix == ".blend":
         with bpy.data.libraries.load(str(asset_path), link=False) as (data_from, data_to):
             data_to.objects = list(data_from.objects)
         for obj in data_to.objects:
@@ -200,7 +200,7 @@ def main():
         "HUMAN_M.fbx", "HUMAN_F.fbx", "HUMAN_S.fbx",
         "HUMAN_M.OBJ", "HUMAN_F.OBJ", "HUMAN_S.OBJ",
         "Male 02/FBX/Body.fbx", "Male 02/FBX/Body_Decimated_750k.fbx",
-        "Adjustable Mannequin v1.2.blend", "limbKit_02.blend",
+        "Adjustable Mannequin v1.2.blend", "limbKit_02.blend",\n        "characters/meshy/meshy_rigged.glb",
     ]
     reports = []
     for rel in candidates:
