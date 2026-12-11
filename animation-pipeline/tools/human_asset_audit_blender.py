@@ -58,7 +58,9 @@ def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
         bpy.ops.import_scene.fbx(filepath=str(asset_path), automatic_bone_orientation=False)
     elif suffix == ".obj":
         bpy.ops.wm.obj_import(filepath=str(asset_path))
-    elif suffix == ".glb":\n        bpy.ops.import_scene.gltf(filepath=str(asset_path))\n    elif suffix == ".blend":
+    elif suffix == ".glb":
+        bpy.ops.import_scene.gltf(filepath=str(asset_path))
+    elif suffix == ".blend":
         with bpy.data.libraries.load(str(asset_path), link=False) as (data_from, data_to):
             data_to.objects = list(data_from.objects)
         for obj in data_to.objects:
@@ -142,7 +144,10 @@ def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
         },
         "read_only": True,
     }
-    render_preview(asset_path, meshes, output_dir)
+    try:
+        render_preview(asset_path, meshes, output_dir)
+    except Exception as exc:
+        report["preview_error"] = str(exc)
     return report
 
 
