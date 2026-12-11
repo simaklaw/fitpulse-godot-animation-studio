@@ -130,6 +130,19 @@ def main():
               "mesh": mesh.name, "vertex_count": len(mesh.data.vertices), "read_only": True, "actions": []}
     for action in actions:
         arm.animation_data.action = action
+        # Blender 4.4+ layered actions need an explicit slot binding.
+        slot_rows = []
+        chosen_slot = None
+        for slot in getattr(action, 'slots', []):
+            row = {'identifier': getattr(slot, 'identifier', ''), 'name': getattr(slot, 'name_display', getattr(slot, 'name', '')), 'target_id_type': str(getattr(slot, 'target_id_type', ''))}
+            slot_rows.append(row)
+            if chosen_slot is None:
+                chosen_slot = slot
+            if getattr(slot, 'target_id_type', None) in ('OBJECT', 'ARMATURE'):
+                chosen_slot = slot
+                break
+        if chosen_slot is not None:
+            arm.animation_data.action_slot = chosen_slot
         start, end = int(action.frame_range[0]), int(action.frame_range[1])
         samples = sorted(set((start, (start + end) // 2, end)))
         sample_rows = []
@@ -147,6 +160,7 @@ def main():
             try: renders[side] = render_hand(mesh, arm, action.name, mid, output, side)
             except Exception as exc: renders[side] = "RENDER_FAILED: " + str(exc)
         report["actions"].append({"name": action.name, "frame_range": [start, end],
+                                  "slots": slot_rows, "selected_slot": getattr(chosen_slot, "identifier", None),
                                   "samples": sample_rows, "renders": renders})
     (output / "t74_finger_deformation_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print("T74_REPORT " + json.dumps({"actions": len(actions), "armature": arm.name, "mesh": mesh.name}, sort_keys=True))
