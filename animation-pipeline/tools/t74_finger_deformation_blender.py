@@ -103,7 +103,15 @@ def render_hand(mesh, arm, action_name, frame, output, side):
     light = bpy.data.objects.new("T74_light", light_data)
     scene.collection.objects.link(light)
     light.location = center + Vector((extent * 2, -extent * 2, extent * 3))
-    light_data.energy = 500; light_data.shape = "DISK"; light_data.size = extent * 2
+    light_data.energy = 140; light_data.shape = "DISK"; light_data.size = extent * 2
+    # The source blend enables stylized outline rendering and bright studio
+    # settings. Disable outlines and use a restrained AgX view for shape review.
+    if hasattr(scene.render, "use_freestyle"):
+        scene.render.use_freestyle = False
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = -1.25
+    scene.view_settings.gamma = 1.0
     light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
     scene.render.resolution_x = 900; scene.render.resolution_y = 700
