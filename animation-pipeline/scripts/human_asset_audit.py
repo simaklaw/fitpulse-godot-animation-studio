@@ -74,7 +74,7 @@ def main() -> int:
     encoded = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(encoded + "\\n", encoding="utf-8")
+        args.output.write_text(encoded + "\n", encoding="utf-8")
     print(encoded)
     return 2 if args.check_lfs and report["lfs_pointers"] else 0
 
