@@ -40,7 +40,8 @@ jobs:
       - name: Verify LFS materialization
         run: |
           set -euo pipefail
-          git lfs pull
+          git lfs pull --include="HUMAN_*.fbx,HUMAN_*.OBJ,Male 02/FBX/Body*.fbx,*.blend,characters/meshy/meshy_rigged.glb"
+          git lfs checkout
           mkdir -p out
           python3 animation-pipeline/scripts/human_asset_audit.py --root . --output out/input_manifest.json --check-lfs
           git lfs ls-files > out/git-lfs-files.txt
