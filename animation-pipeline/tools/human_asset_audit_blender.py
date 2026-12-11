@@ -189,7 +189,9 @@ def render_preview(asset_path: Path, meshes, output_dir: Path) -> None:
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
     scene.render.filepath = str(output_dir / (asset_path.stem.replace(" ", "_") + "_preview.png"))
-    if scene.world is None:\n        scene.world = bpy.data.worlds.new("T73_Audit_World")\n    scene.world.color = (0.08, 0.08, 0.08)
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("T73_Audit_World")
+    scene.world.color = (0.08, 0.08, 0.08)
     bpy.ops.render.render(write_still=True)
 
 
@@ -205,7 +207,8 @@ def main():
         "HUMAN_M.fbx", "HUMAN_F.fbx", "HUMAN_S.fbx",
         "HUMAN_M.OBJ", "HUMAN_F.OBJ", "HUMAN_S.OBJ",
         "Male 02/FBX/Body.fbx", "Male 02/FBX/Body_Decimated_750k.fbx",
-        "Adjustable Mannequin v1.2.blend", "limbKit_02.blend",\n        "characters/meshy/meshy_rigged.glb",
+        "Adjustable Mannequin v1.2.blend", "limbKit_02.blend",
+        "characters/meshy/meshy_rigged.glb",
     ]
     reports = []
     for rel in candidates:
