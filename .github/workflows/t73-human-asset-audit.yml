@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: t73-human-asset-audit-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   audit:
