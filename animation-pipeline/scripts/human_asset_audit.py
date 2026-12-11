@@ -46,7 +46,8 @@ def discover_human_assets(root: Path) -> list[Path]:
         root / "Male 02/FBX/Body.fbx",
         root / "Male 02/FBX/Body_Decimated_750k.fbx",
         root / "Adjustable Mannequin v1.2.blend",
-        root / "limbKit_02.blend",\n        root / "characters/meshy/meshy_rigged.glb",
+        root / "limbKit_02.blend",
+        root / "characters/meshy/meshy_rigged.glb",
     ]
     return [p for p in candidates if p.is_file()]
 
