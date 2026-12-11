@@ -23,6 +23,7 @@ class HumanAssetAuditTests(unittest.TestCase):
         self.assertEqual(audit.classify_asset(Path("HUMAN_M.fbx")), "fbx")
         self.assertEqual(audit.classify_asset(Path("HUMAN_F.OBJ")), "obj")
         self.assertEqual(audit.classify_asset(Path("Adjustable Mannequin v1.2.blend")), "blend")
+        self.assertEqual(audit.classify_asset(Path("characters/meshy/meshy_rigged.glb")), "glb")
         self.assertIsNone(audit.classify_asset(Path("frames-90/shots/A-day-game-idle-1280.png")))
         self.assertIsNone(audit.classify_asset(Path("Male 02/Textures/JPG/Body_Colour.jpg")))
 
