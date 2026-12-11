@@ -64,7 +64,7 @@ jobs:
             --root "$GITHUB_WORKSPACE" --output "$GITHUB_WORKSPACE/out/previews" \
             2>&1 | tee out/blender-audit.log
           test -s out/previews/human_asset_comparative_audit.json
-          python3 -c "import json, pathlib; p=pathlib.Path('out/previews'); d=json.load(open(p/'human_asset_comparative_audit.json')); assert d['assets_attempted'] == 11, d; assert d['assets_imported'] == 11, d; assert d['assets_failed'] == 0, d; assert len(list(p.glob('*_inventory.json'))) == 11; assert len(list(p.glob('*_preview.png'))) == 11"
+          python3 -c "import json, pathlib; p=pathlib.Path('out/previews'); d=json.load(open(p/'human_asset_comparative_audit.json')); assert d['assets_attempted'] == 11, d; assert d['assets_imported'] == 11, d; assert d['assets_failed'] == 0, d; assert len(list(p.glob('*_inventory.json'))) == 11; assert len(list(p.glob('*_preview.png'))) == 11; assert len(d['cross_format_comparisons']) == 3, d; assert d['cross_format_comparisons_passed'], d['cross_format_comparisons']"
 
       - name: Build checksums and audit summary
         if: always()
