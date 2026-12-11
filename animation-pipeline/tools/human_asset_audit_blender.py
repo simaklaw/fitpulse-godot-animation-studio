@@ -15,6 +15,9 @@ from mathutils import Vector
 
 
 FINGER_TERMS = ("finger", "thumb", "index", "middle", "ring", "pinky", "little", "metacarp")
+# The FBX files in this intake store dimensions in centimeters; matching OBJ
+# files are in meter-scale coordinates. A 100x import scale makes both agree.
+FBX_IMPORT_SCALE = 100.0
 
 
 def sha256(path: Path) -> str:
@@ -64,12 +67,12 @@ def inspect_scene(asset_path: Path, output_dir: Path, output_key: str) -> dict:
                 filepath=str(asset_path),
                 use_anim=True,
                 use_custom_normals=True,
-                global_scale=1.0,
+                global_scale=FBX_IMPORT_SCALE,
             )
-            importer_name = "wm.fbx_import (Blender C++ importer)"
+            importer_name = f"wm.fbx_import (Blender C++ importer, scale={FBX_IMPORT_SCALE:g})"
         else:
-            result = bpy.ops.import_scene.fbx(filepath=str(asset_path))
-            importer_name = "import_scene.fbx (legacy importer)"
+            result = bpy.ops.import_scene.fbx(filepath=str(asset_path), global_scale=FBX_IMPORT_SCALE)
+            importer_name = f"import_scene.fbx (legacy importer, scale={FBX_IMPORT_SCALE:g})"
         if "CANCELLED" in result or "FINISHED" not in result:
             raise RuntimeError(f"FBX importer did not finish: {sorted(result)}")
     elif suffix == ".obj":
@@ -111,6 +114,7 @@ def inspect_scene(asset_path: Path, output_dir: Path, output_key: str) -> dict:
             "polygons": len(obj.data.polygons),
             "connected_components": connected_components(obj.data) if len(obj.data.vertices) <= 150000 else None,
             "world_bounds": mesh_bounds(obj),
+            "object_scale": [round(float(v), 8) for v in obj.scale],
             "vertex_group_count": len(obj.vertex_groups),
             "vertex_groups": list(group_lookup.values()),
             "finger_related_vertex_groups": finger_groups,
@@ -193,6 +197,9 @@ def render_preview(asset_path: Path, meshes, output_dir: Path, output_key: str) 
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     camera_data.type = "ORTHO"
     camera_data.ortho_scale = extent * 1.9
+    # Close near clipping adaptively so small/centimeter-scale models still render.
+    camera_data.clip_start = max(extent * 0.0005, 0.000001)
+    camera_data.clip_end = max(extent * 1000.0, 100.0)
     scene.camera = camera
 
     light_data = bpy.data.lights.new("T73_Audit_Key", "AREA")
@@ -258,6 +265,29 @@ def main():
         )
         print(f"T73_ASSET_RESULT {rel}: {row['status']}", flush=True)
 
+    # Compare each paired FBX/OBJ import to catch unit-scale drift.
+    report_by_path = {Path(r.get("asset_path", "")).name: r for r in reports}
+    cross_format_comparisons = []
+    for profile in ("HUMAN_M", "HUMAN_F", "HUMAN_S"):
+        fbx_row = next((r for r in reports if r.get("asset_path", "").endswith(profile + ".fbx")), None)
+        obj_row = next((r for r in reports if r.get("asset_path", "").endswith(profile + ".OBJ")), None)
+        if not fbx_row or not obj_row or not fbx_row.get("meshes") or not obj_row.get("meshes"):
+            continue
+        fbx_dims = fbx_row["meshes"][0]["world_bounds"]["dimensions"]
+        obj_dims = obj_row["meshes"][0]["world_bounds"]["dimensions"]
+        errors = [
+            abs(fbx_dims[i] - obj_dims[i]) / max(abs(obj_dims[i]), 1e-9)
+            for i in range(3)
+        ]
+        cross_format_comparisons.append({
+            "profile": profile,
+            "fbx_dimensions": fbx_dims,
+            "obj_dimensions": obj_dims,
+            "axis_relative_errors": errors,
+            "max_relative_error": max(errors),
+            "pass": max(errors) <= 0.005,
+        })
+
     summary = {
         "schema_version": 1,
         "audit": "T7.3 human asset comparative audit",
@@ -266,6 +296,8 @@ def main():
         "assets_attempted": len(reports),
         "assets_imported": sum(1 for r in reports if r.get("status") == "IMPORTED"),
         "assets_failed": sum(1 for r in reports if r.get("status") != "IMPORTED"),
+        "cross_format_comparisons": cross_format_comparisons,
+        "cross_format_comparisons_passed": bool(cross_format_comparisons) and all(c["pass"] for c in cross_format_comparisons),
         "reports": reports,
         "scope_limitations": [
             "Finger detection is name-based and is not proof of correct deformation.",
