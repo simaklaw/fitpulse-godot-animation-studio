@@ -54,8 +54,24 @@ def mesh_bounds(obj):
 def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     suffix = asset_path.suffix.lower()
+    importer_name = None
     if suffix == ".fbx":
-        bpy.ops.import_scene.fbx(filepath=str(asset_path))
+        # Blender 5 ships a new C++ FBX importer. The legacy Python operator
+        # import_scene.fbx currently raises AttributeError for its file-list
+        # property in the CI Blender 5.0.1 package, so prefer the new API.
+        if bpy.app.version >= (5, 0, 0) and hasattr(bpy.ops.wm, "fbx_import"):
+            result = bpy.ops.wm.fbx_import(
+                filepath=str(asset_path),
+                use_anim=True,
+                use_custom_normals=True,
+                global_scale=1.0,
+            )
+            importer_name = "wm.fbx_import (Blender C++ importer)"
+        else:
+            result = bpy.ops.import_scene.fbx(filepath=str(asset_path))
+            importer_name = "import_scene.fbx (legacy importer)"
+        if "CANCELLED" in result or "FINISHED" not in result:
+            raise RuntimeError(f"FBX importer did not finish: {sorted(result)}")
     elif suffix == ".obj":
         bpy.ops.wm.obj_import(filepath=str(asset_path))
     elif suffix == ".glb":
@@ -131,6 +147,7 @@ def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
         "asset_path": str(asset_path),
         "asset_sha256": sha256(asset_path),
         "blender_version": bpy.app.version_string,
+        "importer": importer_name,
         "object_count": len(objects),
         "objects": [{"name": obj.name, "type": obj.type} for obj in objects],
         "mesh_count": len(meshes),
