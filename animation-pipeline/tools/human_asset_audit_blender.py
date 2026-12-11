@@ -55,7 +55,7 @@ def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     suffix = asset_path.suffix.lower()
     if suffix == ".fbx":
-        bpy.ops.import_scene.fbx(filepath=str(asset_path), automatic_bone_orientation=False)
+        bpy.ops.import_scene.fbx(filepath=str(asset_path))
     elif suffix == ".obj":
         bpy.ops.wm.obj_import(filepath=str(asset_path))
     elif suffix == ".glb":
@@ -155,7 +155,12 @@ def render_preview(asset_path: Path, meshes, output_dir: Path) -> None:
     if not meshes:
         return
     scene = bpy.context.scene
-    points = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    # Frame the principal character mesh, not UI controls or helper objects.
+    primary = max(meshes, key=lambda obj: len(obj.data.polygons))
+    for obj in meshes:
+        if obj != primary:
+            obj.hide_render = True
+    points = [primary.matrix_world @ Vector(corner) for corner in primary.bound_box]
     low = Vector(tuple(min(p[i] for p in points) for i in range(3)))
     high = Vector(tuple(max(p[i] for p in points) for i in range(3)))
     center = (low + high) * 0.5
