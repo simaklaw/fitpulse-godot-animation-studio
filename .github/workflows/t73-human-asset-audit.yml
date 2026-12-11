@@ -63,6 +63,8 @@ jobs:
           xvfb-run -a blender --background --python animation-pipeline/tools/human_asset_audit_blender.py -- \
             --root "$GITHUB_WORKSPACE" --output "$GITHUB_WORKSPACE/out/previews" \
             2>&1 | tee out/blender-audit.log
+          test -s out/previews/human_asset_comparative_audit.json
+          python3 -c "import json; d=json.load(open('out/previews/human_asset_comparative_audit.json')); assert d['assets_attempted'] > 0; assert d['assets_failed'] == 0, d"
 
       - name: Build checksums and audit summary
         if: always()
