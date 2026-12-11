@@ -78,11 +78,19 @@ def render_hand(mesh, arm, action_name, frame, output, side):
         candidates = [pb for pb in arm.pose.bones if "hand" in pb.name.lower()]
     if not candidates: return None
     anchor = candidates[0]
-    center = arm.matrix_world @ anchor.head
-    extent = max((arm.matrix_world @ pb.tail - center).length for pb in arm.pose.bones
-                 if any(t in pb.name.lower() for t in FINGER)) if any(
-                 any(t in pb.name.lower() for t in FINGER) for pb in arm.pose.bones) else 0.12
-    extent = max(extent, 0.035)
+    # Restrict framing to this hand. The previous all-rig extent included the
+    # opposite hand and torso, making the supposed close-up show the full body.
+    finger_bones = [pb for pb in arm.pose.bones
+                    if any(t in pb.name.lower() for t in FINGER)
+                    and side_of(pb.name) == side]
+    if not finger_bones:
+        raise RuntimeError(f"No {side} finger bones found for close-up")
+    points = [arm.matrix_world @ anchor.head, arm.matrix_world @ anchor.tail]
+    for pb in finger_bones:
+        points.extend((arm.matrix_world @ pb.head, arm.matrix_world @ pb.tail))
+    center = sum(points, Vector()) / len(points)
+    extent = max((p - center).length for p in points)
+    extent = max(extent, 0.025)
     cam_data = bpy.data.cameras.new("T74_camera")
     cam = bpy.data.objects.new("T74_camera", cam_data)
     scene.collection.objects.link(cam)
