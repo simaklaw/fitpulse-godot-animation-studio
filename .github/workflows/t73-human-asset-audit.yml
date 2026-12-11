@@ -47,7 +47,7 @@ jobs:
 
       - name: Python unit tests (LFS guard and asset manifest)
         run: |
-          python3 -m unittest animation-pipeline.tests.test_human_asset_audit -v
+          python3 -m unittest discover -s animation-pipeline/tests -p "test_human_asset_audit.py" -v
 
       - name: Install Blender and headless display
         run: |
