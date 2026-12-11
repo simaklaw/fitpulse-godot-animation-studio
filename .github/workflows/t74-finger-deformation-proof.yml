@@ -1,0 +1,67 @@
+name: T7.4 Existing Finger Action Deformation Proof
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t74_finger_deformation_blender.py"
+      - ".github/workflows/t74-finger-deformation-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t74-finger-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  finger-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout asset intake branch with LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize candidate source asset
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Install Blender and Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender xvfb
+          blender --version | tee blender-version.txt
+      - name: Evaluate existing finger actions (read-only)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          xvfb-run -a blender --background --python animation-pipeline/tools/t74_finger_deformation_blender.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t74.log
+          test -s out/t74_finger_deformation_report.json
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("out/t74_finger_deformation_report.json")
+          d = json.loads(p.read_text())
+          assert d["read_only"] is True
+          assert d["actions"], "No hand actions were evaluated"
+          assert any(any(s["changed_finger_groups"] > 0 for s in a["samples"]) for a in d["actions"]), "No finger deformation detected"
+          assert any(pathlib.Path(v).is_file() for a in d["actions"] for v in a["renders"].values() if v and not v.startswith("RENDER_FAILED")), "No review PNGs rendered"
+          print("T7.4 evidence assertions passed")
+          PY
+      - name: Upload visual and numeric evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t74-finger-deformation-proof
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30
