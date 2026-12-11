@@ -221,7 +221,7 @@ def main():
             }
         reports.append(row)
         (out / (path.stem.replace(" ", "_") + "_inventory.json")).write_text(
-            json.dumps(row, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(row, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         print(f"T73_ASSET_RESULT {rel}: {row['status']}", flush=True)
 
@@ -241,7 +241,7 @@ def main():
         ],
     }
     (out / "human_asset_comparative_audit.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     if not reports or summary["assets_failed"]:
         raise SystemExit(2)
