@@ -2,7 +2,7 @@ name: T7.3 Human Asset Comparative Audit
 
 on:
   pull_request:
-    branches: [main]
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
     paths:
       - "HUMAN_*.fbx"
       - "HUMAN_*.OBJ"
