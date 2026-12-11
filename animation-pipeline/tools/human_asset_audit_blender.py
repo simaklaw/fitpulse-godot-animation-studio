@@ -166,21 +166,25 @@ def inspect_scene(asset_path: Path, output_dir: Path, output_key: str) -> dict:
         "read_only": True,
     }
     try:
-        render_preview(asset_path, meshes, output_dir, output_key)
+        report["preview_subject"] = render_preview(asset_path, meshes, output_dir, output_key)
     except Exception as exc:
         report["preview_error"] = str(exc)
     return report
 
 
-def render_preview(asset_path: Path, meshes, output_dir: Path, output_key: str) -> None:
+def render_preview(asset_path: Path, meshes, output_dir: Path, output_key: str):
     if not meshes:
-        return
+        return None
     scene = bpy.context.scene
-    # Frame the principal character mesh, not UI controls or helper objects.
-    primary = max(meshes, key=lambda obj: len(obj.data.polygons))
+    # For the modular limb kit, prefer a complete hand mesh over a higher-poly foot.
+    hand_meshes = [obj for obj in meshes if obj.name.lower().startswith("hand")]
+    candidates = hand_meshes if "limbkit" in output_key.lower() and hand_meshes else meshes
+    # Frame the principal character/hand mesh, not UI controls or helper objects.
+    primary = max(candidates, key=lambda obj: len(obj.data.polygons))
     for obj in meshes:
-        if obj != primary:
-            obj.hide_render = True
+        obj.hide_render = obj != primary
+    # Some source .blend objects are hidden by design; explicitly reveal only the audit subject.
+    primary.hide_render = False
     points = [primary.matrix_world @ Vector(corner) for corner in primary.bound_box]
     low = Vector(tuple(min(p[i] for p in points) for i in range(3)))
     high = Vector(tuple(max(p[i] for p in points) for i in range(3)))
@@ -222,6 +226,7 @@ def render_preview(asset_path: Path, meshes, output_dir: Path, output_key: str) 
         scene.world = bpy.data.worlds.new("T73_Audit_World")
     scene.world.color = (0.08, 0.08, 0.08)
     bpy.ops.render.render(write_still=True)
+    return primary.name
 
 
 def main():
