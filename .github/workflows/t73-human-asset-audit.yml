@@ -53,7 +53,7 @@ jobs:
       - name: Install Blender and headless display
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender xvfb
+          sudo apt-get install -y --no-install-recommends blender python3-numpy xvfb
           blender --version | tee out/blender-version.txt
 
       - name: Import and inspect candidate models (read-only)
