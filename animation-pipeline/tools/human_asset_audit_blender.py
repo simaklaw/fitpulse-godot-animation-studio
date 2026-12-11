@@ -91,7 +91,7 @@ def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
             "vertices": len(obj.data.vertices),
             "edges": len(obj.data.edges),
             "polygons": len(obj.data.polygons),
-            "connected_components": connected_components(obj.data),
+            "connected_components": connected_components(obj.data) if len(obj.data.vertices) <= 150000 else None,
             "world_bounds": mesh_bounds(obj),
             "vertex_group_count": len(obj.vertex_groups),
             "vertex_groups": list(group_lookup.values()),
@@ -184,7 +184,7 @@ def render_preview(asset_path: Path, meshes, output_dir: Path) -> None:
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
     scene.render.filepath = str(output_dir / (asset_path.stem.replace(" ", "_") + "_preview.png"))
-    scene.world.color = (0.08, 0.08, 0.08)
+    if scene.world is None:\n        scene.world = bpy.data.worlds.new("T73_Audit_World")\n    scene.world.color = (0.08, 0.08, 0.08)
     bpy.ops.render.render(write_still=True)
 
 
