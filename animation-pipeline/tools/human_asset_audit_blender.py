@@ -51,7 +51,7 @@ def mesh_bounds(obj):
     return {"min": mins, "max": maxs, "dimensions": [maxs[i] - mins[i] for i in range(3)]}
 
 
-def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
+def inspect_scene(asset_path: Path, output_dir: Path, output_key: str) -> dict:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     suffix = asset_path.suffix.lower()
     importer_name = None
@@ -162,13 +162,13 @@ def inspect_scene(asset_path: Path, output_dir: Path) -> dict:
         "read_only": True,
     }
     try:
-        render_preview(asset_path, meshes, output_dir)
+        render_preview(asset_path, meshes, output_dir, output_key)
     except Exception as exc:
         report["preview_error"] = str(exc)
     return report
 
 
-def render_preview(asset_path: Path, meshes, output_dir: Path) -> None:
+def render_preview(asset_path: Path, meshes, output_dir: Path, output_key: str) -> None:
     if not meshes:
         return
     scene = bpy.context.scene
@@ -210,7 +210,7 @@ def render_preview(asset_path: Path, meshes, output_dir: Path) -> None:
     scene.render.resolution_percentage = 70
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
-    scene.render.filepath = str(output_dir / (asset_path.stem.replace(" ", "_") + "_preview.png"))
+    scene.render.filepath = str(output_dir / (output_key + "_preview.png"))
     if scene.world is None:
         scene.world = bpy.data.worlds.new("T73_Audit_World")
     scene.world.color = (0.08, 0.08, 0.08)
@@ -237,8 +237,11 @@ def main():
         path = root / rel
         if not path.is_file():
             continue
+        # Keep identical stems with different source formats separate (e.g. HUMAN_M.fbx / HUMAN_M.OBJ).
+        output_key = str(Path(rel).with_suffix("")).replace("/", "_").replace(" ", "_")
+        output_key += "_" + path.suffix.lower().lstrip(".")
         try:
-            row = inspect_scene(path, out)
+            row = inspect_scene(path, out, output_key)
             row["status"] = "IMPORTED"
         except Exception as exc:
             row = {
@@ -250,7 +253,7 @@ def main():
                 "read_only": True,
             }
         reports.append(row)
-        (out / (path.stem.replace(" ", "_") + "_inventory.json")).write_text(
+        (out / (output_key + "_inventory.json")).write_text(
             json.dumps(row, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         print(f"T73_ASSET_RESULT {rel}: {row['status']}", flush=True)
