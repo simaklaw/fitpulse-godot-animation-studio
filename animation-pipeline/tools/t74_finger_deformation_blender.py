@@ -129,7 +129,7 @@ def render_hand(mesh, arm, action_name, frame, output, side, neutral_material=Fa
                 bg.inputs["Strength"].default_value = 0.35
     previous_hidden = {o.name: o.hide_render for o in bpy.data.objects}
     for obj in bpy.data.objects:
-        if obj not in (mesh, arm):
+        if obj not in (mesh, arm, cam, light):
             obj.hide_render = True
     light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
