@@ -5,10 +5,17 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1] / "animation-pipeline" / "tools"
 sys.path.insert(0, str(TOOLS))
 
-from t79_action_inventory_core import summarize_curves
+from t79_action_inventory_core import bone_name_from_path, summarize_curves
 
 
 class ActionFrameSummaryTests(unittest.TestCase):
+    def test_extracts_pose_bone_name_from_blender_data_path(self):
+        path = 'pose.bones["f_index.01.L"].rotation_quaternion'
+        self.assertEqual(bone_name_from_path(path), "f_index.01.L")
+
+    def test_non_pose_path_has_no_bone_name(self):
+        self.assertIsNone(bone_name_from_path("location"))
+
     def test_single_frame_pose_is_not_time_varying(self):
         curves = [
             {"keyframes": [{"frame": 0.0}]},

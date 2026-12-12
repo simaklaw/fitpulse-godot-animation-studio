@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          blender --background --python animation-pipeline/tools/t79_nla_stash_inventory.py -- \
+          PYTHONPATH="$GITHUB_WORKSPACE/animation-pipeline/tools" blender --background --python animation-pipeline/tools/t79_nla_stash_inventory.py -- \
             "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
             "$GITHUB_WORKSPACE/out/t79_nla_stash_inventory.json" 2>&1 | tee out/blender-t79.log
           python3 - <<'PY'
