@@ -95,8 +95,6 @@ def audit_side(arm, mesh, side, output):
             edge = tuple(sorted((ids[i], ids[(i+1) % len(ids)])))
             edge_faces.setdefault(edge, []).append(poly.index)
     edge_rows = []
-    for edge in {e for face in selected_faces for e in mesh.data.polygons[face].vertices}:
-        pass
     region_edges = set()
     for face_id in selected_faces:
         ids = list(mesh.data.polygons[face_id].vertices)
