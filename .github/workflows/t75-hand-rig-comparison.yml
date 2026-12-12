@@ -1,4 +1,4 @@
-name: T7.5 Hand Rig Hierarchy and Scale Comparison
+name: T7.5/T7.6 Hand Rig and Hierarchy Diagnostics
 
 on:
   pull_request:
@@ -7,6 +7,7 @@ on:
       - "Adjustable Mannequin v1.2.blend"
       - "characters/meshy/meshy_rigged.glb"
       - "animation-pipeline/tools/t75_hand_rig_comparison.py"
+      - "animation-pipeline/tools/t76_hand_hierarchy_diagnostic.py"
       - ".github/workflows/t75-hand-rig-comparison.yml"
   workflow_dispatch:
 
@@ -27,7 +28,7 @@ jobs:
         with:
           lfs: false
           persist-credentials: false
-      - name: Materialize candidate mannequin
+      - name: Materialize candidate mannequin and Meshy base
         run: |
           set -euo pipefail
           git lfs pull --include="Adjustable Mannequin v1.2.blend,characters/meshy/meshy_rigged.glb"
@@ -50,21 +51,36 @@ jobs:
             "$GITHUB_WORKSPACE/t75_hand_rig_comparison.json" 2>&1 | tee blender-t75.log
           python3 - <<'PY'
           import json, pathlib
-          p=pathlib.Path("t75_hand_rig_comparison.json")
-          d=json.loads(p.read_text())
-          assert d["read_only"] is True
-          assert len(d["comparisons"]) == 4
+          d=json.loads(pathlib.Path("t75_hand_rig_comparison.json").read_text())
+          assert d["read_only"] is True and len(d["comparisons"]) == 4
           assert all(x["weighted_hand_region"]["vertex_count"] > 0 for x in d["comparisons"])
-          print("T7.5 assertions passed: both sides of both assets have weighted hand regions")
+          print("T7.5 assertions passed")
           PY
-      - name: Upload hierarchy and scale report
+      - name: Inspect mannequin hierarchy, rest continuity and constraints (read-only)
+        run: |
+          set -euo pipefail
+          blender --background --python animation-pipeline/tools/t76_hand_hierarchy_diagnostic.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/t76_hand_hierarchy_diagnostic.json" 2>&1 | tee blender-t76.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("t76_hand_hierarchy_diagnostic.json").read_text())
+          assert d["read_only"] is True and len(d["sides"]) == 2
+          for side in d["sides"]:
+              assert side["bones"]["hand"]["name"]
+              assert side["bones"]["forearm"]["name"]
+          print("T7.6 assertions passed")
+          PY
+      - name: Upload hierarchy and scale reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: t75-hand-rig-comparison
+          name: t75-t76-hand-rig-diagnostics
           path: |
             t75_hand_rig_comparison.json
+            t76_hand_hierarchy_diagnostic.json
             blender-t75.log
+            blender-t76.log
             blender-version.txt
           if-no-files-found: warn
           retention-days: 30
