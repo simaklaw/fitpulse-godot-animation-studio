@@ -63,7 +63,7 @@ def measure_groups(mesh, baseline, current):
                        "mean_displacement_m": round(avg, 7), "max_displacement_m": round(peak, 7)})
     return result
 
-def render_hand(mesh, arm, action_name, frame, output, side, neutral_material=False):
+def render_hand(mesh, arm, action_name, frame, output, side, view_name="oblique", neutral_material=False):
     scene = bpy.context.scene
     bpy.context.view_layer.objects.active = arm
     scene.frame_set(frame)
@@ -94,7 +94,10 @@ def render_hand(mesh, arm, action_name, frame, output, side, neutral_material=Fa
     cam_data = bpy.data.cameras.new("T74_camera")
     cam = bpy.data.objects.new("T74_camera", cam_data)
     scene.collection.objects.link(cam)
-    cam.location = center + Vector((extent * 2.4, -extent * 3.2, extent * 1.8))
+    view_vectors = {"oblique": Vector((2.4, -3.2, 1.8)), "axis_x": Vector((1.0, 0.0, 0.0)),
+                    "axis_y": Vector((0.0, -1.0, 0.0)), "axis_z": Vector((0.0, 0.0, 1.0))}
+    direction = view_vectors.get(view_name, view_vectors["oblique"]).normalized()
+    cam.location = center + direction * extent * 4.2
     cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam_data.type = "ORTHO"; cam_data.ortho_scale = extent * 4.8
     cam_data.clip_start = 0.001; cam_data.clip_end = max(extent * 100, 10)
@@ -102,7 +105,7 @@ def render_hand(mesh, arm, action_name, frame, output, side, neutral_material=Fa
     light_data = bpy.data.lights.new("T74_light", "AREA")
     light = bpy.data.objects.new("T74_light", light_data)
     scene.collection.objects.link(light)
-    light.location = center + Vector((extent * 2, -extent * 2, extent * 3))
+    light.location = center + direction * extent * 3.5 + Vector((0.0, 0.0, extent * 1.5))
     light_data.energy = 12; light_data.shape = "DISK"; light_data.size = extent * 2
     # The source blend enables stylized outline rendering and bright studio
     # settings. Disable outlines and use a restrained AgX view for shape review.
@@ -137,7 +140,7 @@ def render_hand(mesh, arm, action_name, frame, output, side, neutral_material=Fa
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     suffix = "_neutral" if neutral_material else ""
-    scene.render.filepath = str(output / f"{safe(action_name)}_{side}{suffix}.png")
+    scene.render.filepath = str(output / f"{safe(action_name)}_{side}_{view_name}{suffix}.png")
     # Optional diagnostic render: override the source toon materials only for
     # this render, so silhouette and joint shape can be judged without styling.
     view_layer = bpy.context.view_layer
@@ -235,10 +238,13 @@ def main():
         renders = {}
         neutral_renders = {}
         for side in ("left", "right"):
-            try: renders[side] = render_hand(mesh, arm, action.name, mid, output, side)
-            except Exception as exc: renders[side] = "RENDER_FAILED: " + str(exc)
-            try: neutral_renders[side] = render_hand(mesh, arm, action.name, mid, output, side, neutral_material=True)
-            except Exception as exc: neutral_renders[side] = "RENDER_FAILED: " + str(exc)
+            renders[side] = {}
+            neutral_renders[side] = {}
+            for view_name in ("oblique", "axis_x", "axis_y", "axis_z"):
+                try: renders[side][view_name] = render_hand(mesh, arm, action.name, mid, output, side, view_name=view_name)
+                except Exception as exc: renders[side][view_name] = "RENDER_FAILED: " + str(exc)
+                try: neutral_renders[side][view_name] = render_hand(mesh, arm, action.name, mid, output, side, view_name=view_name, neutral_material=True)
+                except Exception as exc: neutral_renders[side][view_name] = "RENDER_FAILED: " + str(exc)
         report["actions"].append({"name": action.name, "frame_range": [start, end],
                                   "slots": slot_rows, "selected_slot": getattr(chosen_slot, "identifier", None),
                                   "samples": sample_rows, "renders": renders,
