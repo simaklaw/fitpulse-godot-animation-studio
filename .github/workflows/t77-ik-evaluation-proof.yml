@@ -1,0 +1,71 @@
+name: T7.7 Mannequin IK Evaluation Proof
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t77_ik_evaluation_proof.py"
+      - ".github/workflows/t77-ik-evaluation-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t77-ik-evaluation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Compare evaluated forearm pose with IK enabled and muted
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t77_ik_evaluation_proof.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out/t77_ik_evaluation_proof.json" 2>&1 | tee out/blender-t77.log
+          python3 - <<'PY'
+          import json, pathlib
+          p=pathlib.Path("out/t77_ik_evaluation_proof.json")
+          d=json.loads(p.read_text())
+          assert d["read_only"] is True
+          assert len(d["actions"]) == 2
+          for action in d["actions"]:
+              assert len(action["sides"]) == 2
+              for side in action["sides"]:
+                  assert side["ik"]["influence"] == 1.0
+                  assert side["ik"]["subtarget"] == f"hand.{side['side']}"
+                  assert max(max(s["forearm_head_delta_m"], s["forearm_tail_delta_m"]) for s in side["samples"]) > 0.00001
+          print("T7.7 assertions passed: IK affects both forearms in both existing hand actions.")
+          PY
+      - name: Upload numeric evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t77-mannequin-ik-evaluation-proof
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30
