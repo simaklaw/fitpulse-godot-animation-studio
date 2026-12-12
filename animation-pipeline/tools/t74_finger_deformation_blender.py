@@ -63,7 +63,7 @@ def measure_groups(mesh, baseline, current):
                        "mean_displacement_m": round(avg, 7), "max_displacement_m": round(peak, 7)})
     return result
 
-def render_hand(mesh, arm, action_name, frame, output, side):
+def render_hand(mesh, arm, action_name, frame, output, side, neutral_material=False):
     scene = bpy.context.scene
     bpy.context.view_layer.objects.active = arm
     scene.frame_set(frame)
@@ -117,10 +117,33 @@ def render_hand(mesh, arm, action_name, frame, output, side):
     scene.render.resolution_x = 900; scene.render.resolution_y = 700
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
-    scene.render.filepath = str(output / f"{safe(action_name)}_{side}.png")
-    bpy.ops.render.render(write_still=True)
-    bpy.data.objects.remove(cam, do_unlink=True)
-    bpy.data.objects.remove(light, do_unlink=True)
+    suffix = "_neutral" if neutral_material else ""
+    scene.render.filepath = str(output / f"{safe(action_name)}_{side}{suffix}.png")
+    # Optional diagnostic render: override the source toon materials only for
+    # this render, so silhouette and joint shape can be judged without styling.
+    view_layer = bpy.context.view_layer
+    previous_override = view_layer.material_override
+    neutral = None
+    try:
+        if neutral_material:
+            neutral = bpy.data.materials.new("T74_Neutral_Matte_Diagnostic")
+            neutral.diffuse_color = (0.38, 0.42, 0.46, 1.0)
+            neutral.use_nodes = True
+            bsdf = neutral.node_tree.nodes.get("Principled BSDF")
+            if bsdf:
+                bsdf.inputs["Base Color"].default_value = (0.38, 0.42, 0.46, 1.0)
+                bsdf.inputs["Roughness"].default_value = 0.78
+                bsdf.inputs["Metallic"].default_value = 0.0
+                if "Coat Weight" in bsdf.inputs:
+                    bsdf.inputs["Coat Weight"].default_value = 0.0
+            view_layer.material_override = neutral
+        bpy.ops.render.render(write_still=True)
+    finally:
+        view_layer.material_override = previous_override
+        if neutral is not None:
+            bpy.data.materials.remove(neutral, do_unlink=True)
+        bpy.data.objects.remove(cam, do_unlink=True)
+        bpy.data.objects.remove(light, do_unlink=True)
     return scene.render.filepath
 
 def safe(value):
@@ -143,7 +166,17 @@ def main():
     scene.frame_set(scene.frame_start)
     baseline = eval_vertices(mesh)
     report = {"source": str(source), "blender": bpy.app.version_string, "armature": arm.name,
-              "mesh": mesh.name, "vertex_count": len(mesh.data.vertices), "read_only": True, "actions": []}
+              "mesh": mesh.name, "vertex_count": len(mesh.data.vertices), "read_only": True,
+              "mesh_objects": [{"name": o.name, "vertex_count": len(o.data.vertices),
+                                "materials": [m.name if m else None for m in o.data.materials],
+                                "hide_render": bool(o.hide_render),
+                                "modifiers": [m.type for m in o.modifiers]}
+                               for o in bpy.data.objects if o.type == "MESH"],
+              "source_materials": [{"name": m.name, "use_nodes": bool(m.use_nodes),
+                                    "diffuse_color": [round(float(v), 4) for v in m.diffuse_color],
+                                    "node_types": [n.bl_idname for n in m.node_tree.nodes] if m.use_nodes and m.node_tree else []}
+                                   for m in bpy.data.materials],
+              "actions": []}
     for action in actions:
         arm.animation_data.action = action
         # Blender 4.4+ layered actions need an explicit slot binding.
@@ -172,12 +205,16 @@ def main():
                                 "max_mean_displacement_m": max((g["mean_displacement_m"] for g in groups), default=0.0)})
         mid = samples[len(samples)//2]
         renders = {}
+        neutral_renders = {}
         for side in ("left", "right"):
             try: renders[side] = render_hand(mesh, arm, action.name, mid, output, side)
             except Exception as exc: renders[side] = "RENDER_FAILED: " + str(exc)
+            try: neutral_renders[side] = render_hand(mesh, arm, action.name, mid, output, side, neutral_material=True)
+            except Exception as exc: neutral_renders[side] = "RENDER_FAILED: " + str(exc)
         report["actions"].append({"name": action.name, "frame_range": [start, end],
                                   "slots": slot_rows, "selected_slot": getattr(chosen_slot, "identifier", None),
-                                  "samples": sample_rows, "renders": renders})
+                                  "samples": sample_rows, "renders": renders,
+                                  "neutral_renders": neutral_renders})
     (output / "t74_finger_deformation_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print("T74_REPORT " + json.dumps({"actions": len(actions), "armature": arm.name, "mesh": mesh.name}, sort_keys=True))
     if not any(any(s["changed_finger_groups"] for s in a["samples"]) for a in report["actions"]):
