@@ -10,7 +10,7 @@ import bpy
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from t713_surface_metrics import face_belongs_to_group, distance_summary
+from t713_surface_metrics import face_belongs_to_group, distance_summary, aggregate_segment_weights
 
 SIDES = ("L", "R")
 DIGITS = ("thumb", "index", "middle", "ring", "pinky")
@@ -23,8 +23,9 @@ def side_label(side):
     return "left" if side == "L" else "right"
 
 
-def group_name(digit, side):
-    return f"{digit}.{side}" if digit == "thumb" else f"f_{digit}.{side}"
+def segment_group_names(digit, side):
+    prefix = digit if digit == "thumb" else f"f_{digit}"
+    return [f"{prefix}.{index:02d}.{side}" for index in (1, 2, 3)]
 
 
 def find_armature():
@@ -71,16 +72,21 @@ def evaluated_world_vertices(mesh):
         evaluated.to_mesh_clear()
 
 
-def group_surface(mesh, world_vertices, polygons, name):
-    group = mesh.vertex_groups.get(name)
-    if group is None:
-        raise RuntimeError(f"Missing finger vertex group: {name}")
-    weights = [0.0] * len(mesh.data.vertices)
-    for vertex in mesh.data.vertices:
-        for membership in vertex.groups:
-            if membership.group == group.index:
-                weights[vertex.index] = float(membership.weight)
-                break
+def group_surface(mesh, world_vertices, polygons, names):
+    groups = [mesh.vertex_groups.get(name) for name in names]
+    missing = [name for name, group in zip(names, groups) if group is None]
+    if missing:
+        raise RuntimeError(f"Missing finger segment vertex groups: {missing}")
+    segment_weights = []
+    for group in groups:
+        weights = [0.0] * len(mesh.data.vertices)
+        for vertex in mesh.data.vertices:
+            for membership in vertex.groups:
+                if membership.group == group.index:
+                    weights[vertex.index] = float(membership.weight)
+                    break
+        segment_weights.append(weights)
+    weights = aggregate_segment_weights(segment_weights)
 
     selected = []
     vertex_ids = set()
@@ -152,7 +158,7 @@ def main():
         world_vertices, polygons = evaluated_world_vertices(mesh)
         for side in SIDES:
             regions = {
-                digit: group_surface(mesh, world_vertices, polygons, group_name(digit, side))
+                digit: group_surface(mesh, world_vertices, polygons, segment_group_names(digit, side))
                 for digit in DIGITS
             }
             pairs = {}
