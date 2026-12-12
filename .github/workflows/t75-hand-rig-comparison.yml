@@ -1,0 +1,69 @@
+name: T7.5 Hand Rig Hierarchy and Scale Comparison
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "characters/meshy/meshy_rigged.glb"
+      - "animation-pipeline/tools/t75_hand_rig_comparison.py"
+      - ".github/workflows/t75-hand-rig-comparison.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t75-hand-rig-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate assets with LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize candidate mannequin
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+          test -s "characters/meshy/meshy_rigged.glb"
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Compare hand hierarchy and weighted-region bounds (read-only)
+        run: |
+          set -euo pipefail
+          blender --background --python animation-pipeline/tools/t75_hand_rig_comparison.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/characters/meshy/meshy_rigged.glb" \
+            "$GITHUB_WORKSPACE/t75_hand_rig_comparison.json" 2>&1 | tee blender-t75.log
+          python3 - <<'PY'
+          import json, pathlib
+          p=pathlib.Path("t75_hand_rig_comparison.json")
+          d=json.loads(p.read_text())
+          assert d["read_only"] is True
+          assert len(d["comparisons"]) == 4
+          assert all(x["weighted_hand_region"]["vertex_count"] > 0 for x in d["comparisons"])
+          print("T7.5 assertions passed: both sides of both assets have weighted hand regions")
+          PY
+      - name: Upload hierarchy and scale report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t75-hand-rig-comparison
+          path: |
+            t75_hand_rig_comparison.json
+            blender-t75.log
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30
