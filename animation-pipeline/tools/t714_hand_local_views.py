@@ -104,7 +104,7 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
     scene.collection.objects.link(light)
     light.location = center + direction * extent * 2.2 + up * extent * 1.4
     light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
-    light_data.energy = 6
+    light_data.energy = 3
     light_data.shape = "DISK"
     light_data.size = extent * 2.2
 
@@ -113,6 +113,14 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
         if obj not in (mesh, arm, camera, light):
             obj.hide_render = True
     previous_override = bpy.context.view_layer.material_override
+    previous_world = scene.world
+    diagnostic_world = bpy.data.worlds.new("T714_Diagnostic_World")
+    diagnostic_world.use_nodes = True
+    world_background = diagnostic_world.node_tree.nodes.get("Background")
+    if world_background:
+        world_background.inputs["Color"].default_value = (0.16, 0.18, 0.22, 1.0)
+        world_background.inputs["Strength"].default_value = 0.35
+    scene.world = diagnostic_world
     neutral = bpy.data.materials.new("T714_Neutral_Matte_Diagnostic")
     neutral.diffuse_color = (0.18, 0.21, 0.25, 1.0)
     neutral.use_nodes = True
@@ -147,6 +155,8 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
         bpy.ops.render.render(write_still=True)
     finally:
         bpy.context.view_layer.material_override = previous_override
+        scene.world = previous_world
+        bpy.data.worlds.remove(diagnostic_world, do_unlink=True)
         bpy.data.materials.remove(neutral, do_unlink=True)
         for obj in bpy.data.objects:
             if obj.name in previous_hidden:
@@ -181,7 +191,7 @@ def main():
         "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
         "blender": bpy.app.version_string,
         "views": {},
-        "diagnostic_render_style": {"base_color": [0.18, 0.21, 0.25, 1.0], "area_light_energy": 6, "exposure": -0.5, "look": "Medium High Contrast"},
+        "diagnostic_render_style": {"base_color": [0.18, 0.21, 0.25, 1.0], "area_light_energy": 3, "world_color": [0.16, 0.18, 0.22, 1.0], "world_strength": 0.35, "exposure": -0.5, "look": "Medium High Contrast"},
         "interpretation_note": (
             "Views are aligned to the hand pose-bone local X/Y/Z axes, not anatomically named "
             "palmar/dorsal/radial/ulnar directions. This avoids assigning anatomical labels "
