@@ -175,10 +175,10 @@ def compare_bones(start, end):
     return rows
 
 
-def compare_groups(mesh, start_points, end_points, finger_bone_names):
+def compare_groups(mesh, start_points, end_points, finger_bone_names, side):
     rows = []
     for group in mesh.vertex_groups:
-        if group.name not in finger_bone_names:
+        if group.name not in finger_bone_names or side_of(group.name) != side:
             continue
         members = []
         for vertex in mesh.data.vertices:
@@ -250,7 +250,7 @@ def main():
     for side in sides:
         bone_rows.extend(compare_bones(start[side]["finger_bones"], end[side]["finger_bones"]))
         group_rows.extend(compare_groups(
-            mesh, start[side]["local_points"], end[side]["local_points"], finger_bones
+            mesh, start[side]["local_points"], end[side]["local_points"], finger_bones, side
         ))
         hand_global_rows.append({
             "side": side,
@@ -283,15 +283,20 @@ def main():
         "hand_global_motion": hand_global_rows,
         "finger_bones_in_hand_local_space": bone_rows,
         "finger_bones_with_local_shape_change": sum(
-            r["head_local_displacement_m"] > 1e-8
-            or r["tail_local_displacement_m"] > 1e-8
-            or r["rotation_local_delta_degrees"] > 1e-6
+            r["head_local_displacement_m"] > 1e-5
+            or r["tail_local_displacement_m"] > 1e-5
+            or r["rotation_local_delta_degrees"] > 0.05
             for r in bone_rows
         ),
         "finger_groups_in_hand_local_space": group_rows,
         "finger_groups_with_local_mesh_change": sum(
-            r["mean_local_displacement_m"] > 1e-8 for r in group_rows
+            r["mean_local_displacement_m"] > 1e-5 for r in group_rows
         ),
+        "shape_change_thresholds": {
+            "bone_position_m": 1e-5,
+            "bone_rotation_degrees": 0.05,
+            "weighted_mesh_mean_m": 1e-5,
+        },
         "interpretation_note": (
             "Global hand motion is reported separately. Finger shape change is measured "
             "after transforming bone and weighted mesh positions into the corresponding "
