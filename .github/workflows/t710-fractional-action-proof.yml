@@ -42,13 +42,13 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender
+          sudo apt-get install -y --no-install-recommends blender xvfb
           blender --version | tee blender-version.txt
       - name: Evaluate exact action endpoints and weighted hand mesh (read-only)
         run: |
           set -euo pipefail
           mkdir -p out
-          blender --background --python animation-pipeline/tools/t710_fractional_action_proof.py -- \
+          xvfb-run -a blender --background --python animation-pipeline/tools/t710_fractional_action_proof.py -- \
             "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
             "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t710.log
           python3 - <<'PY'
