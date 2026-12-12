@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from t714_view_basis import normalize
+from t714_view_basis import normalize, orthogonalize
 
 ACTIONS = ("Hand - Fingers Spread", "Hand - Fist")
 SIDES = ("L", "R")
@@ -85,8 +85,12 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
     camera_data = bpy.data.cameras.new("T714_camera")
     camera = bpy.data.objects.new("T714_camera", camera_data)
     scene.collection.objects.link(camera)
+    direction = Vector(normalize(direction))
+    _, camera_up = orthogonalize(direction, up)
+    camera_right = camera_up.cross(direction).normalized()
+    camera_rotation = Matrix((camera_right, camera_up, direction)).transposed().to_quaternion()
     camera.location = center + direction * extent * 3.5
-    camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera.rotation_euler = camera_rotation.to_euler()
     camera_data.type = "ORTHO"
     camera_data.ortho_scale = extent * 2.8
     camera_data.clip_start = 0.001
