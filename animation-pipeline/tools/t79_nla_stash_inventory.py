@@ -8,7 +8,7 @@ from pathlib import Path
 
 import bpy
 
-from t79_action_inventory_core import summarize_curves
+from t79_action_inventory_core import bone_name_from_path, summarize_curves
 
 
 def safe_value(obj, name, default=None):
@@ -56,11 +56,6 @@ def action_curves(action):
             rows = []
 
     return rows
-
-
-def bone_name_from_path(data_path):
-    match = re.search(r'pose\\.bones\\["((?:\\\\.|[^"])*)"\\]', data_path)
-    return match.group(1).replace('\\\"', '"') if match else None
 
 
 def action_summary(action, finger_bone_names):

@@ -1,5 +1,17 @@
 """Pure helpers for T7.9 read-only Blender action/NLA inventory."""
 
+
+def bone_name_from_path(data_path):
+    """Return a pose-bone name from a Blender RNA data path, or None."""
+    marker = 'pose.bones["'
+    start = data_path.find(marker)
+    if start < 0:
+        return None
+    start += len(marker)
+    end = data_path.find('"]', start)
+    return data_path[start:end] if end >= 0 else None
+
+
 def summarize_curves(curves):
     """Summarize keyframe coverage across serialized F-curve rows.
 
