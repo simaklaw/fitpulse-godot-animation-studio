@@ -87,6 +87,7 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
     scene.collection.objects.link(camera)
     direction = Vector(normalize(direction))
     _, camera_up = orthogonalize(direction, up)
+    camera_up = Vector(camera_up)
     camera_right = camera_up.cross(direction).normalized()
     camera_rotation = Matrix((camera_right, camera_up, direction)).transposed().to_quaternion()
     camera.location = center + direction * extent * 3.5
