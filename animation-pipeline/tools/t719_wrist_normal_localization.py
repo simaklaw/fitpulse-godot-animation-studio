@@ -88,6 +88,7 @@ def audit_side(arm, mesh, side, output):
         radial = float((offset - axis * longitudinal).length)
         if START_M <= longitudinal < END_M and radial <= MAX_RADIAL_M:
             selected_faces.add(poly.index)
+    region_vertex_ids = {vertex for face_id in selected_faces for vertex in mesh.data.polygons[face_id].vertices}
     edge_faces = {}
     for poly in mesh.data.polygons:
         ids = list(poly.vertices)
@@ -136,7 +137,8 @@ def audit_side(arm, mesh, side, output):
             "No mesh, normals, weights, actions, poses, or source asset are modified."
         ]
     }
-    write_svg(output / f"t719_wrist_normal_map_{side}.svg", side, local_vertices, edge_rows)
+    region_vertices_local = [local_vertices[index] for index in sorted(region_vertex_ids)]
+    write_svg(output / f"t719_wrist_normal_map_{side}.svg", side, region_vertices_local, edge_rows)
     return report
 
 
