@@ -29,6 +29,18 @@ class FingerSurfaceMetricTests(unittest.TestCase):
         self.assertEqual(result["sample_count"], 0)
         self.assertIsNone(result["minimum_m"])
 
+    def test_aggregate_segment_weights_into_one_digit_region(self):
+        from t713_surface_metrics import aggregate_segment_weights
+        self.assertEqual(
+            aggregate_segment_weights([[0.2, 0.0, 0.4], [0.6, 0.1, 0.0], [0.0, 0.3, 0.2]]),
+            [0.6, 0.3, 0.4],
+        )
+
+    def test_aggregate_rejects_mismatched_segment_lengths(self):
+        from t713_surface_metrics import aggregate_segment_weights
+        with self.assertRaises(ValueError):
+            aggregate_segment_weights([[0.2, 0.3], [0.1]])
+
 
 if __name__ == "__main__":
     unittest.main()
