@@ -30,11 +30,12 @@ jobs:
       - name: Materialize candidate mannequin
         run: |
           set -euo pipefail
-          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs pull --include="Adjustable Mannequin v1.2.blend,characters/meshy/meshy_rigged.glb"
           git lfs checkout
           test -s "Adjustable Mannequin v1.2.blend"
           ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
           test -s "characters/meshy/meshy_rigged.glb"
+          ! grep -q "^version https://git-lfs" "characters/meshy/meshy_rigged.glb"
       - name: Install Blender
         run: |
           sudo apt-get update
