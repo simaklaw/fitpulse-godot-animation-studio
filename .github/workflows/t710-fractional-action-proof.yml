@@ -1,0 +1,82 @@
+name: T7.10 Fractional Finger Action Evaluation Proof
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t710_action_metrics.py"
+      - "animation-pipeline/tools/t710_fractional_action_proof.py"
+      - "tests/test_t710_action_metrics.py"
+      - ".github/workflows/t710-fractional-action-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t710-fractional-action-proof
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test fractional-frame and channel-delta helpers
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t710_action_metrics.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Evaluate exact action endpoints and weighted hand mesh (read-only)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t710_fractional_action_proof.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t710.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t710_fractional_action_proof.json").read_text())
+          assert d["read_only"] is True
+          assert d["action"] == "Standing - Golf Stance"
+          assert len(d["key_frames"]) >= 2
+          assert d["finger_bone_count"] == 30
+          assert d["channel_value_deltas"]["finger_channels"]["sample_count"] > 0
+          assert len(d["finger_group_mesh_displacements"]) > 0
+          assert set(d["renders"]) == {"left", "right"}
+          print("T7.10 assertions passed: fractional endpoints, finger channels, evaluated mesh and review renders captured.")
+          print(json.dumps({
+              "frame_span": d["frame_span"],
+              "duration_seconds": d["duration_seconds"],
+              "finger_channel_deltas": d["channel_value_deltas"]["finger_channels"],
+              "finger_bones_with_pose_change": d["finger_bones_with_pose_change"],
+              "finger_groups_with_mesh_change": d["finger_groups_with_mesh_change"]
+          }, indent=2))
+          PY
+      - name: Upload fractional action proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t710-fractional-action-proof
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30
