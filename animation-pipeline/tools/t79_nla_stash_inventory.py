@@ -8,7 +8,36 @@ from pathlib import Path
 
 import bpy
 
-from t79_action_inventory_core import bone_name_from_path, summarize_curves
+def bone_name_from_path(data_path):
+    """Return a pose-bone name from a Blender RNA data path, or None."""
+    marker = 'pose.bones["'
+    start = data_path.find(marker)
+    if start < 0:
+        return None
+    start += len(marker)
+    end = data_path.find('"]', start)
+    return data_path[start:end] if end >= 0 else None
+
+
+def summarize_curves(curves):
+    """Summarize keyframe time coverage across serialized F-curve rows."""
+    rows = list(curves or [])
+    frame_values = set()
+    keyframe_count = 0
+    for curve in rows:
+        for key in curve.get("keyframes", []) or []:
+            if "frame" not in key:
+                continue
+            frame_values.add(round(float(key["frame"]), 5))
+            keyframe_count += 1
+    unique_frames = sorted(frame_values)
+    return {
+        "curve_count": len(rows),
+        "keyframe_count": keyframe_count,
+        "unique_key_frames": unique_frames,
+        "frame_range": [unique_frames[0], unique_frames[-1]] if unique_frames else None,
+        "has_time_varying_keys": len(unique_frames) >= 2,
+    }
 
 
 def safe_value(obj, name, default=None):
