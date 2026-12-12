@@ -39,7 +39,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
           blender --version | tee blender-version.txt
       - name: Compare hand hierarchy and weighted-region bounds (read-only)
         run: |
