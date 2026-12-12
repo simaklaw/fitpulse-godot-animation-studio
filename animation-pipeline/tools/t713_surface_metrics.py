@@ -31,3 +31,13 @@ def distance_summary(values):
         "median_m": percentile(0.5),
         "maximum_m": clean[-1],
     }
+
+
+def aggregate_segment_weights(segment_weights):
+    """Combine segment vertex weights into one conservative digit-region weight."""
+    if not segment_weights:
+        return []
+    size = len(segment_weights[0])
+    if any(len(row) != size for row in segment_weights):
+        raise ValueError("All segment weight arrays must have matching lengths")
+    return [max(float(row[index]) for row in segment_weights) for index in range(size)]
