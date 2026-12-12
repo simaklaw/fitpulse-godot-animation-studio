@@ -103,15 +103,34 @@ def render_hand(mesh, arm, action_name, frame, output, side, neutral_material=Fa
     light = bpy.data.objects.new("T74_light", light_data)
     scene.collection.objects.link(light)
     light.location = center + Vector((extent * 2, -extent * 2, extent * 3))
-    light_data.energy = 140; light_data.shape = "DISK"; light_data.size = extent * 2
+    light_data.energy = 12; light_data.shape = "DISK"; light_data.size = extent * 2
     # The source blend enables stylized outline rendering and bright studio
     # settings. Disable outlines and use a restrained AgX view for shape review.
     if hasattr(scene.render, "use_freestyle"):
         scene.render.use_freestyle = False
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
-    scene.view_settings.exposure = -1.25
+    scene.view_settings.exposure = -2.0
     scene.view_settings.gamma = 1.0
+    # The source scene includes a white presentation plane and UI helpers.
+    # Hide those only during this diagnostic render so the hand silhouette
+    # reads against a neutral dark world rather than clipping into white.
+    world = scene.world
+    previous_world_color = tuple(world.color) if world else None
+    previous_world_nodes = world.use_nodes if world else None
+    previous_background = None
+    if world:
+        world.color = (0.055, 0.065, 0.08)
+        if world.use_nodes and world.node_tree:
+            bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
+            if bg:
+                previous_background = tuple(bg.inputs["Color"].default_value)
+                bg.inputs["Color"].default_value = (0.055, 0.065, 0.08, 1.0)
+                bg.inputs["Strength"].default_value = 0.35
+    previous_hidden = {o.name: o.hide_render for o in bpy.data.objects}
+    for obj in bpy.data.objects:
+        if obj not in (mesh, arm):
+            obj.hide_render = True
     light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
     scene.render.resolution_x = 900; scene.render.resolution_y = 700
@@ -140,6 +159,15 @@ def render_hand(mesh, arm, action_name, frame, output, side, neutral_material=Fa
         bpy.ops.render.render(write_still=True)
     finally:
         view_layer.material_override = previous_override
+        for obj in bpy.data.objects:
+            if obj.name in previous_hidden:
+                obj.hide_render = previous_hidden[obj.name]
+        if world:
+            world.color = previous_world_color
+            if previous_background is not None:
+                bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
+                if bg:
+                    bg.inputs["Color"].default_value = previous_background
         if neutral is not None:
             bpy.data.materials.remove(neutral, do_unlink=True)
         bpy.data.objects.remove(cam, do_unlink=True)
