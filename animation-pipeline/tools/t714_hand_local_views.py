@@ -104,9 +104,9 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
     scene.collection.objects.link(light)
     light.location = center + direction * extent * 2.2 + up * extent * 1.4
     light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
-    light_data.energy = 18
+    light_data.energy = 6
     light_data.shape = "DISK"
-    light_data.size = extent * 1.8
+    light_data.size = extent * 2.2
 
     previous_hidden = {obj.name: obj.hide_render for obj in bpy.data.objects}
     for obj in bpy.data.objects:
@@ -114,11 +114,11 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
             obj.hide_render = True
     previous_override = bpy.context.view_layer.material_override
     neutral = bpy.data.materials.new("T714_Neutral_Matte_Diagnostic")
-    neutral.diffuse_color = (0.42, 0.45, 0.49, 1.0)
+    neutral.diffuse_color = (0.18, 0.21, 0.25, 1.0)
     neutral.use_nodes = True
     bsdf = neutral.node_tree.nodes.get("Principled BSDF")
     if bsdf:
-        bsdf.inputs["Base Color"].default_value = (0.42, 0.45, 0.49, 1.0)
+        bsdf.inputs["Base Color"].default_value = (0.18, 0.21, 0.25, 1.0)
         bsdf.inputs["Roughness"].default_value = 0.78
         bsdf.inputs["Metallic"].default_value = 0.0
     bpy.context.view_layer.material_override = neutral
@@ -126,11 +126,19 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
     previous_format = scene.render.image_settings.file_format
     previous_res = (scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage)
     previous_engine = scene.render.engine
+    previous_view_transform = scene.view_settings.view_transform
+    previous_look = scene.view_settings.look
+    previous_exposure = scene.view_settings.exposure
+    previous_gamma = scene.view_settings.gamma
     previous_freestyle = getattr(scene.render, "use_freestyle", None)
     try:
         if previous_freestyle is not None:
             scene.render.use_freestyle = False
         scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
+        scene.view_settings.view_transform = "Standard"
+        scene.view_settings.look = "Medium High Contrast"
+        scene.view_settings.exposure = -0.5
+        scene.view_settings.gamma = 1.0
         scene.render.resolution_x = 900
         scene.render.resolution_y = 700
         scene.render.resolution_percentage = 100
@@ -147,6 +155,10 @@ def render_view(scene, mesh, arm, center, extent, direction, up, filepath):
         scene.render.image_settings.file_format = previous_format
         scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = previous_res
         scene.render.engine = previous_engine
+        scene.view_settings.view_transform = previous_view_transform
+        scene.view_settings.look = previous_look
+        scene.view_settings.exposure = previous_exposure
+        scene.view_settings.gamma = previous_gamma
         if previous_freestyle is not None:
             scene.render.use_freestyle = previous_freestyle
         scene.camera = previous_camera
@@ -169,6 +181,7 @@ def main():
         "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
         "blender": bpy.app.version_string,
         "views": {},
+        "diagnostic_render_style": {"base_color": [0.18, 0.21, 0.25, 1.0], "area_light_energy": 6, "exposure": -0.5, "look": "Medium High Contrast"},
         "interpretation_note": (
             "Views are aligned to the hand pose-bone local X/Y/Z axes, not anatomically named "
             "palmar/dorsal/radial/ulnar directions. This avoids assigning anatomical labels "
