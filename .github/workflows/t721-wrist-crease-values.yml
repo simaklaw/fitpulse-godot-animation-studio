@@ -1,0 +1,80 @@
+name: T7.21 Wrist Crease Value and Modifier Audit
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t719_normal_metrics.py"
+      - "animation-pipeline/tools/t721_crease_metrics.py"
+      - "animation-pipeline/tools/t721_wrist_crease_values.py"
+      - "tests/test_t721_crease_metrics.py"
+      - ".github/workflows/t721-wrist-crease-values.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t721-wrist-crease-values
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test crease statistics
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t721_crease_metrics.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Measure exact wrist crease values and modifier stack
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t721_wrist_crease_values.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t721.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t721_wrist_crease_values.json").read_text())
+          assert d["read_only"] is True
+          assert set(d["sides"]) == {"L", "R"}
+          for side in d["sides"].values():
+              assert side["sampled_edge_count"] > 0
+              assert side["high_angle_edge_count"] > 0
+              assert side["crease_attribute_present"] is True
+              assert side["high_angle_crease_values"]["nonzero"] == side["high_angle_edge_count"]
+          print("T7.21 assertions passed: exact crease values and modifier stack captured.")
+          print(json.dumps({"modifier_stack": d["modifier_stack"],
+                            "sides": {s: {"crease": v["high_angle_crease_values"],
+                                          "histogram": v["high_angle_crease_value_histogram"]}
+                                      for s, v in d["sides"].items()}}, indent=2))
+          PY
+      - name: Upload wrist crease values
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t721-wrist-crease-values
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

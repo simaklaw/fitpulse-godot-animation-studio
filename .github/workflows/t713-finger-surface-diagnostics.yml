@@ -1,0 +1,78 @@
+name: T7.13 Finger Surface Proximity Diagnostics
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t713_surface_metrics.py"
+      - "animation-pipeline/tools/t713_finger_surface_diagnostics.py"
+      - "tests/test_t713_surface_metrics.py"
+      - ".github/workflows/t713-finger-surface-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t713-finger-surface-diagnostics
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test surface metric helpers
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t713_surface_metrics.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Measure static finger surface proximity (read-only)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t713_finger_surface_diagnostics.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t713.log
+          python3 - <<'PY'
+          import json, pathlib
+          report=json.loads(pathlib.Path("out/t713_finger_surface_diagnostics.json").read_text())
+          assert report["read_only"] is True
+          assert set(report["actions"]) == {"Hand - Fingers Spread", "Hand - Fist"}
+          for action, sides in report["actions"].items():
+              assert set(sides) == {"left", "right"}
+              for side, data in sides.items():
+                  assert len(data["digit_regions"]) == 5
+                  assert len(data["digit_pair_diagnostics"]) == 10
+                  assert all(row["triangle_count"] > 0 for row in data["digit_regions"].values())
+                  assert all(row["surface_distance_samples"]["sample_count"] > 0
+                             for row in data["digit_pair_diagnostics"].values())
+          print("T7.13 assertions passed: 5 weighted digit regions and 10 pair checks per hand/pose.")
+          PY
+      - name: Upload finger surface diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t713-finger-surface-diagnostics
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

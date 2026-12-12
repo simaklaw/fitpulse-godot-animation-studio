@@ -1,0 +1,86 @@
+name: T7.9 Full Action and NLA Stash Inventory
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t79_action_inventory_core.py"
+      - "animation-pipeline/tools/t79_nla_stash_inventory.py"
+      - "tests/test_t79_action_inventory_core.py"
+      - ".github/workflows/t79-nla-stash-inventory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t79-nla-inventory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test frame-coverage helper
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t79_action_inventory_core.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Inventory every action and NLA strip
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          PYTHONPATH="$GITHUB_WORKSPACE/animation-pipeline/tools" blender --background --python animation-pipeline/tools/t79_nla_stash_inventory.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out/t79_nla_stash_inventory.json" 2>&1 | tee out/blender-t79.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t79_nla_stash_inventory.json").read_text())
+          assert d["read_only"] is True
+          assert d["all_action_count"] == len(d["actions"])
+          ad=d["armature_animation_data"]
+          assert ad["nla_track_count"] == len(ad["nla_tracks"])
+          assert ad["nla_strip_count"] == sum(t["strip_count"] for t in ad["nla_tracks"])
+          assert not ad["unresolved_nla_action_names"]
+          action_names={a["name"] for a in d["actions"]}
+          assert {"Hand - Fist", "Hand - Fingers Spread"}.issubset(action_names)
+          print("T7.9 assertions passed: all actions and every NLA strip are indexed.")
+          print(json.dumps({
+              "all_action_count": d["all_action_count"],
+              "nla_track_count": ad["nla_track_count"],
+              "nla_strip_count": ad["nla_strip_count"],
+              "referenced_action_count": len(ad["referenced_action_names"]),
+              "finger_actions_with_time_varying_keys": [
+                  a["name"] for a in d["actions"]
+                  if a["finger_curve_summary"]["has_time_varying_keys"]
+              ]
+          }, indent=2))
+          PY
+      - name: Upload full action inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t79-nla-stash-inventory
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30
