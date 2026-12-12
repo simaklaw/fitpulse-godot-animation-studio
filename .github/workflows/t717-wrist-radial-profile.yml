@@ -1,0 +1,76 @@
+name: T7.17 Wrist Radial Profile Comparison
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t717_wrist_profile_metrics.py"
+      - "animation-pipeline/tools/t717_wrist_radial_profile.py"
+      - "tests/test_t717_wrist_profile_metrics.py"
+      - ".github/workflows/t717-wrist-radial-profile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t717-wrist-radial-profile
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test wrist profile statistics
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t717_wrist_profile_metrics.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Build local radial profiles without editing source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t717_wrist_radial_profile.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t717.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t717_wrist_radial_profile.json").read_text())
+          assert d["read_only"] is True
+          assert set(d["actions"]) == {"rest_no_action", "Hand - Fingers Spread", "Hand - Fist"}
+          for sides in d["actions"].values():
+              assert set(sides) == {"L", "R"}
+              for row in sides.values():
+                  assert row["profile_vertex_count"] > 0
+                  assert len(row["bins"]) == 16
+                  assert any(b["radial_profile_m"]["count"] > 0 for b in row["bins"])
+          print("T7.17 assertions passed: 16 wrist/palm radial bins measured per hand in all three states.")
+          PY
+      - name: Upload wrist radial profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t717-wrist-radial-profile
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30
