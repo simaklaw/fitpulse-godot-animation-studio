@@ -36,7 +36,7 @@ jobs:
       - name: Install Blender and render dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender
+          sudo apt-get install -y --no-install-recommends blender libegl1 libgl1
           blender --version | tee blender-version.txt
       - name: Render EEVEE and Cycles with Solidify on and off
         run: |
