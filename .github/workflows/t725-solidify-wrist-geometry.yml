@@ -1,0 +1,70 @@
+name: T7.25 Solidify Evaluated Wrist Geometry Comparison
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t725_solidify_wrist_geometry.py"
+      - ".github/workflows/t725-solidify-wrist-geometry.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t725-solidify-wrist-geometry
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Compare evaluated wrist geometry
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t725_solidify_wrist_geometry.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t725.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t725_solidify_wrist_geometry_comparison.json").read_text())
+          assert d["read_only"] is True
+          assert d["source_sha256"] == "2a1ecaa9d440ca59e93f88115d80ec5571d07ee8c4290bfa714a0a75393caff1"
+          assert d["solidify_enabled_in_memory"]["face_count"] > d["solidify_disabled"]["face_count"]
+          assert d["original_modifier_flags_restored_in_memory"]["show_viewport"] is False
+          assert d["original_modifier_flags_restored_in_memory"]["show_render"] is True
+          for side in ("L", "R"):
+              assert d["solidify_disabled"]["wrists"][side]["sampled_face_count"] > 0
+              assert d["solidify_enabled_in_memory"]["wrists"][side]["sampled_face_count"] > 0
+          print("T7.25 assertions passed: evaluated Solidify adds faces; both wrist regions were sampled; original flags restored.")
+          PY
+      - name: Upload evaluated geometry comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t725-solidify-wrist-geometry
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30
