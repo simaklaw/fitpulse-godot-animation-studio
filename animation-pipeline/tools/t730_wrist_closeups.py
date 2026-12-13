@@ -54,7 +54,7 @@ def main():
     }
     # Use a temporary orthographic camera aimed at each palm. The source camera,
     # mesh, pose, lights, materials and modifier settings are otherwise retained.
-    source_view = (original_camera.location - original_camera.matrix_world.translation).normalized()
+    source_view = (original_camera.matrix_world.to_quaternion() @ Vector((0.0, 0.0, 1.0))).normalized()
     if source_view.length < 1e-8:
         source_view = Vector((0.0, -1.0, 0.0))
     temp_data = bpy.data.cameras.new("T730_Wrist_Diagnostic_Camera")
