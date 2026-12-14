@@ -1,6 +1,12 @@
 name: T7.32 Wrist Component Ownership Audit
 
 on:
+  push:
+    branches: [agent-a/T7.3-human-asset-comparative-audit]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t732_wrist_component_ownership.py"
+      - ".github/workflows/t732-wrist-component-ownership.yml"
   workflow_dispatch:
 
 permissions:
