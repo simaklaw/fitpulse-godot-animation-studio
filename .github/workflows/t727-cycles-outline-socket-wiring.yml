@@ -1,0 +1,69 @@
+name: T7.27 Cycles Outline Exact Socket Wiring Audit
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t727_cycles_outline_socket_wiring.py"
+      - ".github/workflows/t727-cycles-outline-socket-wiring.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t727-cycles-outline-socket-wiring
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Audit exact shader socket wiring
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t727_cycles_outline_socket_wiring.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t727.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t727_cycles_outline_socket_wiring.json").read_text())
+          assert d["read_only"] is True
+          assert d["source_sha256"] == "2a1ecaa9d440ca59e93f88115d80ec5571d07ee8c4290bfa714a0a75393caff1"
+          assert d["material_name"] == "Cycles Outline"
+          assert d["active_material_output_nodes"]
+          assert any(n["type"] == "ShaderNodeMixShader" for n in d["shader_tree"]["nodes"])
+          assert all("to_socket_index" in link for link in d["shader_tree"]["links"])
+          assert all("shader_inputs_in_socket_order" in m for m in d["mix_shader_socket_audit"])
+          print("T7.27 assertions passed: all Mix Shader inputs and active material outputs captured with socket indexes.")
+          PY
+      - name: Upload exact socket wiring report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t727-cycles-outline-socket-wiring
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,71 @@
+name: T7.28 Solidify Engine Render Matrix
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t728_solidify_render_matrix.py"
+      - ".github/workflows/t728-solidify-render-matrix.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t728-solidify-render-matrix
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Install Blender and render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender libegl1 libgl1
+          blender --version | tee blender-version.txt
+      - name: Render EEVEE and Cycles with Solidify on and off
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t728_solidify_render_matrix.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t728.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t728_solidify_render_matrix.json").read_text())
+          assert d["read_only"] is True
+          assert d["source_sha256"] == "2a1ecaa9d440ca59e93f88115d80ec5571d07ee8c4290bfa714a0a75393caff1"
+          assert len(d["render_matrix"]) == 4
+          assert {x["engine"] for x in d["render_matrix"]} == {"BLENDER_EEVEE", "CYCLES"}
+          assert {x["solidify_show_render"] for x in d["render_matrix"]} == {True, False}
+          assert all(pathlib.Path("out", x["file"]).is_file() for x in d["render_matrix"])
+          assert d["restored_state"]["engine"] == d["saved_render_engine"]
+          assert d["restored_state"]["solidify_show_render"] == d["saved_solidify_render_enabled"]
+          assert d["restored_state"]["solidify_show_viewport"] == d["saved_solidify_viewport_enabled"]
+          print("T7.28 assertions passed: four renders captured and original in-memory state restored.")
+          PY
+      - name: Upload render matrix and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t728-solidify-render-matrix
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

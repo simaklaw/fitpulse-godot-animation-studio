@@ -1,0 +1,75 @@
+name: T7.14 Hand-Local Static Pose Views
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t714_view_basis.py"
+      - "animation-pipeline/tools/t714_hand_local_views.py"
+      - "tests/test_t714_view_basis.py"
+      - ".github/workflows/t714-hand-local-views.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t714-hand-local-views
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test hand-local view basis
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t714_view_basis.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender libegl1 libgl1
+          blender --version | tee blender-version.txt
+      - name: Render hand-local views (read-only)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t714_hand_local_views.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t714.log
+          python3 - <<'PY'
+          import json, pathlib
+          report=json.loads(pathlib.Path("out/t714_hand_local_views.json").read_text())
+          assert report["read_only"] is True
+          assert len(report["views"]) == 4
+          assert sum(len(row["renders"]) for row in report["views"].values()) == 24
+          for row in report["views"].values():
+              assert len(row["hand_local_axes_world"]) == 3
+              assert len(row["renders"]) == 6
+              assert all(pathlib.Path("out", name).is_file() for name in row["renders"].values())
+          print("T7.14 assertions passed: 24 local-axis hand views rendered.")
+          PY
+      - name: Upload hand-local views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t714-hand-local-static-pose-views
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

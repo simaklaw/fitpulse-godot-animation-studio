@@ -1,0 +1,83 @@
+name: T7.11 Hand-Local Finger Deformation Verification
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t711_local_space_metrics.py"
+      - "animation-pipeline/tools/t711_hand_local_action_proof.py"
+      - "tests/test_t711_local_space_metrics.py"
+      - ".github/workflows/t711-hand-local-action-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t711-hand-local-action-proof
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test hand-local displacement metrics
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t711_local_space_metrics.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Compare finger shape relative to the palm (read-only)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t711_hand_local_action_proof.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t711.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t711_hand_local_action_proof.json").read_text())
+          assert d["read_only"] is True
+          assert d["action"] == "Standing - Golf Stance"
+          assert len(d["key_frames"]) >= 2
+          assert d["finger_bone_count"] == 30
+          assert len(d["finger_bones_in_hand_local_space"]) == 30
+          assert len(d["finger_groups_in_hand_local_space"]) == 30
+          assert d["curve_values"]["finger_channels"]["sample_count"] > 0
+          print("T7.11 assertions passed: all 30 finger bones and 30 weighted hand groups compared in hand-local space.")
+          print(json.dumps({
+              "frame_span": d["frame_span"],
+              "duration_seconds": d["duration_seconds"],
+              "finger_channel_deltas": d["curve_values"]["finger_channels"],
+              "hand_global_motion": d["hand_global_motion"],
+              "finger_bones_with_local_shape_change": d["finger_bones_with_local_shape_change"],
+              "finger_groups_with_local_mesh_change": d["finger_groups_with_local_mesh_change"]
+          }, indent=2))
+          PY
+      - name: Upload hand-local proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t711-hand-local-action-proof
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

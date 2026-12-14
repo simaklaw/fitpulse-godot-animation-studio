@@ -1,0 +1,78 @@
+name: T7.16 Wrist Transition Geometry and Weight Diagnostics
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t716_wrist_metrics.py"
+      - "animation-pipeline/tools/t716_wrist_transition_diagnostics.py"
+      - "tests/test_t716_wrist_metrics.py"
+      - ".github/workflows/t716-wrist-transition-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t716-wrist-transition-diagnostics
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test wrist metric helpers
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t716_wrist_metrics.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Measure wrist transition without editing source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t716_wrist_transition_diagnostics.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t716.log
+          python3 - <<'PY'
+          import json, pathlib
+          report=json.loads(pathlib.Path("out/t716_wrist_transition_diagnostics.json").read_text())
+          assert report["read_only"] is True
+          assert set(report["actions"]) == {"rest_no_action", "Hand - Fingers Spread", "Hand - Fist"}
+          for action, sides in report["actions"].items():
+              assert set(sides) == {"L", "R"}
+              for side, data in sides.items():
+                  assert data["selected_vertex_count"] > 0
+                  assert data["overall"]["radial_extent_m"]["count"] == data["selected_vertex_count"]
+                  assert len(data["longitudinal_bins"]) > 0
+          print("T7.16 assertions passed: both wrists measured in rest and both existing static poses.")
+          print(json.dumps({name: {side: data["overall"] for side, data in sides.items()}
+                            for name, sides in report["actions"].items()}, indent=2))
+          PY
+      - name: Upload wrist transition diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t716-wrist-transition-diagnostics
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

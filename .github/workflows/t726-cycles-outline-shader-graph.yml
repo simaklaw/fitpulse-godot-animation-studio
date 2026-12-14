@@ -1,0 +1,68 @@
+name: T7.26 Cycles Outline Shader Graph Audit
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t726_cycles_outline_shader_graph.py"
+      - ".github/workflows/t726-cycles-outline-shader-graph.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t726-cycles-outline-shader-graph
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Inspect Cycles Outline shader graph
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t726_cycles_outline_shader_graph.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t726.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t726_cycles_outline_shader_graph.json").read_text())
+          assert d["read_only"] is True
+          assert d["source_sha256"] == "2a1ecaa9d440ca59e93f88115d80ec5571d07ee8c4290bfa714a0a75393caff1"
+          assert d["material_name"] == "Cycles Outline"
+          assert d["material_use_nodes"] is True
+          assert d["shader_tree"]["nodes"]
+          assert d["shader_tree"]["links"]
+          print("T7.26 assertions passed: Cycles Outline material and connected shader graph captured.")
+          PY
+      - name: Upload shader graph report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t726-cycles-outline-shader-graph
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

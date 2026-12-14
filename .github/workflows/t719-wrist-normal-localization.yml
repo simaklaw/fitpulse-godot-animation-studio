@@ -1,0 +1,75 @@
+name: T7.19 Wrist Normal Transition Localization
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t719_normal_metrics.py"
+      - "animation-pipeline/tools/t719_wrist_normal_localization.py"
+      - "tests/test_t719_normal_metrics.py"
+      - ".github/workflows/t719-wrist-normal-localization.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t719-wrist-normal-localization
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test normal localization metrics
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t719_normal_metrics.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Localize normal transitions without editing source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t719_wrist_normal_localization.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t719.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t719_wrist_normal_localization.json").read_text())
+          assert d["read_only"] is True
+          assert set(d["sides"]) == {"L", "R"}
+          for side in d["sides"].values():
+              assert side["sampled_edge_count"] > 0
+              assert side["flagged_edge_count"] > 0
+              assert len(side["flagged_edges"]) == side["flagged_edge_count"]
+          print("T7.19 assertions passed: high-angle edges localized on both hands.")
+          print(json.dumps(d["summary"], indent=2))
+          PY
+      - name: Upload wrist normal localization
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t719-wrist-normal-localization
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30

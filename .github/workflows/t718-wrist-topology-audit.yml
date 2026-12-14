@@ -1,0 +1,76 @@
+name: T7.18 Wrist Topology and Normal-Flow Audit
+
+on:
+  pull_request:
+    branches: [agent-a/T3.2-human-asset-intake-2026-12-11]
+    paths:
+      - "Adjustable Mannequin v1.2.blend"
+      - "animation-pipeline/tools/t718_topology_metrics.py"
+      - "animation-pipeline/tools/t718_wrist_topology_audit.py"
+      - "tests/test_t718_topology_metrics.py"
+      - ".github/workflows/t718-wrist-topology-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t718-wrist-topology-audit
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate asset
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Materialize mannequin from Git LFS
+        run: |
+          set -euo pipefail
+          git lfs pull --include="Adjustable Mannequin v1.2.blend"
+          git lfs checkout
+          test -s "Adjustable Mannequin v1.2.blend"
+          ! grep -q "^version https://git-lfs" "Adjustable Mannequin v1.2.blend"
+      - name: Test topology metric helpers
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p "test_t718_topology_metrics.py" -v
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee blender-version.txt
+      - name: Audit wrist topology without editing source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          blender --background --python animation-pipeline/tools/t718_wrist_topology_audit.py -- \
+            "$GITHUB_WORKSPACE/Adjustable Mannequin v1.2.blend" \
+            "$GITHUB_WORKSPACE/out" 2>&1 | tee out/blender-t718.log
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path("out/t718_wrist_topology_audit.json").read_text())
+          assert d["read_only"] is True
+          assert set(d["sides"]) == {"L", "R"}
+          for side in d["sides"].values():
+              assert side["face_count"] > 0
+              assert side["edge_count"] > 0
+              assert len(side["bins"]) == 16
+              assert sum(side["face_types"].values()) == side["face_count"]
+              assert sum(side["edge_orientation"].values()) == side["edge_count"]
+          print("T7.18 assertions passed: both wrist regions have complete local face/edge inventories.")
+          PY
+      - name: Upload wrist topology audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t718-wrist-topology-audit
+          path: |
+            out/**
+            blender-version.txt
+          if-no-files-found: warn
+          retention-days: 30
