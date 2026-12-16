@@ -84,7 +84,7 @@ act = (exact or cands or [None])[0]
 if act is None or (not exact and len(cands) != 1):
     raise SystemExit(f"STOP: не удалось однозначно определить running. "
                      f"Кандидаты: {[a.name for a in cands]}; все: {all_actions}")
-note(f"Фактическое имя клипа: \`{act.name}\` (искали running, регистронезависимо)")
+note(f"Фактическое имя клипа: `{act.name}` (искали running, регистронезависимо)")
 
 ad = arm.animation_data_create()
 note(f"NLA-дорожки до назначения: "
@@ -98,8 +98,8 @@ try:                                   # Blender 4.4+/5.0: слоты Action
         ad.action_slot = slot
 except Exception as e:
     note(f"action_slot не выставлен ({type(e).__name__}); проверяем отпечаток позы")
-note(f"Назначено: ad.action=\`{ad.action.name}\`; action_slot="
-     f"\`{getattr(getattr(ad, 'action_slot', None), 'name', None)}\`; "
+note(f"Назначено: ad.action=`{ad.action.name}`; action_slot="
+     f"`{getattr(getattr(ad, 'action_slot', None), 'name', None)}`; "
      f"слотов в Action: {len(getattr(act, 'slots', []))}")
 
 fc = action_fcurves(act, slot)
@@ -198,7 +198,7 @@ note(f"Выведенные оси: up={list(UP)}, side={list(SIDE)}, fwd={list(
      "(из импортированных данных, не из спецификации glTF)")
 for label in ("left", "right"):
     pb = bone_of[label]
-    note(f"Цель \`{label}\` = кость \`{pb.name}\` в {list(target[label])}, "
+    note(f"Цель `{label}` = кость `{pb.name}` в {list(target[label])}, "
          f"длина={pb.length:.4f}, родитель={pb.parent.name if pb.parent else '-'}")
 
 # ---------- 5. Сцена рендера (объекты сцены создаём, модель не трогаем) ----------
@@ -312,5 +312,5 @@ note("Смысл кадров: " + json.dumps({k: v["meaning"] for k, v in expec
 (EV / "provenance.txt").write_text("\n".join(PROV) + "\n")
 if problems:
     raise SystemExit("STOP RENDER_GATE_FAIL: " + "; ".join(problems))
-print(f"MESHY_HAND_EVIDENCE_OK: {len(info)} PNG, Action \`{act.name}\`, "
+print(f"MESHY_HAND_EVIDENCE_OK: {len(info)} PNG, Action `{act.name}`, "
       f"кадры {motion}, Δ позы {delta:.6f}, хэши движения различны, SHA {SHA[:16]}")
