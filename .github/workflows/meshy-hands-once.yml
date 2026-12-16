@@ -1,0 +1,18 @@
+name: Meshy hands once
+on:
+  workflow_dispatch:
+  push:
+    branches: ['experiment/meshy-hands']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender xvfb
+      - run: xvfb-run -a blender -b --python tools/render_meshy_hands.py -- --root .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: meshy-hand-evidence, path: evidence/meshy_hands/, retention-days: 14 }
