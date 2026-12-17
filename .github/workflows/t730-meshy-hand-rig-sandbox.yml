@@ -1,0 +1,116 @@
+name: T7.30 Meshy Finger-Rig Sandbox
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "characters/meshy/meshy_rigged.glb"
+      - "animation-pipeline/tools/meshy_hand_rig_math.py"
+      - "animation-pipeline/tools/meshy_hand_rig_sandbox.py"
+      - "animation-pipeline/tests/test_meshy_hand_rig_math.py"
+      - ".github/workflows/t730-meshy-hand-rig-sandbox.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t730-meshy-hand-rig-sandbox
+  cancel-in-progress: false
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Blender and Xvfb
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender xvfb python3-numpy
+          mkdir -p out
+          blender --version | tee out/blender-version.txt
+          python3 --version | tee out/python-version.txt
+          blender --background --python-expr "import bpy, numpy; print('BLENDER_GLTF_IMPORT_DEPENDENCIES: PASS')"
+
+      - name: Test finger placement math
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover \
+            -s animation-pipeline/tests \
+            -p "test_meshy_hand_rig_math.py" -v
+
+      - name: Record the untouched source asset checksum
+        run: |
+          set -euo pipefail
+          test -s characters/meshy/meshy_rigged.glb
+          sha256sum characters/meshy/meshy_rigged.glb | tee out/source-sha256-before.txt
+
+      - name: Build a disposable finger-rig copy and render review frames
+        run: |
+          set -euo pipefail
+          xvfb-run -a blender --background --python \
+            animation-pipeline/tools/meshy_hand_rig_sandbox.py -- \
+            --glb "$GITHUB_WORKSPACE/characters/meshy/meshy_rigged.glb" \
+            --out "$GITHUB_WORKSPACE/out" \
+            --render-size 1280 2>&1 | tee out/blender-sandbox.log
+
+      - name: Verify source immutability and sandbox structure
+        run: |
+          set -euo pipefail
+          sha256sum characters/meshy/meshy_rigged.glb | tee out/source-sha256-after.txt
+          diff -u out/source-sha256-before.txt out/source-sha256-after.txt
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("out/meshy_hand_rig_sandbox_report.json").read_text())
+          assert report["read_only_source"] is True
+          assert report["source_glb_sha256_before"] == report["source_glb_sha256_after"]
+          assert report["source_snapshot_unchanged"] is True
+          assert report["finger_bones_added_to_sandbox"] == 30
+          assert report["sandbox_armature_bone_count"] == report["source_armature_bone_count"] + 30
+          assert report["source_geometry_modified"] is False
+          assert report["new_hand_geometry_created"] is False
+          assert report["human_approved"] is False
+          for image in report["renders"]:
+              path = pathlib.Path("out") / image
+              assert path.is_file() and path.stat().st_size > 1000, f"Missing or empty render: {path}"
+          print("T7.30 sandbox safety gates: PASS")
+          print("Finger groups with assigned weights:", report["weighted_finger_group_count"], "/ 30")
+          print("Verdict:", report["verdict"])
+          print("A green CI run proves sandbox isolation and artifact generation, not anatomical quality.")
+          PY
+
+      - name: Publish review summary
+        if: always()
+        run: |
+          {
+            echo "## T7.30 Meshy finger-rig sandbox"
+            if [ -f out/meshy_hand_rig_sandbox_report.json ]; then
+              python3 - <<'PY'
+          import json
+          d=json.load(open("out/meshy_hand_rig_sandbox_report.json"))
+          print("- Source SHA-256:", d["source_glb_sha256_before"])
+          print("- Source bones / sandbox bones:", d["source_armature_bone_count"], "/", d["sandbox_armature_bone_count"])
+          print("- Weighted finger groups:", d["weighted_finger_group_count"], "/ 30")
+          print("- Verdict:", d["verdict"])
+          print("- Source unchanged:", d["source_snapshot_unchanged"])
+          print("- Human approved:", d["human_approved"])
+          print("- Warning:", d["warning"])
+          PY
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload sandbox renders and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t730-meshy-hand-rig-sandbox
+          path: |
+            out/**
+          if-no-files-found: warn
+          retention-days: 30
