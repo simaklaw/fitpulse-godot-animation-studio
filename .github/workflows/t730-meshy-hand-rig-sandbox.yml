@@ -1,6 +1,14 @@
 name: T7.30 Meshy Finger-Rig Sandbox
 
 on:
+  push:
+    branches: [agent-a/T7.30-meshy-hand-rig-sandbox]
+    paths:
+      - "characters/meshy/meshy_rigged.glb"
+      - "animation-pipeline/tools/meshy_hand_rig_math.py"
+      - "animation-pipeline/tools/meshy_hand_rig_sandbox.py"
+      - "animation-pipeline/tests/test_meshy_hand_rig_math.py"
+      - ".github/workflows/t730-meshy-hand-rig-sandbox.yml"
   pull_request:
     branches: [main]
     paths:
