@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Unit tests for non-destructive finger-bone placement math."""
+from __future__ import annotations
+
+import math
+import unittest
+from pathlib import Path
+import sys
+
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+sys.path.insert(0, str(TOOLS))
+
+from meshy_hand_rig_math import build_digit_chains, derive_hand_landmarks, estimate_projected_width
+
+
+class MeshyHandRigMathTests(unittest.TestCase):
+    def test_builds_five_three_segment_digits_from_bone_axis(self) -> None:
+        result = build_digit_chains((1, 0, 1), (2, 0, 1), (0, 0, 1), 0.4)
+        self.assertEqual(set(result["digits"]), {"Thumb", "Index", "Middle", "Ring", "Little"})
+        for digit in result["digits"].values():
+            self.assertEqual(len(digit["points"]), 4)
+            self.assertGreater(digit["length"], 0)
+
+    def test_basis_is_orthonormal_when_hand_axis_is_not_global_x(self) -> None:
+        result = build_digit_chains((0, 0, 0), (1, 1, 0), (0, 0, 1), 0.5)
+        forward, up, spread = result["forward"], result["up"], result["spread"]
+        dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+        self.assertAlmostEqual(dot(forward, up), 0.0, places=7)
+        self.assertAlmostEqual(dot(forward, spread), 0.0, places=7)
+        self.assertAlmostEqual(dot(up, spread), 0.0, places=7)
+        for axis in (forward, up, spread):
+            self.assertAlmostEqual(math.sqrt(dot(axis, axis)), 1.0, places=7)
+
+    def test_digit_chains_progress_outward_from_the_palm(self) -> None:
+        result = build_digit_chains((0, 0, 0), (1, 0, 0), (0, 0, 1), 0.5)
+        tail = result["digits"]["Middle"]["points"][-1]
+        root = result["digits"]["Middle"]["points"][0]
+        self.assertGreater(tail[0], root[0])
+
+    def test_thumb_has_a_distinct_diagonal_direction(self) -> None:
+        result = build_digit_chains((0, 0, 0), (1, 0, 0), (0, 0, 1), 0.5)
+        finger = result["digits"]["Middle"]["points"][-1]
+        thumb = result["digits"]["Thumb"]["points"][-1]
+        self.assertNotAlmostEqual(thumb[1], finger[1], places=5)
+
+    def test_rejects_zero_length_hand_bone(self) -> None:
+        with self.assertRaisesRegex(ValueError, "hand bone length"):
+            build_digit_chains((1, 2, 3), (1, 2, 3), (0, 0, 1), 0.4)
+
+    def test_rejects_body_up_parallel_to_hand_axis(self) -> None:
+        with self.assertRaisesRegex(ValueError, "body-up perpendicular"):
+            build_digit_chains((0, 0, 0), (0, 0, 1), (0, 0, 1), 0.4)
+
+    def test_hand_width_comes_from_weighted_vertices_when_available(self) -> None:
+        points = [(0, -0.2, 0), (0, 0.2, 0), (1, -0.1, 0), (1, 0.1, 0)] * 4
+        width, source = estimate_projected_width(points, (0, 1, 0), 0.3)
+        self.assertAlmostEqual(width, 0.4)
+        self.assertEqual(source, "hand_vertex_group_projection")
+
+    def test_hand_width_falls_back_when_hand_group_has_too_few_vertices(self) -> None:
+        width, source = estimate_projected_width([(0, 0, 0)], (0, 1, 0), 0.25)
+        self.assertAlmostEqual(width, 0.25)
+        self.assertEqual(source, "bone_proportion_fallback_insufficient_hand_vertices")
+
+    def test_hand_landmarks_use_actual_cloud_instead_of_bad_original_bone_length(self) -> None:
+        # Simulate a 2.4-unit hand-bone tail error while the actual hand cloud is 0.1 units long.
+        points = [(x, y, z) for x in (0.02, 0.06, 0.10) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 2
+        landmarks = derive_hand_landmarks(points, (0, 0, 0), (1, 0, 0), (0, 0, 1))
+        self.assertAlmostEqual(landmarks["hand_span"], 0.08)
+        self.assertAlmostEqual(landmarks["synthetic_hand_tail"][0] - landmarks["synthetic_hand_head"][0], 0.048)
+        self.assertEqual(landmarks["placement_source"], "existing_hand_weighted_geometry_and_forearm_axis")
+
+    def test_hand_landmarks_flip_forearm_axis_towards_weighted_geometry(self) -> None:
+        points = [(x, y, z) for x in (0.02, 0.06, 0.10) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 2
+        landmarks = derive_hand_landmarks(points, (0, 0, 0), (-1, 0, 0), (0, 0, 1))
+        self.assertGreater(landmarks["forward"][0], 0.99)
+
+    def test_hand_landmarks_reject_cloud_without_longitudinal_span(self) -> None:
+        points = [(0, y, z) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 4
+        with self.assertRaisesRegex(ValueError, "no measurable longitudinal span"):
+            derive_hand_landmarks(points, (0, 0, 0), (1, 0, 0), (0, 0, 1))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
