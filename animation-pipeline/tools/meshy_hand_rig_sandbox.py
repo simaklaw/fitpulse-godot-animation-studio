@@ -19,7 +19,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from meshy_hand_rig_math import build_digit_chains, estimate_projected_width
+from meshy_hand_rig_math import build_digit_chains, derive_hand_landmarks
 
 HAND_NAMES = ("LeftHand", "RightHand")
 FINGER_NAMES = ("Thumb", "Index", "Middle", "Ring", "Little")
@@ -168,19 +168,29 @@ def add_finger_bones(source_rig, rig_copy, source_meshes):
     placement_report = {}
     for side in ("Left", "Right"):
         hand = edit.get(side + "Hand")
-        if hand is None or (hand.tail - hand.head).length < 1e-5:
-            raise RuntimeError(f"Missing or degenerate {side}Hand bone")
+        forearm = edit.get(side + "ForeArm")
+        if hand is None or forearm is None:
+            raise RuntimeError(f"Missing {side}Hand or {side}ForeArm bone")
         points = hand_weight_points(source_meshes, side + "Hand", source_rig)
-        local_hand_axis = (hand.tail - hand.head).normalized()
-        local_up = body_up - local_hand_axis * body_up.dot(local_hand_axis)
-        if local_up.length < 1e-6:
-            raise RuntimeError(f"Cannot build an anatomical frame for {side}Hand")
-        spread = local_up.normalized().cross(local_hand_axis).normalized()
-        fallback_width = (hand.tail - hand.head).length * 0.45
-        width, width_source = estimate_projected_width(
-            [vec_tuple(point) for point in points], vec_tuple(spread), fallback_width
+        if len(points) < 8:
+            raise RuntimeError(f"{side}Hand has only {len(points)} hand-weighted vertices; cannot place finger bones")
+
+        forearm_axis = (forearm.tail - forearm.head)
+        if forearm_axis.length < 1e-5:
+            raise RuntimeError(f"{side}ForeArm has a degenerate axis")
+
+        landmarks = derive_hand_landmarks(
+            [vec_tuple(point) for point in points],
+            vec_tuple(forearm.tail),
+            vec_tuple(forearm_axis),
+            vec_tuple(body_up),
         )
-        chains = build_digit_chains(vec_tuple(hand.head), vec_tuple(hand.tail), vec_tuple(body_up), width)
+        chains = build_digit_chains(
+            landmarks["synthetic_hand_head"],
+            landmarks["synthetic_hand_tail"],
+            vec_tuple(body_up),
+            landmarks["hand_width"],
+        )
 
         for digit in FINGER_NAMES:
             points_for_digit = chains["digits"][digit]["points"]
@@ -200,18 +210,28 @@ def add_finger_bones(source_rig, rig_copy, source_meshes):
                     pass
                 parent = bone
 
+        bounds = {
+            axis: {
+                "min": min(float(point[i]) for point in points),
+                "max": max(float(point[i]) for point in points),
+            }
+            for i, axis in enumerate(("x", "y", "z"))
+        }
+        original_hand_length = float((hand.tail - hand.head).length)
         placement_report[side] = {
+            **landmarks,
             "source_hand_vertex_count": len(points),
-            "hand_width": width,
-            "hand_width_source": width_source,
-            "hand_bone_length": float((hand.tail - hand.head).length),
+            "source_hand_bone_length": original_hand_length,
+            "forearm_bone_length": float(forearm_axis.length),
+            "original_hand_bone_to_mesh_span_ratio": round(
+                original_hand_length / max(landmarks["hand_span"], 1e-8), 3
+            ),
+            "hand_weighted_vertex_bounds_armature_local": bounds,
             "finger_bones_created": 15,
-            "placement_is_approximate": True,
         }
 
     bpy.ops.object.mode_set(mode="OBJECT")
     return placement_report
-
 
 def bind_duplicate_with_auto_weights(rig_copy, mesh_copies):
     results = []
@@ -331,9 +351,14 @@ def render_review(source_rig, source_meshes, rig_copy, mesh_copies, out_dir, ren
     projected_height = [(point - center).dot(up_world) for point in bbox_points]
     height = max(max(projected_height) - min(projected_height), 1.0)
 
+    # Keep both imported characters in the same rest pose for a fair comparison.
+    source_rig.animation_data_clear()
+    source_rig.data.pose_position = "REST"
+    rig_copy.data.pose_position = "REST"
     moved_matrix = rig_copy.matrix_world.copy()
     moved_matrix.translation = moved_matrix.translation + lateral_world * (height * 1.18)
     rig_copy.matrix_world = moved_matrix
+
     available_engines = {
         item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items
     }
@@ -375,20 +400,50 @@ def render_review(source_rig, source_meshes, rig_copy, mesh_copies, out_dir, ren
     bpy.context.view_layer.update()
     bpy.ops.render.render(write_still=True)
 
+    # Pose and render each copied hand independently. The target comes from the
+    # actual hand-weighted mesh vertices, not from bone tails.
+    rig_copy.data.pose_position = "POSE"
     pose_fingers_for_review(rig_copy)
     bpy.context.view_layer.update()
-    left_hand = rig_copy.pose.bones["LeftHand"].tail
-    right_hand = rig_copy.pose.bones["RightHand"].tail
-    hand_target = rig_copy.matrix_world @ ((left_hand + right_hand) * 0.5)
-    scene.render.resolution_x = render_size
-    scene.render.resolution_y = render_size
-    scene.render.filepath = str(out_dir / "hands_source_vs_sandbox_curl.png")
-    camera.location = hand_target + front_world * (height * 1.7) + up_world * (height * 0.03)
-    camera.data.ortho_scale = height * 0.93
-    look_at(camera, hand_target)
-    bpy.context.view_layer.update()
-    bpy.ops.render.render(write_still=True)
+    original_hidden = [obj.hide_render for obj in source_meshes]
+    for obj in source_meshes:
+        obj.hide_render = True
 
+    for side in ("Left", "Right"):
+        hand_points = hand_weight_points(source_meshes, side + "Hand", source_rig)
+        if len(hand_points) < 8:
+            raise RuntimeError(f"Cannot frame {side} hand: insufficient weighted geometry")
+        hand_world = [rig_copy.matrix_world @ Vector(point) for point in hand_points]
+        target = sum(hand_world, Vector()) / len(hand_world)
+        lateral_values = [(point - target).dot(lateral_world) for point in hand_world]
+        vertical_values = [(point - target).dot(up_world) for point in hand_world]
+        crop_width = max(lateral_values) - min(lateral_values)
+        crop_height = max(vertical_values) - min(vertical_values)
+        crop = max(crop_width, crop_height, height * 0.11) * 2.6
+
+        scene.render.resolution_x = render_size
+        scene.render.resolution_y = render_size
+        scene.render.filepath = str(out_dir / f"{side.lower()}_hand_sandbox_curl.png")
+        camera.location = target + front_world * (crop * 3.0) + up_world * (crop * 0.08)
+        camera.data.ortho_scale = crop
+        look_at(camera, target)
+        bpy.context.view_layer.update()
+
+        add_area_light(
+            f"{side}HandCloseKey",
+            target + front_world * (crop * 1.2) + up_world * (crop * 0.8) - lateral_world * crop * 0.4,
+            target, 350, crop * 0.75,
+        )
+        add_area_light(
+            f"{side}HandCloseFill",
+            target + front_world * (crop * 0.8) - up_world * (crop * 0.3) + lateral_world * crop * 0.6,
+            target, 220, crop * 0.8,
+        )
+        bpy.context.view_layer.update()
+        bpy.ops.render.render(write_still=True)
+
+    for obj, hidden in zip(source_meshes, original_hidden):
+        obj.hide_render = hidden
 
 def main():
     args = parse_args()
@@ -453,7 +508,7 @@ def main():
         "new_hand_geometry_created": False,
         "warning": "Bones and weights cannot create missing finger geometry. The pose preview is diagnostic only; manual geometry and weight review remains mandatory.",
         "verdict": verdict,
-        "renders": ["body_side_by_side.png", "hands_source_vs_sandbox_curl.png"],
+        "renders": ["body_side_by_side.png", "left_hand_sandbox_curl.png", "right_hand_sandbox_curl.png"],
         "human_approved": False,
     }
     (out_dir / "meshy_hand_rig_sandbox_report.json").write_text(
