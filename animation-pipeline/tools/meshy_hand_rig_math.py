@@ -66,6 +66,71 @@ def estimate_projected_width(points: Iterable[Iterable[float]], spread_axis: Ite
     return width, "hand_vertex_group_projection"
 
 
+def derive_hand_landmarks(
+    points: Iterable[Iterable[float]],
+    wrist: Iterable[float],
+    forearm_direction: Iterable[float],
+    body_up: Iterable[float],
+) -> dict:
+    """Derive a palm anchor and distal axis from the existing hand-weighted mesh.
+
+    The original hand-bone tail is deliberately not used: a stale or unusually
+    long hand bone must not scale the new finger chains beyond the actual hand.
+    The existing forearm axis gives direction; the weighted hand vertices give
+    the measured hand span and width. Returned values are armature-local.
+    """
+    cloud = [_as_vec3(point, "hand point") for point in points]
+    if len(cloud) < 8:
+        raise ValueError("at least 8 hand-weighted vertices are required")
+
+    wrist_point = _as_vec3(wrist, "wrist")
+    forward = _normalize(_as_vec3(forearm_direction, "forearm_direction"), "forearm_direction")
+    up_raw = _normalize(_as_vec3(body_up, "body_up"), "body_up")
+
+    centroid = _mul(
+        tuple(sum(point[i] for point in cloud) for i in range(3)),  # type: ignore[arg-type]
+        1.0 / len(cloud),
+    )
+    if _dot(_sub(centroid, wrist_point), forward) < 0:
+        forward = _mul(forward, -1.0)
+
+    longitudinal = [_dot(_sub(point, wrist_point), forward) for point in cloud]
+    minimum = min(longitudinal)
+    maximum = max(longitudinal)
+    span = maximum - minimum
+    if span <= 1e-5:
+        raise ValueError("hand-weighted vertices have no measurable longitudinal span")
+
+    up_projected = _sub(up_raw, _mul(forward, _dot(up_raw, forward)))
+    up = _normalize(up_projected, "body-up perpendicular to hand axis")
+    spread = _normalize(_cross(up, forward), "palm-width axis")
+    width, width_source = estimate_projected_width(cloud, spread, span * 0.45)
+
+    # Fingertips start near the distal third of the actual weighted hand region.
+    palm_projection = minimum + span * 0.68
+    palm_anchor = _add(wrist_point, _mul(forward, palm_projection))
+    synthetic_length = max(span * 0.60, 1e-4)
+    synthetic_head = _sub(palm_anchor, _mul(forward, synthetic_length))
+
+    return {
+        "wrist": wrist_point,
+        "centroid": centroid,
+        "forward": forward,
+        "up": up,
+        "spread": spread,
+        "longitudinal_min": minimum,
+        "longitudinal_max": maximum,
+        "hand_span": span,
+        "hand_width": width,
+        "hand_width_source": width_source,
+        "palm_anchor": palm_anchor,
+        "synthetic_hand_head": synthetic_head,
+        "synthetic_hand_tail": palm_anchor,
+        "placement_source": "existing_hand_weighted_geometry_and_forearm_axis",
+        "placement_is_approximate": True,
+    }
+
+
 def build_digit_chains(
     hand_head: Iterable[float],
     hand_tail: Iterable[float],
@@ -74,7 +139,7 @@ def build_digit_chains(
 ) -> dict:
     """Return 5×3 phalanx chains in armature-local coordinates.
 
-    The hand bone head→tail axis supplies distal direction. Body-up supplies the
+    The supplied head→tail axis supplies distal direction. Body-up supplies the
     anatomical frame; no global Blender axis or whole-body bounding box is used.
     Placements are approximate starting landmarks, not production-approved data.
     """
