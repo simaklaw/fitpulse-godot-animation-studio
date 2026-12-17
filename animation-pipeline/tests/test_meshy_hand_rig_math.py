@@ -10,7 +10,7 @@ import sys
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
 
-from meshy_hand_rig_math import build_digit_chains, estimate_projected_width
+from meshy_hand_rig_math import build_digit_chains, derive_hand_landmarks, estimate_projected_width
 
 
 class MeshyHandRigMathTests(unittest.TestCase):
@@ -61,6 +61,23 @@ class MeshyHandRigMathTests(unittest.TestCase):
         width, source = estimate_projected_width([(0, 0, 0)], (0, 1, 0), 0.25)
         self.assertAlmostEqual(width, 0.25)
         self.assertEqual(source, "bone_proportion_fallback_insufficient_hand_vertices")
+
+    def test_hand_landmarks_use_actual_cloud_instead_of_bad_original_bone_length(self) -> None:
+        points = [(x, y, z) for x in (0.02, 0.06, 0.10) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 2
+        landmarks = derive_hand_landmarks(points, (0, 0, 0), (1, 0, 0), (0, 0, 1))
+        self.assertAlmostEqual(landmarks["hand_span"], 0.08)
+        self.assertAlmostEqual(landmarks["synthetic_hand_tail"][0] - landmarks["synthetic_hand_head"][0], 0.048)
+        self.assertEqual(landmarks["placement_source"], "existing_hand_weighted_geometry_and_forearm_axis")
+
+    def test_hand_landmarks_flip_forearm_axis_towards_weighted_geometry(self) -> None:
+        points = [(x, y, z) for x in (0.02, 0.06, 0.10) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 2
+        landmarks = derive_hand_landmarks(points, (0, 0, 0), (-1, 0, 0), (0, 0, 1))
+        self.assertGreater(landmarks["forward"][0], 0.99)
+
+    def test_hand_landmarks_reject_cloud_without_longitudinal_span(self) -> None:
+        points = [(0, y, z) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 4
+        with self.assertRaisesRegex(ValueError, "no measurable longitudinal span"):
+            derive_hand_landmarks(points, (0, 0, 0), (1, 0, 0), (0, 0, 1))
 
 
 if __name__ == "__main__":
