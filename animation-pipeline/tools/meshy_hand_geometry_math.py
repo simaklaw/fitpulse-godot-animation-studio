@@ -2,7 +2,8 @@
 """Read-only topology measurements for existing hand-weighted mesh regions."""
 from __future__ import annotations
 
-from math import floor, sqrt
+from math import sqrt
+from statistics import median
 from typing import Iterable
 
 
@@ -57,6 +58,34 @@ def connected_component_sizes(
     return sorted(components, reverse=True)
 
 
+def _count_lateral_clusters(values: list[float], bins: int) -> int:
+    """Count separated lateral bands using the point cloud's local spacing.
+
+    Fixed histogram bins fragment sparse mesh samples. Instead, compare gaps
+    between unique projected coordinates with the median local gap. A large
+    gap relative to local spacing indicates a possible branch separation.
+    """
+    unique_values = sorted({round(value, 8) for value in values})
+    if len(unique_values) < 2:
+        return 1
+    gaps = [
+        right - left
+        for left, right in zip(unique_values, unique_values[1:])
+        if right - left > 1e-8
+    ]
+    if not gaps:
+        return 1
+    typical_gap = median(gaps)
+    span = unique_values[-1] - unique_values[0]
+    # The bins parameter defines a minimum scale, not a histogram resolution.
+    separation_threshold = max(typical_gap * 2.5, span / bins * 1.5)
+    clusters = 1
+    for gap in gaps:
+        if gap > separation_threshold:
+            clusters += 1
+    return clusters
+
+
 def cross_section_run_counts(
     points: Iterable[Iterable[float]],
     longitudinal_axis: Iterable[float],
@@ -65,11 +94,12 @@ def cross_section_run_counts(
     bins: int = 80,
     min_occupancy: int = 1,
 ) -> list[int]:
-    """Estimate separated lateral branches at distal longitudinal slices.
+    """Estimate separated lateral bands at distal longitudinal slices.
 
     This is a geometric diagnostic, not a finger recognizer. Each slice uses
-    vertices near the requested longitudinal fraction, bins their lateral
-    projections, and counts contiguous occupied bin runs.
+    vertices near the requested longitudinal fraction, then counts separated
+    clusters in their lateral projections. The count is sensitive to mesh
+    sampling density and must not be interpreted as a semantic finger count.
     """
     cloud = [_vec(point, "point") for point in points]
     if len(cloud) < 3:
@@ -84,11 +114,9 @@ def cross_section_run_counts(
     longitudinal = [_dot(point, forward) for point in cloud]
     lateral_values = [_dot(point, lateral) for point in cloud]
     low_x, high_x = min(longitudinal), max(longitudinal)
-    low_y, high_y = min(lateral_values), max(lateral_values)
     span_x = high_x - low_x
-    span_y = high_y - low_y
-    if span_x <= 1e-8 or span_y <= 1e-8:
-        raise ValueError("point cloud must have non-zero longitudinal and lateral span")
+    if span_x <= 1e-8:
+        raise ValueError("point cloud must have non-zero longitudinal span")
 
     counts: list[int] = []
     for fraction in fractions:
@@ -105,18 +133,5 @@ def cross_section_run_counts(
                 zip((abs(x - target) for x in longitudinal), lateral_values)
             )
             slice_values = [y for _, y in nearest[:max(2, len(cloud) // 10)]]
-
-        occupied = [0] * bins
-        for value in slice_values:
-            index = min(bins - 1, max(0, floor((value - low_y) / span_y * bins)))
-            occupied[index] += 1
-
-        runs = 0
-        active = False
-        for amount in occupied:
-            present = amount >= min_occupancy
-            if present and not active:
-                runs += 1
-            active = present
-        counts.append(runs)
+        counts.append(_count_lateral_clusters(slice_values, bins))
     return counts
