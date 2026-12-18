@@ -7,6 +7,8 @@ on:
       - "characters/meshy/meshy_rigged.glb"
       - "animation-pipeline/tools/meshy_hand_rig_math.py"
       - "animation-pipeline/tools/meshy_hand_rig_sandbox.py"
+      - "animation-pipeline/tools/meshy_hand_geometry_math.py"
+      - "animation-pipeline/tools/inspect_meshy_hand_geometry.py"
       - "animation-pipeline/tests/test_meshy_hand_rig_math.py"
       - ".github/workflows/t730-meshy-hand-rig-sandbox.yml"
   pull_request:
@@ -15,6 +17,8 @@ on:
       - "characters/meshy/meshy_rigged.glb"
       - "animation-pipeline/tools/meshy_hand_rig_math.py"
       - "animation-pipeline/tools/meshy_hand_rig_sandbox.py"
+      - "animation-pipeline/tools/meshy_hand_geometry_math.py"
+      - "animation-pipeline/tools/inspect_meshy_hand_geometry.py"
       - "animation-pipeline/tests/test_meshy_hand_rig_math.py"
       - ".github/workflows/t730-meshy-hand-rig-sandbox.yml"
   workflow_dispatch:
@@ -67,6 +71,26 @@ jobs:
             --glb "$GITHUB_WORKSPACE/characters/meshy/meshy_rigged.glb" \
             --out "$GITHUB_WORKSPACE/out" \
             --render-size 1280 2>&1 | tee out/blender-sandbox.log
+
+      - name: Inspect original hand geometry without modifying it
+        run: |
+          set -euo pipefail
+          xvfb-run -a blender --background --python \
+            animation-pipeline/tools/inspect_meshy_hand_geometry.py -- \
+            --glb "$GITHUB_WORKSPACE/characters/meshy/meshy_rigged.glb" \
+            --out "$GITHUB_WORKSPACE/out" 2>&1 | tee out/hand-geometry-inspection.log
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("out/meshy_hand_geometry_topology_report.json").read_text())
+          assert report["source_unchanged"] is True
+          assert report["production_asset_modified"] is False
+          assert report["human_approved"] is False
+          assert set(report["hands"]) == {"left", "right"}
+          for side, hand in report["hands"].items():
+              assert hand["weighted_vertex_count"] >= 8, side
+              assert len(hand["cross_section_run_counts_at_60_70_80_90_percent"]) == 4
+          print("T7.31 read-only geometry inspection: PASS")
+          PY
 
       - name: Verify source immutability and sandbox structure
         run: |
