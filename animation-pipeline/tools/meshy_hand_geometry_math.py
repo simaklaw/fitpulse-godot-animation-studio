@@ -59,12 +59,7 @@ def connected_component_sizes(
 
 
 def _count_lateral_clusters(values: list[float], bins: int) -> int:
-    """Count separated lateral bands using the point cloud's local spacing.
-
-    Fixed histogram bins fragment sparse mesh samples. Instead, compare gaps
-    between unique projected coordinates with the median local gap. A large
-    gap relative to local spacing indicates a possible branch separation.
-    """
+    """Count separated lateral bands using local projected-coordinate gaps."""
     unique_values = sorted({round(value, 8) for value in values})
     if len(unique_values) < 2:
         return 1
@@ -77,13 +72,8 @@ def _count_lateral_clusters(values: list[float], bins: int) -> int:
         return 1
     typical_gap = median(gaps)
     span = unique_values[-1] - unique_values[0]
-    # The bins parameter defines a minimum scale, not a histogram resolution.
     separation_threshold = max(typical_gap * 2.5, span / bins * 1.5)
-    clusters = 1
-    for gap in gaps:
-        if gap > separation_threshold:
-            clusters += 1
-    return clusters
+    return 1 + sum(gap > separation_threshold for gap in gaps)
 
 
 def cross_section_run_counts(
@@ -96,10 +86,9 @@ def cross_section_run_counts(
 ) -> list[int]:
     """Estimate separated lateral bands at distal longitudinal slices.
 
-    This is a geometric diagnostic, not a finger recognizer. Each slice uses
-    vertices near the requested longitudinal fraction, then counts separated
-    clusters in their lateral projections. The count is sensitive to mesh
-    sampling density and must not be interpreted as a semantic finger count.
+    This is a geometric diagnostic, not a finger recognizer. If a requested
+    slice has too few samples, the nearest sampled longitudinal plane is used
+    in full; selecting an arbitrary subset would bias sparse meshes.
     """
     cloud = [_vec(point, "point") for point in points]
     if len(cloud) < 3:
@@ -129,9 +118,11 @@ def cross_section_run_counts(
             if abs(x - target) <= tolerance
         ]
         if len(slice_values) < 2:
-            nearest = sorted(
-                zip((abs(x - target) for x in longitudinal), lateral_values)
-            )
-            slice_values = [y for _, y in nearest[:max(2, len(cloud) // 10)]]
+            nearest_distance = min(abs(x - target) for x in longitudinal)
+            nearest_tolerance = max(1e-8, span_x * 1e-6)
+            slice_values = [
+                y for x, y in zip(longitudinal, lateral_values)
+                if abs(abs(x - target) - nearest_distance) <= nearest_tolerance
+            ]
         counts.append(_count_lateral_clusters(slice_values, bins))
     return counts
