@@ -68,31 +68,38 @@ def estimate_projected_width(points: Iterable[Iterable[float]], spread_axis: Ite
 
 def derive_hand_landmarks(
     points: Iterable[Iterable[float]],
-    wrist: Iterable[float],
     forearm_direction: Iterable[float],
     body_up: Iterable[float],
 ) -> dict:
-    """Derive a palm anchor and distal axis from the existing hand-weighted mesh.
+    """Derive a wrist anchor and palm landmarks from the weighted hand cloud.
 
-    The original hand-bone tail is deliberately not used: a stale or unusually
-    long hand bone must not scale the new finger chains beyond the actual hand.
-    The existing forearm axis gives direction; the weighted hand vertices give
-    the measured hand span and width. Returned values are armature-local.
+    Meshy GLB imports can place the armature bones and mesh object in very
+    different local coordinate scales. Therefore an armature bone endpoint is
+    not a safe wrist position for this calculation. The forearm bone supplies
+    only the distal direction; the proximal edge of the actual hand-weighted
+    vertex cloud supplies the wrist anchor. All returned points are in the
+    armature-local coordinate frame used by the input cloud.
     """
     cloud = [_as_vec3(point, "hand point") for point in points]
     if len(cloud) < 8:
         raise ValueError("at least 8 hand-weighted vertices are required")
 
-    wrist_point = _as_vec3(wrist, "wrist")
-    forward = _normalize(_as_vec3(forearm_direction, "forearm_direction"), "forearm_direction")
+    forward = _normalize(
+        _as_vec3(forearm_direction, "forearm_direction"),
+        "forearm_direction",
+    )
     up_raw = _normalize(_as_vec3(body_up, "body_up"), "body_up")
 
-    centroid = _mul(
-        tuple(sum(point[i] for point in cloud) for i in range(3)),  # type: ignore[arg-type]
-        1.0 / len(cloud),
+    # The forearm head→tail axis already points from elbow towards wrist.
+    # Select the most proximal 5% of hand-weighted vertices along that axis,
+    # rather than mixing coordinates with the imported armature bone endpoint.
+    projected = sorted((_dot(point, forward), point) for point in cloud)
+    proximal_count = max(1, int(len(projected) * 0.05 + 0.999999))
+    proximal = [item[1] for item in projected[:proximal_count]]
+    wrist_point = _mul(
+        tuple(sum(point[i] for point in proximal) for i in range(3)),  # type: ignore[arg-type]
+        1.0 / len(proximal),
     )
-    if _dot(_sub(centroid, wrist_point), forward) < 0:
-        forward = _mul(forward, -1.0)
 
     longitudinal = [_dot(_sub(point, wrist_point), forward) for point in cloud]
     minimum = min(longitudinal)
@@ -114,7 +121,11 @@ def derive_hand_landmarks(
 
     return {
         "wrist": wrist_point,
-        "centroid": centroid,
+        "wrist_source": "proximal_extreme_of_hand_weighted_vertex_cloud",
+        "centroid": _mul(
+            tuple(sum(point[i] for point in cloud) for i in range(3)),  # type: ignore[arg-type]
+            1.0 / len(cloud),
+        ),
         "forward": forward,
         "up": up,
         "spread": spread,
@@ -126,10 +137,9 @@ def derive_hand_landmarks(
         "palm_anchor": palm_anchor,
         "synthetic_hand_head": synthetic_head,
         "synthetic_hand_tail": palm_anchor,
-        "placement_source": "existing_hand_weighted_geometry_and_forearm_axis",
+        "placement_source": "weighted_hand_geometry_and_forearm_direction",
         "placement_is_approximate": True,
     }
-
 
 def build_digit_chains(
     hand_head: Iterable[float],
