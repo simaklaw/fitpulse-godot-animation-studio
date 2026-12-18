@@ -62,17 +62,19 @@ class MeshyHandRigMathTests(unittest.TestCase):
         self.assertAlmostEqual(width, 0.25)
         self.assertEqual(source, "bone_proportion_fallback_insufficient_hand_vertices")
 
-    def test_hand_landmarks_use_actual_cloud_instead_of_bad_original_bone_length(self) -> None:
-        points = [(x, y, z) for x in (0.02, 0.06, 0.10) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 2
-        landmarks = derive_hand_landmarks(points, (0, 0, 0), (1, 0, 0), (0, 0, 1))
-        self.assertAlmostEqual(landmarks["hand_span"], 0.08)
-        self.assertAlmostEqual(landmarks["synthetic_hand_tail"][0] - landmarks["synthetic_hand_head"][0], 0.048)
-        self.assertEqual(landmarks["placement_source"], "existing_hand_weighted_geometry_and_forearm_axis")
+    def test_hand_landmarks_infer_wrist_from_proximal_edge_of_weighted_cloud(self) -> None:
+        points = [(x, y, z) for x in (74.97, 80.0, 86.0, 92.77) for y in (-4.6, 10.4) for z in (134.9, 140.7)] * 2
+        landmarks = derive_hand_landmarks(points, (-1, 0.1, 0.06), (0, 0, 1))
+        self.assertAlmostEqual(landmarks["hand_span"], 17.8, places=1)
+        self.assertGreater(landmarks["wrist"][0], landmarks["centroid"][0])
+        self.assertLess(landmarks["forward"][0], -0.99)
+        self.assertEqual(landmarks["wrist_source"], "proximal_extreme_of_hand_weighted_vertex_cloud")
 
-    def test_hand_landmarks_flip_forearm_axis_towards_weighted_geometry(self) -> None:
+    def test_hand_landmarks_preserve_forearm_direction_without_unrelated_bone_position(self) -> None:
         points = [(x, y, z) for x in (0.02, 0.06, 0.10) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 2
-        landmarks = derive_hand_landmarks(points, (0, 0, 0), (-1, 0, 0), (0, 0, 1))
+        landmarks = derive_hand_landmarks(points, (1, 0, 0), (0, 0, 1))
         self.assertGreater(landmarks["forward"][0], 0.99)
+        self.assertAlmostEqual(landmarks["wrist"][0], 0.02, places=5)
 
     def test_hand_landmarks_reject_cloud_without_longitudinal_span(self) -> None:
         points = [(0, y, z) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 4
