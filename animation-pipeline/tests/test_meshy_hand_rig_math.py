@@ -11,6 +11,7 @@ TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
 
 from meshy_hand_rig_math import build_digit_chains, derive_hand_landmarks, estimate_projected_width
+from meshy_hand_geometry_math import connected_component_sizes, cross_section_run_counts
 
 
 class MeshyHandRigMathTests(unittest.TestCase):
@@ -81,6 +82,37 @@ class MeshyHandRigMathTests(unittest.TestCase):
         points = [(0, y, z) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 4
         with self.assertRaisesRegex(ValueError, "no measurable longitudinal span"):
             derive_hand_landmarks(points, (1, 0, 0), (0, 0, 1))
+
+
+    def test_connected_components_ignore_vertices_outside_hand_group(self) -> None:
+        edges = [(0, 1), (1, 2), (3, 4), (5, 6)]
+        sizes = connected_component_sizes(vertex_count=7, edges=edges, selected_vertices={0, 1, 2, 3, 4})
+        self.assertEqual(sizes, [3, 2])
+
+    def test_cross_sections_detect_five_separated_digit_branches(self) -> None:
+        points = []
+        for center_y in (-0.8, -0.4, 0.0, 0.4, 0.8):
+            for x in (0.65, 0.75, 0.85, 0.95):
+                for offset_y in (-0.035, 0.0, 0.035):
+                    points.append((x, center_y + offset_y, 0.0))
+        result = cross_section_run_counts(
+            points, longitudinal_axis=(1, 0, 0), lateral_axis=(0, 1, 0),
+            fractions=(0.70, 0.80, 0.90), bins=100, min_occupancy=1,
+        )
+        self.assertEqual(result, [5, 5, 5])
+
+    def test_cross_sections_do_not_split_one_solid_palm_into_fake_digits(self) -> None:
+        points = [
+            (x, y, z)
+            for x in (0.0, 0.2, 0.4, 0.6)
+            for y in (-0.3, -0.1, 0.1, 0.3)
+            for z in (-0.1, 0.1)
+        ]
+        result = cross_section_run_counts(
+            points, longitudinal_axis=(1, 0, 0), lateral_axis=(0, 1, 0),
+            fractions=(0.70, 0.80, 0.90), bins=40, min_occupancy=1,
+        )
+        self.assertEqual(result, [1, 1, 1])
 
 
 if __name__ == "__main__":
