@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import bpy
@@ -12,7 +13,7 @@ from mathutils import Vector
 
 
 def parse_args():
-    values = bpy.argv[bpy.argv.index("--") + 1:] if "--" in bpy.argv else []
+    values = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
     parser.add_argument("--glb", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
