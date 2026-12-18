@@ -181,7 +181,6 @@ def add_finger_bones(source_rig, rig_copy, source_meshes):
 
         landmarks = derive_hand_landmarks(
             [vec_tuple(point) for point in points],
-            vec_tuple(forearm.tail),
             vec_tuple(forearm_axis),
             vec_tuple(body_up),
         )
