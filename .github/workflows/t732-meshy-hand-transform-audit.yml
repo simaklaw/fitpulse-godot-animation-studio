@@ -36,9 +36,10 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender xvfb
+          sudo apt-get install -y --no-install-recommends blender xvfb python3-numpy
           mkdir -p out
           blender --version | tee out/blender-version.txt
+          blender --background --python-expr "import numpy; print('Blender NumPy:', numpy.__version__)" | tee out/blender-numpy-version.txt
 
       - name: Record source checksum
         run: |
