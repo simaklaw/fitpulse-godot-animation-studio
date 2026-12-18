@@ -79,7 +79,7 @@ class MeshyHandRigMathTests(unittest.TestCase):
     def test_hand_landmarks_reject_cloud_without_longitudinal_span(self) -> None:
         points = [(0, y, z) for y in (-0.02, 0.02) for z in (-0.01, 0.01)] * 4
         with self.assertRaisesRegex(ValueError, "no measurable longitudinal span"):
-            derive_hand_landmarks(points, (0, 0, 0), (1, 0, 0), (0, 0, 1))
+            derive_hand_landmarks(points, (1, 0, 0), (0, 0, 1))
 
 
 if __name__ == "__main__":
