@@ -1,0 +1,98 @@
+name: T7.33 Meshy Rig Hierarchy Audit
+
+on:
+  push:
+    branches: [agent-a/T7.33-meshy-rig-hierarchy-audit]
+    paths:
+      - "characters/meshy/meshy_rigged.glb"
+      - "animation-pipeline/tools/audit_meshy_rig_hierarchy.py"
+      - ".github/workflows/t733-meshy-rig-hierarchy-audit.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "characters/meshy/meshy_rigged.glb"
+      - "animation-pipeline/tools/audit_meshy_rig_hierarchy.py"
+      - ".github/workflows/t733-meshy-rig-hierarchy-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t733-meshy-rig-hierarchy-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Blender and verify NumPy
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender xvfb python3-numpy
+          mkdir -p out
+          blender --version | tee out/blender-version.txt
+          blender --background --python-expr "import numpy; print('Blender NumPy:', numpy.__version__)" | tee out/blender-numpy-version.txt
+
+      - name: Record source checksum
+        run: |
+          set -euo pipefail
+          test -s characters/meshy/meshy_rigged.glb
+          sha256sum characters/meshy/meshy_rigged.glb | tee out/source-before.txt
+
+      - name: Run read-only hierarchy audit
+        run: |
+          set -euo pipefail
+          xvfb-run -a blender --background --python animation-pipeline/tools/audit_meshy_rig_hierarchy.py -- \
+            --glb "$GITHUB_WORKSPACE/characters/meshy/meshy_rigged.glb" \
+            --out "$GITHUB_WORKSPACE/out" 2>&1 | tee out/hierarchy-audit.log
+          python3 - <<'PY'
+          import json, pathlib
+          r=json.loads(pathlib.Path("out/meshy_rig_hierarchy_audit.json").read_text())
+          assert r["source_unchanged"] is True
+          assert r["production_asset_modified"] is False
+          assert r["human_approved"] is False
+          assert r["armature"]["bone_count"] >= 20
+          for name in ("LeftHand","RightHand","LeftForeArm","RightForeArm"):
+              assert name in r["armature"]["focus_bones"], name
+          assert len(r["meshes"]) >= 1
+          print("T7.33 read-only hierarchy audit: PASS")
+          PY
+
+      - name: Verify source immutability
+        run: |
+          set -euo pipefail
+          sha256sum characters/meshy/meshy_rigged.glb | tee out/source-after.txt
+          diff -u out/source-before.txt out/source-after.txt
+
+      - name: Publish audit summary
+        if: always()
+        run: |
+          if [ -f out/meshy_rig_hierarchy_audit.json ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r=json.load(open("out/meshy_rig_hierarchy_audit.json"))
+          print("## T7.33 Meshy rig hierarchy audit")
+          print("- Source unchanged:", r["source_unchanged"])
+          print("- Bone count:", r["armature"]["bone_count"])
+          for n,b in r["armature"]["focus_bones"].items():
+              print(f"- {n}: local={b['length_local']:.6g}; world={b['length_world']:.6g}; parent={b['parent']}")
+          for mesh in r["meshes"]:
+              print(f"- Mesh {mesh['name']}: scale={mesh['scale']}; dimensions={mesh['dimensions']}")
+          PY
+          fi
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t733-meshy-rig-hierarchy-audit
+          path: out/**
+          if-no-files-found: warn
+          retention-days: 30
