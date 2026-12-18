@@ -2,7 +2,7 @@ name: T7.32 Meshy Hand Transform Audit
 
 on:
   push:
-    branches: [agent-a/T7.32-meshy-transform-audit]
+    branches: [agent-a/T7.32-meshy-transform-audit-clean]
     paths:
       - "characters/meshy/meshy_rigged.glb"
       - "animation-pipeline/tools/audit_meshy_hand_transforms.py"
