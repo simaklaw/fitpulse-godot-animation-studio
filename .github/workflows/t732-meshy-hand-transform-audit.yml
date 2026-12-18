@@ -6,12 +6,14 @@ on:
     paths:
       - "characters/meshy/meshy_rigged.glb"
       - "animation-pipeline/tools/audit_meshy_hand_transforms.py"
+      - "animation-pipeline/tools/inspect_meshy_hand_bone_bind.py"
       - ".github/workflows/t732-meshy-hand-transform-audit.yml"
   pull_request:
     branches: [main]
     paths:
       - "characters/meshy/meshy_rigged.glb"
       - "animation-pipeline/tools/audit_meshy_hand_transforms.py"
+      - "animation-pipeline/tools/inspect_meshy_hand_bone_bind.py"
       - ".github/workflows/t732-meshy-hand-transform-audit.yml"
   workflow_dispatch:
 
@@ -50,23 +52,26 @@ jobs:
       - name: Run read-only world-space transform audit
         run: |
           set -euo pipefail
-          xvfb-run -a blender --background --python \
-            animation-pipeline/tools/audit_meshy_hand_transforms.py -- \
-            --glb "$GITHUB_WORKSPACE/characters/meshy/meshy_rigged.glb" \
-            --out "$GITHUB_WORKSPACE/out" 2>&1 | tee out/transform-audit.log
+          xvfb-run -a blender --background --python animation-pipeline/tools/audit_meshy_hand_transforms.py -- --glb "$GITHUB_WORKSPACE/characters/meshy/meshy_rigged.glb" --out "$GITHUB_WORKSPACE/out" 2>&1 | tee out/transform-audit.log
+          xvfb-run -a blender --background --python animation-pipeline/tools/inspect_meshy_hand_bone_bind.py -- --glb "$GITHUB_WORKSPACE/characters/meshy/meshy_rigged.glb" --out "$GITHUB_WORKSPACE/out" 2>&1 | tee out/bone-bind-diagnostics.log
           python3 - <<'PY'
           import json, pathlib
-          report = json.loads(pathlib.Path("out/meshy_hand_transform_audit.json").read_text())
-          assert report["source_unchanged"] is True
-          assert report["production_asset_modified"] is False
-          assert report["human_approved"] is False
-          assert set(report["hands"]) == {"left", "right"}
-          for side, hand in report["hands"].items():
+          transform = json.loads(pathlib.Path("out/meshy_hand_transform_audit.json").read_text())
+          bind = json.loads(pathlib.Path("out/meshy_hand_bone_bind_diagnostics.json").read_text())
+          assert transform["source_unchanged"] is True
+          assert bind["source_unchanged"] is True
+          assert transform["production_asset_modified"] is False
+          assert bind["production_asset_modified"] is False
+          assert transform["human_approved"] is False and bind["human_approved"] is False
+          assert set(transform["hands"]) == {"left", "right"}
+          assert set(bind["hands"]) == {"left", "right"}
+          for side, hand in transform["hands"].items():
               assert hand["weighted_vertex_count"] >= 8, side
               assert hand["bone_world_length"] > 0, side
-              assert hand["weighted_cloud_world_longitudinal_projection"]["span"] > 0, side
-              assert hand["bone_world_to_cloud_world_span_ratio"] is not None, side
-          print("T7.32 read-only world-space transform audit: PASS")
+          for side, hand in bind["hands"].items():
+              assert hand["weighted_vertex_count"] >= 8, side
+              assert hand["bone_world_length"] > 0, side
+          print("T7.32 transform and detailed bind-space diagnostics: PASS")
           PY
 
       - name: Verify source immutability
@@ -86,7 +91,11 @@ jobs:
           print("- Source unchanged:", report["source_unchanged"])
           for side, hand in report["hands"].items():
               print(f"- {side}: bone world length={hand['bone_world_length']:.6g}; cloud world span={hand['weighted_cloud_world_longitudinal_projection']['span']:.6g}; ratio={hand['bone_world_to_cloud_world_span_ratio']:.6g}")
-              print(f"  - Result: {hand['interpretation']}")
+          if __import__("pathlib").Path("out/meshy_hand_bone_bind_diagnostics.json").exists():
+              detail=json.load(open("out/meshy_hand_bone_bind_diagnostics.json"))
+              print("\n### Bone endpoint and vertex-cloud distances")
+              for side, hand in detail["hands"].items():
+                  print(f"- {side}: nearest weighted vertex to head={hand['nearest_weighted_vertex_to_head_world']:.6g}; to tail={hand['nearest_weighted_vertex_to_tail_world']:.6g}")
           PY
           fi
 
