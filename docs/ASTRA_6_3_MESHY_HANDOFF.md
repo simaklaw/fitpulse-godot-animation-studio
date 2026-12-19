@@ -259,3 +259,12 @@ CI:
 - PR #67/#69/#70 оставлены открытыми Draft;
 - PR #68 закрыт без merge;
 - дальнейшая техническая работа остановлена до передачи Astra 6.3.
+
+
+### 10.1 PR handoff record
+
+- Документ опубликован в Draft PR [#71](https://github.com/simaklaw/fitpulse-godot-animation-studio/pull/71), ветка `handoff/astra-6.3-meshy-hand-rig`.
+- PR #71 основан на `main` SHA `9b87d1a2a2bfc6fda34a38fa391370c8d600b41f` и содержит только `docs/ASTRA_6_3_MESHY_HANDOFF.md`, изменения навигации в `AGENTS.md` и `README.md`.
+- PR #67, #69 и #70 обновлены заметкой Freeze/Handoff и ссылкой на этот документ. Они остаются open/Draft и не являются одобренными для merge.
+- PR #68 остаётся closed/not merged как дубликат ранней попытки T7.32.
+- Ни один из PR не был merged в рамках передачи.
