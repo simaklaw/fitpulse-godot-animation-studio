@@ -38,3 +38,8 @@ SHA-256 выходов: <...>
 ## Definition of Done (партия 1)
 
 См. §3 в `docs/AGENT_PLAN.md`. Кратко: GLB в R2 → ретаргет male/female → QC → рендер (WebM alpha / WebP / poster / contact-sheet) → ревью владельца с телефона → PR в forma.
+
+
+## Текущая передача Meshy hands / finger rig
+
+Перед продолжением задачи по кистям и пальцам Meshy обязательно прочитать [`docs/ASTRA_6_3_MESHY_HANDOFF.md`](docs/ASTRA_6_3_MESHY_HANDOFF.md). Документ фиксирует проверенные CI-артефакты, открытые Draft PR, ограничения и следующий read-only этап T7.34. Это handoff, а не разрешение менять production или `main`.

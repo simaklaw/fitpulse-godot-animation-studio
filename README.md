@@ -2,6 +2,10 @@
 
 Separate workshop for authoring, previewing, validating and exporting FitPulse exercise animation media. The Android product stays in `simaklaw/forma`; this repository owns animation briefs, rig/render pipelines, QA gates and the Godot review environment.
 
+## Current agent handoff
+
+The active Meshy hand/finger-rig investigation is frozen for handoff to Astra 6.3. Read [`docs/ASTRA_6_3_MESHY_HANDOFF.md`](docs/ASTRA_6_3_MESHY_HANDOFF.md) before continuing. It records the frozen PR/CI state, raw GLB findings, safety constraints, and the next T7.34 read-only audit. The existing diagnostic PRs are not production-ready and must not be merged as a shortcut.
+
 ## Open the workshop
 
 Run the Godot project to open the workshop home. It reads the catalog to show the current exercise/production counts and exposes the main navigation; you no longer need to change the main-scene path by hand.
