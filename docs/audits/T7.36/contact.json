@@ -1,0 +1,308 @@
+{
+  "clip": "004",
+  "frames": 68,
+  "fps": 30,
+  "lowest_pelvis_frame": 33,
+  "source_sha256": "158000b98183fde83eb0cbb4b647ad7c96cdc58074f078aca13684717e26849e",
+  "reference_plane": "Y=0 (m, assumed)",
+  "scope": "source FK + mapped hand surface; not fixed-length Meshy FK",
+  "source_elbow_degrees": {
+    "l": [
+      161.15,
+      54.47,
+      161.15
+    ],
+    "r": [
+      159.38,
+      53.43,
+      159.38
+    ]
+  },
+  "donors": {
+    "Male": {
+      "Left": {
+        "initial_contact_zone_motion_mm": 1.189,
+        "wrist_drift_mm": 0.737,
+        "max_horizontal_vertex_motion_mm": 1.197,
+        "floor_min_range_mm": {
+          "hand": [
+            -6.06,
+            -4.99
+          ],
+          "index": [
+            -4.97,
+            -3.66
+          ],
+          "lowerarm": [
+            -5.47,
+            -1.62
+          ],
+          "middle": [
+            -1.53,
+            -0.23
+          ],
+          "pinky": [
+            -7.37,
+            -6.26
+          ],
+          "ring": [
+            0.39,
+            1.64
+          ],
+          "thumb": [
+            -2.71,
+            -1.52
+          ]
+        },
+        "before": {
+          "initial_contact_zone_motion_mm": 17.366,
+          "wrist_drift_mm": 0.737,
+          "max_horizontal_vertex_motion_mm": 17.366,
+          "floor_min_range_mm": {
+            "hand": [
+              -6.06,
+              -5.36
+            ],
+            "index": [
+              -4.97,
+              -3.66
+            ],
+            "lowerarm": [
+              -7.55,
+              -5.88
+            ],
+            "middle": [
+              -1.53,
+              -0.23
+            ],
+            "pinky": [
+              -7.37,
+              -6.26
+            ],
+            "ring": [
+              0.39,
+              1.64
+            ],
+            "thumb": [
+              -5.04,
+              -1.56
+            ]
+          }
+        }
+      },
+      "Right": {
+        "initial_contact_zone_motion_mm": 1.021,
+        "wrist_drift_mm": 0.733,
+        "max_horizontal_vertex_motion_mm": 1.028,
+        "floor_min_range_mm": {
+          "hand": [
+            -5.11,
+            -4.04
+          ],
+          "index": [
+            -4.02,
+            -2.71
+          ],
+          "lowerarm": [
+            -5.01,
+            -1.45
+          ],
+          "middle": [
+            -0.59,
+            0.73
+          ],
+          "pinky": [
+            -6.42,
+            -5.3
+          ],
+          "ring": [
+            1.34,
+            2.6
+          ],
+          "thumb": [
+            -1.77,
+            -0.57
+          ]
+        },
+        "before": {
+          "initial_contact_zone_motion_mm": 17.635,
+          "wrist_drift_mm": 0.733,
+          "max_horizontal_vertex_motion_mm": 17.635,
+          "floor_min_range_mm": {
+            "hand": [
+              -5.18,
+              -4.32
+            ],
+            "index": [
+              -4.02,
+              -2.71
+            ],
+            "lowerarm": [
+              -6.79,
+              -5.27
+            ],
+            "middle": [
+              -0.59,
+              0.73
+            ],
+            "pinky": [
+              -6.42,
+              -5.3
+            ],
+            "ring": [
+              1.34,
+              2.6
+            ],
+            "thumb": [
+              -4.23,
+              -0.57
+            ]
+          }
+        }
+      }
+    },
+    "Female": {
+      "Left": {
+        "initial_contact_zone_motion_mm": 1.218,
+        "wrist_drift_mm": 0.737,
+        "max_horizontal_vertex_motion_mm": 1.218,
+        "floor_min_range_mm": {
+          "hand": [
+            5.99,
+            7.04
+          ],
+          "index": [
+            -8.07,
+            -6.77
+          ],
+          "lowerarm": [
+            -5.6,
+            -2.03
+          ],
+          "middle": [
+            -4.55,
+            -3.26
+          ],
+          "pinky": [
+            -6.59,
+            -5.45
+          ],
+          "ring": [
+            -3.62,
+            -2.38
+          ],
+          "thumb": [
+            -4.19,
+            -2.99
+          ]
+        },
+        "before": {
+          "initial_contact_zone_motion_mm": 16.392,
+          "wrist_drift_mm": 0.737,
+          "max_horizontal_vertex_motion_mm": 17.7,
+          "floor_min_range_mm": {
+            "hand": [
+              -5.09,
+              -2.46
+            ],
+            "index": [
+              -8.07,
+              -6.77
+            ],
+            "lowerarm": [
+              -10.48,
+              -6.61
+            ],
+            "middle": [
+              -4.55,
+              -3.26
+            ],
+            "pinky": [
+              -6.59,
+              -5.45
+            ],
+            "ring": [
+              -3.62,
+              -2.38
+            ],
+            "thumb": [
+              -8.07,
+              -2.99
+            ]
+          }
+        }
+      },
+      "Right": {
+        "initial_contact_zone_motion_mm": 1.045,
+        "wrist_drift_mm": 0.733,
+        "max_horizontal_vertex_motion_mm": 1.047,
+        "floor_min_range_mm": {
+          "hand": [
+            6.94,
+            7.99
+          ],
+          "index": [
+            -7.12,
+            -5.81
+          ],
+          "lowerarm": [
+            -4.69,
+            -1.66
+          ],
+          "middle": [
+            -3.6,
+            -2.3
+          ],
+          "pinky": [
+            -5.64,
+            -4.49
+          ],
+          "ring": [
+            -2.67,
+            -1.42
+          ],
+          "thumb": [
+            -3.25,
+            -2.04
+          ]
+        },
+        "before": {
+          "initial_contact_zone_motion_mm": 16.725,
+          "wrist_drift_mm": 0.733,
+          "max_horizontal_vertex_motion_mm": 18.051,
+          "floor_min_range_mm": {
+            "hand": [
+              -4.28,
+              -1.18
+            ],
+            "index": [
+              -7.12,
+              -5.81
+            ],
+            "lowerarm": [
+              -9.64,
+              -6.04
+            ],
+            "middle": [
+              -3.6,
+              -2.3
+            ],
+            "pinky": [
+              -5.64,
+              -4.49
+            ],
+            "ring": [
+              -2.67,
+              -1.42
+            ],
+            "thumb": [
+              -7.15,
+              -2.04
+            ]
+          }
+        }
+      }
+    }
+  },
+  "below_reference": true
+}
