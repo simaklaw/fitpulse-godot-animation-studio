@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "formaRepository": "simaklaw/forma",
+  "formaMainCommit": "2ca7bd5514f706725e60b974082c1c05349affdb",
+  "sourceFiles": {
+    "apps/mobile/src/features/workout/exerciseMediaSelection.ts": {
+      "blobSha": "8b66c38702e1c3fd44e3e9f2f242f1a31292be94",
+      "verifiedMeaning": "mediaKey pushup maps only to exercise IDs 10 and 59; pullup maps to ID 11"
+    },
+    "apps/web/public/exercises/fitpulse-animation-manifest.json": {
+      "blobSha": "45f3463f2665ab024db034525250dbbf42a30377",
+      "verifiedMeaning": "the existing male/female push-up preview media is registered with its generation commit, frame metadata and hashes"
+    }
+  },
+  "mediaKey": "pushup",
+  "exerciseId": "push_up",
+  "canonicalExerciseIds": [10, 59],
+  "profiles": ["male", "female"],
+  "notes": [
+    "Snapshot of forma main checked on 2026-12-20.",
+    "This is a contract snapshot only; no forma source code is changed by T7.44.",
+    "Close-grip and feet-elevated push-up variants (IDs 48 and 49) are explicitly outside this media mapping."
+  ]
+}
