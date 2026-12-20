@@ -358,8 +358,8 @@
    "id": "T7.50",
    "title": "Полировка запястья (UV-интерполяция, срез 0.728, 3-кольцевой лофт) + сглаживание локтя + Godot skin shader",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 92,
+   "commit": "d3d99ed",
    "dependencies": [
     "T7.49"
    ],
@@ -377,7 +377,33 @@
     "LBS elbow still narrows ~0.80x at 58 deg bend (DQS/twist bones needed for 1.0x volume).",
     "TMHSDigital/Blender-Developer-Tools excluded due to NOASSERTION license; no external deps installed without owner approval."
    ],
-   "next_action": "Owner refreshes http://127.0.0.1:3456/docs/viewer/ to inspect cleaned wrists/elbows; then proceed to T7.44 blockers (second Meshy body, finger geometry decision, R2 secrets)."
+   "next_action": "Владелец подтвердил визуально T7.50 (торс, плечи, кисти, цвет — вопросов нет); переход к движениям в T7.51."
+  },
+  {
+   "id": "T7.51",
+   "title": "Движение и анимации: LimbFitRig, постановка на пол и реальные рендеры 4 упражнений",
+   "status": "verified",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.50"
+   ],
+   "evidence": [
+    "animation-pipeline/tools/build_exercise_preview_glb.py",
+    "animation-pipeline/tools/render_exercise_preview.py",
+    "animation-pipeline/tests/test_viewer_models.py",
+    "docs/audits/T7.45/model_audit.json",
+    "docs/audits/T7.47/qc_64joint_report.json",
+    "docs/audits/T7.51/renders_report.json",
+    "docs/audits/T7.51/REPORT_RU.md"
+   ],
+   "limits": [
+    "Grounding is one constant per clip applied to Hips.translation; residual contacts stay within +/-10 mm in squats and up to +21.9 mm / -15.4 mm in push-ups (LBS body proportion mismatch vs capture mesh).",
+    "Hanging 016 keeps zero floor offset (pull-up bar exercise).",
+    "Rendered GIF/MP4 are 320px 12fps diagnostic previews; production media for forma (T7.44) still blocked.",
+    "T7.46 curled-grip intersections in 001/016 and single-key phalanx tracks remain unchanged and are not hidden."
+   ],
+   "next_action": "Owner reviews movement GIF/sheets in docs/audits/T7.51 and interactive viewer; next: T7.44 pilot when second rigged Meshy body, Male/curled finger geometry decision, and R2/visual approval are provided."
   }
  ],
  "rejected_tools": [

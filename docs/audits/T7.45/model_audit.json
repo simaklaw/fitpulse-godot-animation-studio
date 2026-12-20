@@ -189,7 +189,14 @@
     "duration_s": 1.5833,
     "frames": 49,
     "channels": 65,
-    "max_fk_matrix_error": 6.37e-06
+    "max_fk_matrix_error": 6.4e-06,
+    "grounding": {
+     "per_frame_ref_mm": [
+      -71.28,
+      -52.55
+     ],
+     "lift_mm": 61.91
+    }
    },
    {
     "id": "004_Push_ups",
@@ -198,7 +205,14 @@
     "duration_s": 2.2333,
     "frames": 68,
     "channels": 65,
-    "max_fk_matrix_error": 6.05e-06
+    "max_fk_matrix_error": 6.05e-06,
+    "grounding": {
+     "per_frame_ref_mm": [
+      -25.04,
+      -21.89
+     ],
+     "lift_mm": 23.47
+    }
    },
    {
     "id": "044_Standing_Oblique_Twists",
@@ -207,7 +221,14 @@
     "duration_s": 3.45,
     "frames": 105,
     "channels": 65,
-    "max_fk_matrix_error": 6.08e-06
+    "max_fk_matrix_error": 6.1e-06,
+    "grounding": {
+     "per_frame_ref_mm": [
+      -71.53,
+      -64.43
+     ],
+     "lift_mm": 67.98
+    }
    },
    {
     "id": "016_Half_Leg_Raises",
@@ -216,7 +237,14 @@
     "duration_s": 3.0667,
     "frames": 93,
     "channels": 65,
-    "max_fk_matrix_error": 6.02e-06
+    "max_fk_matrix_error": 6.02e-06,
+    "grounding": {
+     "per_frame_ref_mm": [
+      19.62,
+      1145.93
+     ],
+     "lift_mm": 0.0
+    }
    }
   ]
  },
