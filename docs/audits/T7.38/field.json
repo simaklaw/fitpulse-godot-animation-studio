@@ -1,0 +1,128 @@
+{
+  "Male": {
+    "max_length_error_m": 0.0,
+    "root_scale": 0.941746,
+    "hands": {
+      "l": {
+        "wrist_drift_mm": 0.69,
+        "wrist_loop_gap_mm": 0.0,
+        "surface_horizontal_motion_mm": 1.12,
+        "surface_low_mm": [
+          -9.58,
+          -8.37
+        ],
+        "surface_vertical_travel_mm": 1.21
+      },
+      "r": {
+        "wrist_drift_mm": 0.69,
+        "wrist_loop_gap_mm": 0.0,
+        "surface_horizontal_motion_mm": 0.96,
+        "surface_low_mm": [
+          -8.69,
+          -7.47
+        ],
+        "surface_vertical_travel_mm": 1.22
+      }
+    },
+    "foot_low_mm": [
+      -46.1,
+      -40.38
+    ],
+    "distortion": {
+      "normal_reversals": 0,
+      "regions": {},
+      "faces": 278494,
+      "area_ratio_percentiles": [
+        0.5383,
+        1.0,
+        1.6527
+      ]
+    },
+    "diagnostic_plane": {
+      "slope": 0.02503184,
+      "offset": -0.02563393,
+      "tilt_deg": 1.434,
+      "clearance_mm": {
+        "LeftHand": [
+          -0.6,
+          0.61
+        ],
+        "LeftFoot": [
+          -4.35,
+          1.17
+        ],
+        "RightHand": [
+          0.02,
+          1.24
+        ],
+        "RightFoot": [
+          10.83,
+          16.17
+        ]
+      }
+    }
+  },
+  "Female": {
+    "max_length_error_m": 0.0,
+    "root_scale": 0.941746,
+    "hands": {
+      "l": {
+        "wrist_drift_mm": 0.69,
+        "wrist_loop_gap_mm": 0.0,
+        "surface_horizontal_motion_mm": 1.12,
+        "surface_low_mm": [
+          -12.12,
+          -10.94
+        ],
+        "surface_vertical_travel_mm": 1.18
+      },
+      "r": {
+        "wrist_drift_mm": 0.69,
+        "wrist_loop_gap_mm": 0.0,
+        "surface_horizontal_motion_mm": 0.96,
+        "surface_low_mm": [
+          -11.22,
+          -10.03
+        ],
+        "surface_vertical_travel_mm": 1.19
+      }
+    },
+    "foot_low_mm": [
+      -46.1,
+      -40.38
+    ],
+    "distortion": {
+      "normal_reversals": 0,
+      "regions": {},
+      "faces": 278118,
+      "area_ratio_percentiles": [
+        0.5381,
+        1.0,
+        1.6527
+      ]
+    },
+    "diagnostic_plane": {
+      "slope": 0.02317457,
+      "offset": -0.0268188,
+      "tilt_deg": 1.328,
+      "clearance_mm": {
+        "LeftHand": [
+          -0.6,
+          0.61
+        ],
+        "LeftFoot": [
+          -4.36,
+          1.18
+        ],
+        "RightHand": [
+          0.04,
+          1.26
+        ],
+        "RightFoot": [
+          10.85,
+          16.19
+        ]
+      }
+    }
+  }
+}
