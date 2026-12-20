@@ -140,7 +140,9 @@ jobs:
             sha256sum characters/meshy/meshy_rigged.glb | tee /tmp/production-source-after.txt
             diff -u /tmp/production-source-before.txt /tmp/production-source-after.txt
           fi
-          printf "R2 publish not requested.\n" > /tmp/r2-publish.txt
+          if [ ! -f /tmp/r2-publish.txt ]; then
+            printf "R2 publish not requested.\n" > /tmp/r2-publish.txt
+          fi
 
       - name: Upload import reports (never upload the GLB)
         if: always()
