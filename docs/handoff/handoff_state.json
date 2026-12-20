@@ -337,8 +337,8 @@
    "id": "T7.49",
    "title": "Исправление сдавливания боков/груди и сужения плеч (BodyPreservingRig) + аудит 6 инструментов",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 91,
+   "commit": "c5d0b80",
    "dependencies": [
     "T7.48"
    ],
@@ -353,6 +353,31 @@
     "TMHSDigital/Blender-Developer-Tools has NOASSERTION license (do not copy code); blender-cli/glTF-Transform require owner approval before adding to CI/deps."
    ],
    "next_action": "Owner refreshes http://127.0.0.1:3456/docs/viewer/ to inspect fixed torso sides, shoulders, and arm alignment."
+  },
+  {
+   "id": "T7.50",
+   "title": "Полировка запястья (UV-интерполяция, срез 0.728, 3-кольцевой лофт) + сглаживание локтя + Godot skin shader",
+   "status": "verified",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.49"
+   ],
+   "evidence": [
+    "animation-pipeline/tools/build_exercise_preview_glb.py",
+    "animation-pipeline/shaders/fitpulse_hand_skin.gdshader",
+    "animation-pipeline/shaders/fitpulse_hand_skin.tres",
+    "animation-pipeline/tests/test_viewer_models.py",
+    "docs/audits/T7.45/model_audit.json",
+    "docs/audits/T7.47/qc_64joint_report.json",
+    "docs/audits/T7.50/REPORT_RU.md"
+   ],
+   "limits": [
+    "Hand uses smooth vertex-color LUT without photo pores/hair texture; full photo-match requires UV baking in Blender.",
+    "LBS elbow still narrows ~0.80x at 58 deg bend (DQS/twist bones needed for 1.0x volume).",
+    "TMHSDigital/Blender-Developer-Tools excluded due to NOASSERTION license; no external deps installed without owner approval."
+   ],
+   "next_action": "Owner refreshes http://127.0.0.1:3456/docs/viewer/ to inspect cleaned wrists/elbows; then proceed to T7.44 blockers (second Meshy body, finger geometry decision, R2 secrets)."
   }
  ],
  "rejected_tools": [
