@@ -180,7 +180,7 @@
   {
    "id": "T7.42",
    "title": "Опора и асимметрия правой стопы",
-   "status": "running",
+   "status": "verified",
    "pr": null,
    "commit": null,
    "dependencies": [
@@ -200,18 +200,21 @@
   {
    "id": "T7.43",
    "title": "Экспортируемая копия и реальный импорт",
-   "status": "pending",
+   "status": "running",
    "pr": null,
    "commit": null,
    "dependencies": [
     "T7.42"
    ],
-   "evidence": [],
-   "limits": [
-    "Промежуточные GLB — только R2, не в git.",
-    "Текущий Godot smoke в CI экспериментальную сетку не импортирует."
+   "evidence": [
+    "docs/audits/T7.43/Male.json",
+    "docs/audits/T7.43/Female.json"
    ],
-   "next_action": "Build exportable copy carrying captured rest curl into bind pose, recompute IBM, re-run T7.41 audit expecting zero Male intersections; then Blender/Godot import in CI; GLBs to R2 only"
+   "limits": [
+    "Rebind-to-curled-bind experiment rejected with proof: posed overlaps unchanged by construction (rebind error 0.0001 mm), curled bind adds 121 index-middle + 37 middle-ring intersections in BOTH donors; defect is donor hand shape, owner decision needed on re-moulded digits or another CC0 source",
+    "Stage 2 (GLB serialization + Blender/Godot import) not started; serialized GLB must go to R2 only"
+   ],
+   "next_action": "Stage 2: serialize the Female-clean graft copy (Female passes T7.41 fully) with consistent TRS/skin/IBM, round-trip check, Blender 5.0.1 + Godot 4.7.x import in CI; Male hand shape change needs owner decision"
   },
   {
    "id": "T7.44",

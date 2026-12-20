@@ -1,0 +1,578 @@
+{
+ "summary": {
+  "donor": "Male",
+  "failures": [
+   "Left thumb-index new_bind: 20 intersections",
+   "Left index-middle new_bind: 121 intersections",
+   "Left middle-ring new_bind: 37 intersections",
+   "Left ring-pinky new_bind: 30 intersections",
+   "Left index-ring new_bind: 9 intersections",
+   "Left thumb-index 004_start: 24 intersections",
+   "Left ring-pinky 004_start: 12 intersections",
+   "Left thumb-index 004_mid: 24 intersections",
+   "Left ring-pinky 004_mid: 12 intersections",
+   "Left thumb-index 004_end: 24 intersections",
+   "Left ring-pinky 004_end: 12 intersections",
+   "Right thumb-index new_bind: 23 intersections",
+   "Right index-middle new_bind: 121 intersections",
+   "Right middle-ring new_bind: 37 intersections",
+   "Right ring-pinky new_bind: 30 intersections",
+   "Right index-ring new_bind: 9 intersections",
+   "Right thumb-index 004_start: 37 intersections",
+   "Right ring-pinky 004_start: 12 intersections",
+   "Right thumb-index 004_mid: 37 intersections",
+   "Right ring-pinky 004_mid: 12 intersections",
+   "Right thumb-index 004_end: 37 intersections",
+   "Right ring-pinky 004_end: 12 intersections"
+  ]
+ },
+ "detail": {
+  "donor": "Male",
+  "bind_bends_deg": {
+   "Left": {
+    "thumb": 48.0,
+    "index": 56.3,
+    "middle": 72.7,
+    "ring": 77.1,
+    "pinky": 59.7
+   },
+   "Right": {
+    "thumb": 48.0,
+    "index": 56.3,
+    "middle": 72.7,
+    "ring": 77.1,
+    "pinky": 59.7
+   }
+  },
+  "hands": {
+   "Left": {
+    "evidence": {
+     "rebased_vertices": 1230,
+     "max_rebind_error_mm": 0.0001,
+     "max_bind_vertex_shift_mm": 258.56
+    },
+    "weights": {
+     "thumb": {
+      "region_vertices": 270,
+      "region_triangles": 419,
+      "own_chain_share_pct": 77.78,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 50.888,
+        "vertices": 130
+       },
+       "02": {
+        "weight": 41.101,
+        "vertices": 118
+       },
+       "03": {
+        "weight": 79.053,
+        "vertices": 140
+       },
+       "04_leaf": {
+        "weight": 38.961,
+        "vertices": 79
+       }
+      }
+     },
+     "index": {
+      "region_vertices": 179,
+      "region_triangles": 257,
+      "own_chain_share_pct": 95.44,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 51.724,
+        "vertices": 79
+       },
+       "02": {
+        "weight": 29.698,
+        "vertices": 78
+       },
+       "03": {
+        "weight": 49.713,
+        "vertices": 101
+       },
+       "04_leaf": {
+        "weight": 39.711,
+        "vertices": 68
+       }
+      }
+     },
+     "middle": {
+      "region_vertices": 181,
+      "region_triangles": 255,
+      "own_chain_share_pct": 92.32,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 48.793,
+        "vertices": 81
+       },
+       "02": {
+        "weight": 31.165,
+        "vertices": 76
+       },
+       "03": {
+        "weight": 57.245,
+        "vertices": 101
+       },
+       "04_leaf": {
+        "weight": 29.89,
+        "vertices": 60
+       }
+      }
+     },
+     "ring": {
+      "region_vertices": 169,
+      "region_triangles": 240,
+      "own_chain_share_pct": 96.07,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 42.005,
+        "vertices": 68
+       },
+       "02": {
+        "weight": 32.368,
+        "vertices": 79
+       },
+       "03": {
+        "weight": 52.001,
+        "vertices": 106
+       },
+       "04_leaf": {
+        "weight": 35.99,
+        "vertices": 63
+       }
+      }
+     },
+     "pinky": {
+      "region_vertices": 190,
+      "region_triangles": 265,
+      "own_chain_share_pct": 88.76,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 45.913,
+        "vertices": 88
+       },
+       "02": {
+        "weight": 43.438,
+        "vertices": 105
+       },
+       "03": {
+        "weight": 63.423,
+        "vertices": 102
+       },
+       "04_leaf": {
+        "weight": 15.862,
+        "vertices": 54
+       }
+      }
+     }
+    },
+    "bind_surface": {
+     "thumb-index": {
+      "pose": "new_bind",
+      "intersections": 20,
+      "min_surface_distance_mm": 0.036
+     },
+     "index-middle": {
+      "pose": "new_bind",
+      "intersections": 121,
+      "min_surface_distance_mm": 0.005
+     },
+     "middle-ring": {
+      "pose": "new_bind",
+      "intersections": 37,
+      "min_surface_distance_mm": 0.029
+     },
+     "ring-pinky": {
+      "pose": "new_bind",
+      "intersections": 30,
+      "min_surface_distance_mm": 0.187
+     },
+     "index-ring": {
+      "pose": "new_bind",
+      "intersections": 9,
+      "min_surface_distance_mm": 0.125
+     },
+     "middle-pinky": {
+      "pose": "new_bind",
+      "intersections": 0,
+      "min_surface_distance_mm": 16.771
+     }
+    },
+    "posed_surface": {
+     "004_start": {
+      "thumb-index": {
+       "pose": "004_start",
+       "intersections": 24,
+       "min_surface_distance_mm": 0.063
+      },
+      "index-middle": {
+       "pose": "004_start",
+       "intersections": 0,
+       "min_surface_distance_mm": 1.951
+      },
+      "middle-ring": {
+       "pose": "004_start",
+       "intersections": 0,
+       "min_surface_distance_mm": 0.871
+      },
+      "ring-pinky": {
+       "pose": "004_start",
+       "intersections": 12,
+       "min_surface_distance_mm": 0.016
+      },
+      "index-ring": {
+       "pose": "004_start",
+       "intersections": 0,
+       "min_surface_distance_mm": 20.065
+      },
+      "middle-pinky": {
+       "pose": "004_start",
+       "intersections": 0,
+       "min_surface_distance_mm": 17.127
+      }
+     },
+     "004_mid": {
+      "thumb-index": {
+       "pose": "004_mid",
+       "intersections": 24,
+       "min_surface_distance_mm": 0.063
+      },
+      "index-middle": {
+       "pose": "004_mid",
+       "intersections": 0,
+       "min_surface_distance_mm": 1.951
+      },
+      "middle-ring": {
+       "pose": "004_mid",
+       "intersections": 0,
+       "min_surface_distance_mm": 0.871
+      },
+      "ring-pinky": {
+       "pose": "004_mid",
+       "intersections": 12,
+       "min_surface_distance_mm": 0.016
+      },
+      "index-ring": {
+       "pose": "004_mid",
+       "intersections": 0,
+       "min_surface_distance_mm": 20.065
+      },
+      "middle-pinky": {
+       "pose": "004_mid",
+       "intersections": 0,
+       "min_surface_distance_mm": 17.127
+      }
+     },
+     "004_end": {
+      "thumb-index": {
+       "pose": "004_end",
+       "intersections": 24,
+       "min_surface_distance_mm": 0.063
+      },
+      "index-middle": {
+       "pose": "004_end",
+       "intersections": 0,
+       "min_surface_distance_mm": 1.951
+      },
+      "middle-ring": {
+       "pose": "004_end",
+       "intersections": 0,
+       "min_surface_distance_mm": 0.871
+      },
+      "ring-pinky": {
+       "pose": "004_end",
+       "intersections": 12,
+       "min_surface_distance_mm": 0.016
+      },
+      "index-ring": {
+       "pose": "004_end",
+       "intersections": 0,
+       "min_surface_distance_mm": 20.065
+      },
+      "middle-pinky": {
+       "pose": "004_end",
+       "intersections": 0,
+       "min_surface_distance_mm": 17.127
+      }
+     }
+    }
+   },
+   "Right": {
+    "evidence": {
+     "rebased_vertices": 1227,
+     "max_rebind_error_mm": 0.0001,
+     "max_bind_vertex_shift_mm": 258.56
+    },
+    "weights": {
+     "thumb": {
+      "region_vertices": 270,
+      "region_triangles": 419,
+      "own_chain_share_pct": 77.78,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 50.888,
+        "vertices": 130
+       },
+       "02": {
+        "weight": 41.101,
+        "vertices": 118
+       },
+       "03": {
+        "weight": 79.053,
+        "vertices": 140
+       },
+       "04_leaf": {
+        "weight": 38.961,
+        "vertices": 79
+       }
+      }
+     },
+     "index": {
+      "region_vertices": 179,
+      "region_triangles": 257,
+      "own_chain_share_pct": 95.44,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 51.724,
+        "vertices": 79
+       },
+       "02": {
+        "weight": 29.698,
+        "vertices": 78
+       },
+       "03": {
+        "weight": 49.713,
+        "vertices": 101
+       },
+       "04_leaf": {
+        "weight": 39.711,
+        "vertices": 68
+       }
+      }
+     },
+     "middle": {
+      "region_vertices": 181,
+      "region_triangles": 255,
+      "own_chain_share_pct": 92.32,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 48.793,
+        "vertices": 81
+       },
+       "02": {
+        "weight": 31.165,
+        "vertices": 76
+       },
+       "03": {
+        "weight": 57.244,
+        "vertices": 101
+       },
+       "04_leaf": {
+        "weight": 29.89,
+        "vertices": 60
+       }
+      }
+     },
+     "ring": {
+      "region_vertices": 169,
+      "region_triangles": 240,
+      "own_chain_share_pct": 96.07,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 42.005,
+        "vertices": 68
+       },
+       "02": {
+        "weight": 32.368,
+        "vertices": 79
+       },
+       "03": {
+        "weight": 52.001,
+        "vertices": 106
+       },
+       "04_leaf": {
+        "weight": 35.99,
+        "vertices": 63
+       }
+      }
+     },
+     "pinky": {
+      "region_vertices": 190,
+      "region_triangles": 265,
+      "own_chain_share_pct": 88.76,
+      "other_finger_share_pct": 0.0,
+      "mixed_digit_vertices": 0,
+      "segments": {
+       "01": {
+        "weight": 45.913,
+        "vertices": 88
+       },
+       "02": {
+        "weight": 43.438,
+        "vertices": 105
+       },
+       "03": {
+        "weight": 63.423,
+        "vertices": 102
+       },
+       "04_leaf": {
+        "weight": 15.862,
+        "vertices": 54
+       }
+      }
+     }
+    },
+    "bind_surface": {
+     "thumb-index": {
+      "pose": "new_bind",
+      "intersections": 23,
+      "min_surface_distance_mm": 0.006
+     },
+     "index-middle": {
+      "pose": "new_bind",
+      "intersections": 121,
+      "min_surface_distance_mm": 0.006
+     },
+     "middle-ring": {
+      "pose": "new_bind",
+      "intersections": 37,
+      "min_surface_distance_mm": 0.031
+     },
+     "ring-pinky": {
+      "pose": "new_bind",
+      "intersections": 30,
+      "min_surface_distance_mm": 0.188
+     },
+     "index-ring": {
+      "pose": "new_bind",
+      "intersections": 9,
+      "min_surface_distance_mm": 0.126
+     },
+     "middle-pinky": {
+      "pose": "new_bind",
+      "intersections": 0,
+      "min_surface_distance_mm": 16.773
+     }
+    },
+    "posed_surface": {
+     "004_start": {
+      "thumb-index": {
+       "pose": "004_start",
+       "intersections": 37,
+       "min_surface_distance_mm": 0.002
+      },
+      "index-middle": {
+       "pose": "004_start",
+       "intersections": 0,
+       "min_surface_distance_mm": 1.951
+      },
+      "middle-ring": {
+       "pose": "004_start",
+       "intersections": 0,
+       "min_surface_distance_mm": 0.871
+      },
+      "ring-pinky": {
+       "pose": "004_start",
+       "intersections": 12,
+       "min_surface_distance_mm": 0.015
+      },
+      "index-ring": {
+       "pose": "004_start",
+       "intersections": 0,
+       "min_surface_distance_mm": 20.065
+      },
+      "middle-pinky": {
+       "pose": "004_start",
+       "intersections": 0,
+       "min_surface_distance_mm": 17.127
+      }
+     },
+     "004_mid": {
+      "thumb-index": {
+       "pose": "004_mid",
+       "intersections": 37,
+       "min_surface_distance_mm": 0.002
+      },
+      "index-middle": {
+       "pose": "004_mid",
+       "intersections": 0,
+       "min_surface_distance_mm": 1.951
+      },
+      "middle-ring": {
+       "pose": "004_mid",
+       "intersections": 0,
+       "min_surface_distance_mm": 0.871
+      },
+      "ring-pinky": {
+       "pose": "004_mid",
+       "intersections": 12,
+       "min_surface_distance_mm": 0.015
+      },
+      "index-ring": {
+       "pose": "004_mid",
+       "intersections": 0,
+       "min_surface_distance_mm": 20.065
+      },
+      "middle-pinky": {
+       "pose": "004_mid",
+       "intersections": 0,
+       "min_surface_distance_mm": 17.127
+      }
+     },
+     "004_end": {
+      "thumb-index": {
+       "pose": "004_end",
+       "intersections": 37,
+       "min_surface_distance_mm": 0.002
+      },
+      "index-middle": {
+       "pose": "004_end",
+       "intersections": 0,
+       "min_surface_distance_mm": 1.951
+      },
+      "middle-ring": {
+       "pose": "004_end",
+       "intersections": 0,
+       "min_surface_distance_mm": 0.871
+      },
+      "ring-pinky": {
+       "pose": "004_end",
+       "intersections": 12,
+       "min_surface_distance_mm": 0.015
+      },
+      "index-ring": {
+       "pose": "004_end",
+       "intersections": 0,
+       "min_surface_distance_mm": 20.065
+      },
+      "middle-pinky": {
+       "pose": "004_end",
+       "intersections": 0,
+       "min_surface_distance_mm": 17.127
+      }
+     }
+    }
+   }
+  }
+ }
+}
