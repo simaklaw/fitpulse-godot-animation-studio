@@ -1,0 +1,186 @@
+{
+  "clip": "004",
+  "frames": 68,
+  "profiles": {
+    "Male": {
+      "original_lengths": {
+        "max_length_error_m": 0.0,
+        "root_scale": 0.941746,
+        "hands": {
+          "l": {
+            "wrist_drift_mm": 31.21,
+            "wrist_loop_gap_mm": 0.0,
+            "surface_horizontal_motion_mm": 14.58,
+            "surface_low_mm": [
+              -84.81,
+              -55.03
+            ],
+            "surface_vertical_travel_mm": 29.78
+          },
+          "r": {
+            "wrist_drift_mm": 34.81,
+            "wrist_loop_gap_mm": 0.0,
+            "surface_horizontal_motion_mm": 20.02,
+            "surface_low_mm": [
+              -78.01,
+              -47.65
+            ],
+            "surface_vertical_travel_mm": 30.36
+          }
+        },
+        "foot_low_mm": [
+          -55.76,
+          -17.3
+        ]
+      },
+      "rest_fit": {
+        "max_length_error_m": 0.0,
+        "root_scale": 0.941746,
+        "hands": {
+          "l": {
+            "wrist_drift_mm": 0.69,
+            "wrist_loop_gap_mm": 0.0,
+            "surface_horizontal_motion_mm": 1.13,
+            "surface_low_mm": [
+              -7.75,
+              -6.71
+            ],
+            "surface_vertical_travel_mm": 1.05
+          },
+          "r": {
+            "wrist_drift_mm": 0.69,
+            "wrist_loop_gap_mm": 0.0,
+            "surface_horizontal_motion_mm": 0.97,
+            "surface_low_mm": [
+              -6.86,
+              -5.81
+            ],
+            "surface_vertical_travel_mm": 1.06
+          }
+        },
+        "foot_low_mm": [
+          -43.01,
+          -37.33
+        ],
+        "rest_distortion": {
+          "normal_reversals": 243,
+          "regions": {
+            "RightArm": 15,
+            "Hips": 5,
+            "RightFoot": 1,
+            "RightLeg": 1,
+            "RightShoulder": 1,
+            "LeftShoulder": 1,
+            "Head": 2,
+            "Spine02": 1,
+            "LeftToeBase": 5,
+            "LeftForeArm": 45,
+            "LeftHand": 43,
+            "middle_01_l": 6,
+            "ring_01_l": 5,
+            "index_01_l": 7,
+            "RightForeArm": 46,
+            "RightHand": 41,
+            "middle_01_r": 6,
+            "ring_01_r": 5,
+            "index_01_r": 7
+          },
+          "faces": 278494,
+          "area_ratio_percentiles": [
+            0.5294,
+            0.9961,
+            1.6846
+          ]
+        }
+      }
+    },
+    "Female": {
+      "original_lengths": {
+        "max_length_error_m": 0.0,
+        "root_scale": 0.941746,
+        "hands": {
+          "l": {
+            "wrist_drift_mm": 31.21,
+            "wrist_loop_gap_mm": 0.0,
+            "surface_horizontal_motion_mm": 14.58,
+            "surface_low_mm": [
+              -81.9,
+              -51.99
+            ],
+            "surface_vertical_travel_mm": 29.91
+          },
+          "r": {
+            "wrist_drift_mm": 34.81,
+            "wrist_loop_gap_mm": 0.0,
+            "surface_horizontal_motion_mm": 20.02,
+            "surface_low_mm": [
+              -75.09,
+              -44.61
+            ],
+            "surface_vertical_travel_mm": 30.49
+          }
+        },
+        "foot_low_mm": [
+          -55.76,
+          -17.3
+        ]
+      },
+      "rest_fit": {
+        "max_length_error_m": 0.0,
+        "root_scale": 0.941746,
+        "hands": {
+          "l": {
+            "wrist_drift_mm": 0.69,
+            "wrist_loop_gap_mm": 0.0,
+            "surface_horizontal_motion_mm": 1.15,
+            "surface_low_mm": [
+              -8.3,
+              -7.07
+            ],
+            "surface_vertical_travel_mm": 1.22
+          },
+          "r": {
+            "wrist_drift_mm": 0.69,
+            "wrist_loop_gap_mm": 0.0,
+            "surface_horizontal_motion_mm": 0.99,
+            "surface_low_mm": [
+              -7.4,
+              -6.17
+            ],
+            "surface_vertical_travel_mm": 1.23
+          }
+        },
+        "foot_low_mm": [
+          -43.01,
+          -37.33
+        ],
+        "rest_distortion": {
+          "normal_reversals": 192,
+          "regions": {
+            "RightArm": 15,
+            "Hips": 5,
+            "RightFoot": 1,
+            "RightLeg": 1,
+            "RightShoulder": 1,
+            "LeftShoulder": 1,
+            "Head": 2,
+            "Spine02": 1,
+            "LeftToeBase": 5,
+            "LeftForeArm": 50,
+            "LeftHand": 28,
+            "pinky_01_l": 1,
+            "RightForeArm": 44,
+            "RightHand": 36,
+            "pinky_01_r": 1
+          },
+          "faces": 278118,
+          "area_ratio_percentiles": [
+            0.5311,
+            0.9961,
+            1.6764
+          ]
+        }
+      }
+    }
+  }
+}
