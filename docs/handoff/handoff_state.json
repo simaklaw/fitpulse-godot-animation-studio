@@ -409,8 +409,8 @@
    "id": "T7.52",
    "title": "Все 18 упражнений SportDemoAnimPack через stdlib FBX-парсер на 64-суставной Meshy",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 94,
+   "commit": "62e4467",
    "dependencies": [
     "T7.51"
    ],
@@ -428,6 +428,30 @@
     "Finger grips remain static within clips (only Kettlebell_023_Windmill moves pinky_metacarpal_l 17 deg)."
    ],
    "next_action": "Owner reviews all 18 exercises in http://127.0.0.1:3456/docs/viewer/ and chooses which exercises to pair with equipment/forma slots next."
+  },
+  {
+   "id": "T7.53",
+   "title": "Симметричные раскрытые кисти в приседаниях 001 (из захвата 004) и карта покрытия 12 упражнений forma",
+   "status": "verified",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.52"
+   ],
+   "evidence": [
+    "animation-pipeline/tools/build_all_exercises_preview_glb.py",
+    "animation-pipeline/tools/build_exercise_preview_glb.py",
+    "animation-pipeline/tests/test_fbx_all18.py",
+    "docs/audits/T7.52/all18_report.json",
+    "docs/audits/T7.53/forma_motion_coverage.json",
+    "docs/audits/T7.53/REPORT_RU.md"
+   ],
+   "limits": [
+    "Procedural/code-authored motion for missing forma exercises is forbidden by AGENTS.md #1.",
+    "opengym3d CC0 packs contain 162 clips but only Pushup matches the 12 forma keys; 7-8 forma exercises still need real mocap/FBX.",
+    "Licensed FBX and built all-18 GLB (d399aeca...) remain outside git."
+   ],
+   "next_action": "Owner reviews symmetric open-palm hands in 001_Squats at http://127.0.0.1:3456/docs/viewer/ and decides on mocap source for remaining forma keys + whether to approve Chin_Ups/DipBars."
   }
  ],
  "rejected_tools": [

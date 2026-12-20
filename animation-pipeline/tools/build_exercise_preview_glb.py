@@ -685,6 +685,14 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
     clip_summaries = []
     for clip_id, clip_label, pattern in CLIPS:
         cap = load_capture(pattern)
+        hand_pose_source = 'native'
+        if clip_id == '001_Squats':
+            for b in [f'{d}_{s}_{sfx}' for sfx in ('l', 'r') for d in DIGITS for s in ('01', '02', '03')]:
+                if b in base_cap.rotations:
+                    cap.rotations[b] = list(base_cap.rotations[b])
+                elif b in cap.rotations:
+                    del cap.rotations[b]
+            hand_pose_source = 'captured_004_open_palm_symmetric'
         clip_rig = LimbFitRig(model, cap)
         clip_rig.fit_rest(cap)
         clip_rig.set_unified_bind(base_rig.bind, base_rig.ibm, base_rig.points, cap)
@@ -751,6 +759,7 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
             "frames": len(times),
             "channels": len(channels),
             "max_fk_matrix_error": float(format(max_fk_err, ".3g")),
+            "hand_pose_source": hand_pose_source,
             "grounding": ground_info,
         })
 
