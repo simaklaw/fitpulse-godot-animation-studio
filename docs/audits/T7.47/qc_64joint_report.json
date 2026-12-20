@@ -145,7 +145,7 @@
     ],
     "metrics": {
      "duration_s": 1.5833,
-     "loop_seam_rot_deg": 0.04,
+     "loop_seam_rot_deg": 0.041,
      "loop_seam_pos_mm": 0.0,
      "min_quat_dot": 0.9969,
      "hips_y_min_m": 0.5032,
