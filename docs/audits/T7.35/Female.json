@@ -1,0 +1,140 @@
+{
+  "donor": "Female",
+  "source_sha256": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+  "bind_error": 6.313201361685117e-08,
+  "joints": 64,
+  "vertices": 152728,
+  "triangles": 278118,
+  "hands": {
+    "Left": {
+      "sections": [
+        2,
+        4,
+        4,
+        4
+      ],
+      "seam_edges": 382,
+      "usage": {
+        "LeftHand": 322,
+        "LeftForeArm": 153,
+        "thumb_01_l": 93,
+        "thumb_02_l": 122,
+        "thumb_03_l": 128,
+        "thumb_04_leaf_l": 52,
+        "index_01_l": 70,
+        "index_02_l": 74,
+        "index_03_l": 90,
+        "index_04_leaf_l": 39,
+        "middle_01_l": 73,
+        "middle_02_l": 56,
+        "middle_03_l": 104,
+        "middle_04_leaf_l": 66,
+        "ring_01_l": 84,
+        "ring_02_l": 55,
+        "ring_03_l": 106,
+        "ring_04_leaf_l": 62,
+        "pinky_01_l": 92,
+        "pinky_02_l": 78,
+        "pinky_03_l": 108,
+        "pinky_04_leaf_l": 72
+      }
+    },
+    "Right": {
+      "sections": [
+        2,
+        4,
+        4,
+        4
+      ],
+      "seam_edges": 376,
+      "usage": {
+        "RightHand": 322,
+        "RightForeArm": 153,
+        "thumb_01_r": 93,
+        "thumb_02_r": 122,
+        "thumb_03_r": 128,
+        "thumb_04_leaf_r": 52,
+        "index_01_r": 70,
+        "index_02_r": 74,
+        "index_03_r": 90,
+        "index_04_leaf_r": 39,
+        "middle_01_r": 73,
+        "middle_02_r": 56,
+        "middle_03_r": 104,
+        "middle_04_leaf_r": 66,
+        "ring_01_r": 84,
+        "ring_02_r": 55,
+        "ring_03_r": 106,
+        "ring_04_leaf_r": 62,
+        "pinky_01_r": 92,
+        "pinky_02_r": 78,
+        "pinky_03_r": 108,
+        "pinky_04_leaf_r": 72
+      }
+    }
+  },
+  "scope": "wrist + fingers only; forearm fixed",
+  "exercises": {
+    "bind": {
+      "Left": {
+        "wrist_keys": 1,
+        "max_seam_stretch": 1.0,
+        "displacement_from_first_mm": 0
+      },
+      "Right": {
+        "wrist_keys": 1,
+        "max_seam_stretch": 1.0,
+        "displacement_from_first_mm": 0
+      }
+    },
+    "004": {
+      "Left": {
+        "wrist_keys": 67,
+        "max_seam_stretch": 1.1454,
+        "displacement_from_first_mm": 73.69
+      },
+      "Right": {
+        "wrist_keys": 65,
+        "max_seam_stretch": 1.3203,
+        "displacement_from_first_mm": 74.301
+      }
+    },
+    "016": {
+      "Left": {
+        "wrist_keys": 32,
+        "max_seam_stretch": 1.0998,
+        "displacement_from_first_mm": 4.832
+      },
+      "Right": {
+        "wrist_keys": 30,
+        "max_seam_stretch": 1.0897,
+        "displacement_from_first_mm": 5.11
+      }
+    },
+    "001": {
+      "Left": {
+        "wrist_keys": 1,
+        "max_seam_stretch": 1.0822,
+        "displacement_from_first_mm": 0
+      },
+      "Right": {
+        "wrist_keys": 1,
+        "max_seam_stretch": 1.0687,
+        "displacement_from_first_mm": 0
+      }
+    },
+    "044": {
+      "Left": {
+        "wrist_keys": 1,
+        "max_seam_stretch": 1.0776,
+        "displacement_from_first_mm": 0
+      },
+      "Right": {
+        "wrist_keys": 1,
+        "max_seam_stretch": 1.1334,
+        "displacement_from_first_mm": 0
+      }
+    }
+  },
+  "png_sha256": "2fbbad862bc017f69b1ebfe854100d688053e736724ca05d720b8c0a01f07efb"
+}
