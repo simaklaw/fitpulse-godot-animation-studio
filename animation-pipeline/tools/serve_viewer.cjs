@@ -10,6 +10,7 @@ const OUT_DIR = process.env.FITPULSE_GLB_OUT || os.tmpdir();
 const PORT = Number(process.env.VIEWER_PORT || 3456);
 
 const LOCAL_GLBS = {
+  '/local-preview/experimental-all18.glb': path.join(OUT_DIR, 'fitpulse_meshy_hands_female_all18.glb'),
   '/local-preview/experimental-exercises.glb': path.join(OUT_DIR, 'fitpulse_meshy_hands_female_exercises.glb'),
   '/local-preview/experimental.glb': path.join(OUT_DIR, 'fitpulse_meshy_hands_female.glb'),
 };
@@ -52,7 +53,9 @@ const server = http.createServer((req, res) => {
   }
   if (urlPath === '/local-preview/status.json') {
     const payload = {
-      exercises: fs.existsSync(LOCAL_GLBS['/local-preview/experimental-exercises.glb']) ? '/local-preview/experimental-exercises.glb' : null,
+      exercises: fs.existsSync(LOCAL_GLBS['/local-preview/experimental-all18.glb'])
+        ? '/local-preview/experimental-all18.glb'
+        : (fs.existsSync(LOCAL_GLBS['/local-preview/experimental-exercises.glb']) ? '/local-preview/experimental-exercises.glb' : null),
       experimental: fs.existsSync(LOCAL_GLBS['/local-preview/experimental.glb']) ? '/local-preview/experimental.glb' : null,
     };
     const body = JSON.stringify(payload);

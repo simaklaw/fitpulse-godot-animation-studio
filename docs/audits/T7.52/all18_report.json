@@ -1,0 +1,443 @@
+{
+ "schema": "T7.52 all-18 SportDemoAnimPack audit v1",
+ "production_glb_sha256": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+ "donor": "Female",
+ "rig_mode": "LimbFitRig",
+ "wrist_cut_m": 0.728,
+ "cuff_inward_faces": 0,
+ "vertices": 151931,
+ "body_triangles": 272834,
+ "hand_triangles": 3529,
+ "joints": 64,
+ "bytes": 42091876,
+ "sha256": "4269ff50ec19d7c37ea089dcac2904221b00f1e15409a02585a586d78582d58d",
+ "clip_count": 18,
+ "clips": [
+  {
+   "id": "001_Squats",
+   "name": "Приседания (Calisthenics 001)",
+   "source_file": "AS_Calisthenics_001_Squats.FBX",
+   "source_bones": 161,
+   "duration_s": 1.5833,
+   "frames": 49,
+   "channels": 65,
+   "max_fk_matrix_error": 6.4e-06,
+   "min_quat_dot": 0.9969,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.01,
+   "hips_y_m": [
+    0.503,
+    0.974
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -71.24,
+     -52.55
+    ],
+    "lift_mm": 61.9,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "004_Push_ups",
+   "name": "Отжимания (Calisthenics 004)",
+   "source_file": "AS_Calisthenics_004_Push_ups.FBX",
+   "source_bones": 161,
+   "duration_s": 2.2333,
+   "frames": 68,
+   "channels": 65,
+   "max_fk_matrix_error": 6.05e-06,
+   "min_quat_dot": 0.999,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.01,
+   "hips_y_m": [
+    0.142,
+    0.464
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -24.4,
+     -22.09
+    ],
+    "lift_mm": 23.24,
+    "mode": "pushup"
+   }
+  },
+  {
+   "id": "044_Oblique_Twists",
+   "name": "Скручивания стоя (Calisthenics 044)",
+   "source_file": "AS_Calisthenics_044_Standing_Oblique_Twists.FBX",
+   "source_bones": 161,
+   "duration_s": 3.45,
+   "frames": 105,
+   "channels": 65,
+   "max_fk_matrix_error": 6.1e-06,
+   "min_quat_dot": 0.9964,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 5.89,
+   "hips_y_m": [
+    0.994,
+    0.997
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -71.51,
+     -64.43
+    ],
+    "lift_mm": 67.97,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "PullUp_004_Chin_Ups",
+   "name": "Подтягивания обратным хватом (Chin Ups)",
+   "source_file": "AS_PullUpBar_004_Chin_Ups.FBX",
+   "source_bones": 161,
+   "duration_s": 4.9,
+   "frames": 148,
+   "channels": 65,
+   "max_fk_matrix_error": 6.02e-06,
+   "min_quat_dot": 0.9995,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.01,
+   "hips_y_m": [
+    1.048,
+    1.701
+   ],
+   "grounding": {
+    "mode": "none",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "PullUp_016_Half_Leg_Raises",
+   "name": "Подъёмы ног на турнике (Half Leg Raises)",
+   "source_file": "AS_PullUpBar_016_Half_Leg_Raises.FBX",
+   "source_bones": 161,
+   "duration_s": 3.0667,
+   "frames": 93,
+   "channels": 65,
+   "max_fk_matrix_error": 6.02e-06,
+   "min_quat_dot": 0.9995,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.02,
+   "hips_y_m": [
+    1.046,
+    1.09
+   ],
+   "grounding": {
+    "mode": "none",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "PullUp_026_Archers",
+   "name": "Лучники на турнике (Archer Pull-ups)",
+   "source_file": "AS_PullUpBar_026_Archers.FBX",
+   "source_bones": 161,
+   "duration_s": 6.6667,
+   "frames": 201,
+   "channels": 65,
+   "max_fk_matrix_error": 6.02e-06,
+   "min_quat_dot": 0.9988,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.04,
+   "hips_y_m": [
+    1.207,
+    1.705
+   ],
+   "grounding": {
+    "mode": "none",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "DipBars_008_L_Sit",
+   "name": "Уголок на брусьях (L-Sit)",
+   "source_file": "AS_DipBars_008_L_Sit.FBX",
+   "source_bones": 89,
+   "duration_s": 1.5333,
+   "frames": 47,
+   "channels": 65,
+   "max_fk_matrix_error": 5.99e-06,
+   "min_quat_dot": 1.0,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.09,
+   "hips_y_m": [
+    1.13,
+    1.133
+   ],
+   "grounding": {
+    "mode": "none",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "DipBars_011_Deep_Dips",
+   "name": "Глубокие отжимания на брусьях (Deep Dips)",
+   "source_file": "AS_DipBars_011_Deep_Bars.FBX",
+   "source_bones": 89,
+   "duration_s": 4.5,
+   "frames": 136,
+   "channels": 65,
+   "max_fk_matrix_error": 6.05e-06,
+   "min_quat_dot": 0.9996,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.01,
+   "hips_y_m": [
+    0.721,
+    1.113
+   ],
+   "grounding": {
+    "mode": "none",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "DipBars_070_Archer_Dip",
+   "name": "Отжимания лучника на брусьях (Archer Dip)",
+   "source_file": "AS_DipBars_070_Archer_Dip.FBX",
+   "source_bones": 89,
+   "duration_s": 7.2,
+   "frames": 217,
+   "channels": 65,
+   "max_fk_matrix_error": 6.02e-06,
+   "min_quat_dot": 0.9979,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.02,
+   "hips_y_m": [
+    0.809,
+    1.052
+   ],
+   "grounding": {
+    "mode": "none",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "Barbell_003_Back_Squat",
+   "name": "Приседания со штангой (Back Squat)",
+   "source_file": "AS_Barbell_003_Back_Squat.FBX",
+   "source_bones": 161,
+   "duration_s": 3.5,
+   "frames": 106,
+   "channels": 65,
+   "max_fk_matrix_error": 6.4e-06,
+   "min_quat_dot": 0.9991,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.01,
+   "hips_y_m": [
+    0.468,
+    0.972
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -71.08,
+     -44.53
+    ],
+    "lift_mm": 57.8,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "Barbell_024_RDL_Row",
+   "name": "Румынская тяга → тяга в наклоне (RDL to Row)",
+   "source_file": "AS_Barbell_024_RDL_to_Reverse_Grip_Row.FBX",
+   "source_bones": 161,
+   "duration_s": 4.5333,
+   "frames": 137,
+   "channels": 65,
+   "max_fk_matrix_error": 6.01e-06,
+   "min_quat_dot": 0.9939,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.727,
+    0.989
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -70.6,
+     -53.35
+    ],
+    "lift_mm": 61.97,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "Barbell_044_Bench_Press",
+   "name": "Жим штанги лёжа (Wide Bench Press)",
+   "source_file": "AS_Barbell_044_Wide_Bench_Press.FBX",
+   "source_bones": 161,
+   "duration_s": 3.8667,
+   "frames": 117,
+   "channels": 65,
+   "max_fk_matrix_error": 5.98e-06,
+   "min_quat_dot": 0.9967,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.578,
+    0.578
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -60.02,
+     -59.8
+    ],
+    "lift_mm": 59.91,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "Dumbbell_008_Neutral_Rows",
+   "name": "Тяга гантелей в наклоне (Neutral Rows)",
+   "source_file": "AS_Dumbbell_008_Neutral_Rows.FBX",
+   "source_bones": 161,
+   "duration_s": 2.5333,
+   "frames": 77,
+   "channels": 65,
+   "max_fk_matrix_error": 6.01e-06,
+   "min_quat_dot": 0.9985,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.01,
+   "hips_y_m": [
+    0.893,
+    0.909
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -69.07,
+     -68.96
+    ],
+    "lift_mm": 69.02,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "Dumbbell_041_Alt_Rows",
+   "name": "Попеременная тяга гантелей (Alt Rows)",
+   "source_file": "AS_Dumbbell_041_Alt_Neutral_Rows.FBX",
+   "source_bones": 161,
+   "duration_s": 2.3,
+   "frames": 70,
+   "channels": 65,
+   "max_fk_matrix_error": 6.03e-06,
+   "min_quat_dot": 0.9963,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.868,
+    0.868
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -65.55,
+     -64.09
+    ],
+    "lift_mm": 64.82,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "Dumbbell_045_Suitcase_Squats",
+   "name": "Приседания чемодан (Suitcase Squats)",
+   "source_file": "AS_Dumbbell_045_Suitcase_Squats.FBX",
+   "source_bones": 161,
+   "duration_s": 2.3333,
+   "frames": 71,
+   "channels": 65,
+   "max_fk_matrix_error": 6.01e-06,
+   "min_quat_dot": 0.9976,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.01,
+   "hips_y_m": [
+    0.417,
+    0.987
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -70.43,
+     -44.18
+    ],
+    "lift_mm": 57.31,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "Kettlebell_016_SL_Deadlift",
+   "name": "Тяга гири на одной ноге (Single-Leg DL)",
+   "source_file": "AS_Kettlebell_016_Single_Leg_Deadlift.FBX",
+   "source_bones": 161,
+   "duration_s": 3.2333,
+   "frames": 98,
+   "channels": 65,
+   "max_fk_matrix_error": 6.01e-06,
+   "min_quat_dot": 0.9987,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.01,
+   "hips_y_m": [
+    0.931,
+    0.995
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -70.21,
+     -59.97
+    ],
+    "lift_mm": 65.09,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "Kettlebell_023_Windmill",
+   "name": "Мельница с гирей (Windmill)",
+   "source_file": "AS_Kettlebell_023_Windmill.FBX",
+   "source_bones": 161,
+   "duration_s": 7.3333,
+   "frames": 221,
+   "channels": 65,
+   "max_fk_matrix_error": 6.01e-06,
+   "min_quat_dot": 0.9999,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.02,
+   "hips_y_m": [
+    0.938,
+    0.964
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -73.53,
+     -58.05
+    ],
+    "lift_mm": 65.79,
+    "mode": "feet"
+   }
+  },
+  {
+   "id": "Kettlebell_050_Clean_Front_Squat",
+   "name": "Взятие и фронтальный присед (Clean to FS)",
+   "source_file": "AS_Kettlebell_050_Clean_to_Front_Squat.FBX",
+   "source_bones": 161,
+   "duration_s": 5.9,
+   "frames": 178,
+   "channels": 65,
+   "max_fk_matrix_error": 6.28e-06,
+   "min_quat_dot": 0.974,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.465,
+    0.969
+   ],
+   "grounding": {
+    "per_frame_ref_mm": [
+     -69.73,
+     -47.38
+    ],
+    "lift_mm": 58.55,
+    "mode": "feet"
+   }
+  }
+ ]
+}
