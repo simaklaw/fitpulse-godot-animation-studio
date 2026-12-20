@@ -1,0 +1,59 @@
+name: T7.44 Push-Up HTML Review
+
+on:
+  push:
+    branches:
+      - assist/T7.44-pushup-html-review
+    paths:
+      - ".github/workflows/t744-pushup-html-review.yml"
+      - "animation-pipeline/tools/build_pushup_html_preview.py"
+      - "animation-pipeline/tests/test_t744_pushup_html_preview.py"
+      - "assets/fitpulse/push-up/**"
+      - "docs/audits/T7.44/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t744-pushup-html-review
+  cancel-in-progress: false
+
+jobs:
+  build-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install media inspection tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
+      - name: Install existing pipeline test dependencies
+        run: python -m pip install --disable-pip-version-check "jsonschema>=4.23,<5" "pillow>=10,<13"
+      - name: Run focused T7.44 tests
+        run: python -m unittest discover -s animation-pipeline/tests -p "test_t744_pushup_html_preview.py" -v
+      - name: Run full animation-pipeline test suite
+        run: python -m unittest discover -s animation-pipeline/tests -v
+      - name: Build standalone HTML preview and audit report
+        run: |
+          python animation-pipeline/tools/build_pushup_html_preview.py \
+            --source-root . \
+            --contract docs/audits/T7.44/forma_contract_snapshot.json \
+            --manifest assets/fitpulse/push-up/manifest.json \
+            --out out/t744-pushup-review
+          test -s out/t744-pushup-review/index.html
+          test -s out/t744-pushup-review/preview-report.json
+          test -s out/t744-pushup-review/contact-sheet-male.png
+          test -s out/t744-pushup-review/contact-sheet-female.png
+      - name: Upload standalone HTML and visual review images
+        uses: actions/upload-artifact@v4
+        with:
+          name: t744-pushup-html-review
+          path: out/t744-pushup-review/**
+          if-no-files-found: error
+          retention-days: 30
