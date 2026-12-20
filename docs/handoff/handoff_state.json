@@ -238,6 +238,27 @@
     "human_approved ставит только владелец."
    ],
    "next_action": "Сверить контракт на актуальном SHA forma; MP4+PNG по существующим путям, SHA-256, 12 кадров, цикл, проверка на Android; публикация только после визуального одобрения владельца."
+  },
+  {
+   "id": "T7.45",
+   "title": "HTML 3D Viewer настоящей Meshy и экспериментальной Female GLB",
+   "status": "running",
+   "evidence": [
+    "docs/viewer/index.html",
+    "docs/audits/T7.45/model_audit.json",
+    "docs/audits/T7.45/REPORT_RU.md"
+   ],
+   "limits": [
+    "Experimental Female GLB rebuilt outside git (c0a85e7d, 11295700 bytes); browser needs a direct HTTPS URL, Actions artifact ZIP alone is not loadable",
+    "Open defect: captured-004 FK flips 4652/45906/4652 of 278118 face normals (start/mid/end); T7.38 zero flips were rest-pose only",
+    "GitHub Pages must be enabled by owner for a public viewer URL; local session URL is 127.0.0.1 only"
+   ],
+   "next_action": "Owner enables GitHub Pages (docs/) and visually inspects; agent investigates 004 normal flips before any forma pilot",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.43"
+   ]
   }
  ],
  "rejected_tools": [

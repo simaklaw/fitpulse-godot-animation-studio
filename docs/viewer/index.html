@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FitPulse T7.45 — настоящая Meshy 3D</title>
+<style>
+:root{font-family:system-ui,sans-serif}body{margin:0;background:#111;color:#eee;overflow:hidden}
+#app{position:fixed;inset:0}#c{display:block;width:100%;height:100%;touch-action:none}
+.panel{position:absolute;left:10px;right:10px;background:rgba(20,24,32,.9);border:1px solid #445;border-radius:10px;padding:10px;backdrop-filter:blur(6px)}
+#top{top:10px}#anim{bottom:10px}button,select,input{font-size:16px;margin:3px;padding:8px 10px;border-radius:8px;border:1px solid #667;background:#263;color:#fff}button{background:#245f8f}#info{white-space:pre-wrap;font-size:13px;color:#cde}#bones{font-size:13px;max-height:20vh;overflow:auto}@media(min-width:800px){.panel{right:auto;width:420px}}
+</style></head><body><div id="app"><canvas id="c"></canvas>
+<div class="panel" id="top"><b>FitPulse T7.45 — настоящая Meshy GLB</b><br>
+<label>Модель <select id="model"><option value="source">Исходная Meshy (24 joints)</option><option value="experimental">Экспериментальная Female (64 joints)</option></select></label>
+<button id="reset">Сброс камеры</button><button id="skel">Скелет: выкл</button><button id="wire">Wireframe: выкл</button><br>
+<button data-focus="body">Всё тело</button><button data-focus="leftHand">Левая кисть</button><button data-focus="rightHand">Правая кисть</button><button data-focus="feet">Стопы</button>
+<div id="info">Загрузка… Требуется интернет для Three.js CDN и GLB.</div><div id="bones"></div></div>
+<div class="panel" id="anim"><b>Анимации из GLB</b><br><select id="clips"></select><button id="play">▶</button><button id="pause">Пауза</button><button id="resume">Продолжить</button><button id="stop">Стоп / исходная поза</button><br><input id="time" type="range" min="0" max="0" step="0.01" value="0"><span id="clock">0.00 / 0.00</span></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const q=new URLSearchParams(location.search);
+const urls={source:q.get('source')||new URL('../../characters/meshy/meshy_rigged.glb',location.href).href,experimental:q.get('experimental')||''};
+const canvas=document.getElementById('c');const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x202632);
+const camera=new THREE.PerspectiveCamera(45,1,0.01,100);camera.position.set(2.2,1.5,2.8);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,1,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x334,2.4));const d=new THREE.DirectionalLight(0xffffff,3);d.position.set(3,5,4);scene.add(d);scene.add(new THREE.GridHelper(4,20));
+let root=null,mixer=null,action=null,helper=null,clips=[],savedPose=null,modelName='source';
+const info=document.getElementById('info'),bonesDiv=document.getElementById('bones'),clipSel=document.getElementById('clips');
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+function savePose(){savedPose=new Map();root.traverse(o=>{savedPose.set(o.uuid,{p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()})})}
+function restorePose(){if(!root||!savedPose)return;root.traverse(o=>{const v=savedPose.get(o.uuid);if(v){o.position.copy(v.p);o.quaternion.copy(v.q);o.scale.copy(v.s)}})}
+function setWire(on){root?.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.wireframe=on)}})}
+function focusBone(names,dist=.55){if(!root)return;let obj=null;root.traverse(o=>{if(!obj&&names.includes(o.name))obj=o});if(!obj){info.textContent='Кость не найдена: '+names.join(', ');return}const p=new THREE.Vector3();obj.getWorldPosition(p);controls.target.copy(p);camera.position.copy(p).add(new THREE.Vector3(dist,dist*.35,dist));controls.update()}
+function focusBody(){const box=new THREE.Box3().setFromObject(root);const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3());controls.target.copy(c);camera.position.set(c.x+Math.max(s.y,1)*1.6,c.y+s.y*.25,c.z+Math.max(s.y,1)*2.2);controls.update()}
+function report(){let meshes=0,skinned=0,verts=0,tris=0,bones=[];root.traverse(o=>{if(o.isMesh){meshes++;if(o.isSkinnedMesh)skinned++;const g=o.geometry;verts+=g.attributes.position?.count||0;tris+=(g.index?g.index.count/3:(g.attributes.position?.count||0)/3)}if(o.isBone)bones.push(o.name)});info.textContent=`Модель: ${modelName}\nURL: ${urls[modelName]||'—'}\nMesh: ${meshes}; SkinnedMesh: ${skinned}\nВершины: ${verts.toLocaleString()}; треугольники: ${Math.round(tris).toLocaleString()}\nКости: ${bones.length}\nАнимации в GLB: ${clips.length?clips.map(c=>c.name+' ('+c.duration.toFixed(2)+' с)').join(', '):'нет — честно: этот GLB без встроенных клипов'}`;bonesDiv.innerHTML='<b>Кости</b><br>'+bones.map(n=>`<button class=b data-b="${n}">${n}</button>`).join(' ');document.querySelectorAll('.b').forEach(b=>b.onclick=()=>focusBone([b.dataset.b],.35));window.__fitpulse={ok:true,model:modelName,meshes,skinned,verts,tris:Math.round(tris),bones,clips:clips.map(c=>({name:c.name,duration:c.duration}))}}
+function load(kind){modelName=kind;const url=urls[kind];if(root){scene.remove(root);}if(helper){scene.remove(helper);helper=null}mixer=null;action=null;clips=[];clipSel.innerHTML='';if(!url){info.textContent='Экспериментальный GLB не опубликован по URL: Actions artifacts нельзя напрямую подгрузить в браузер. Добавьте ?experimental=<прямой HTTPS URL GLB> или опубликуйте артефакт в R2/Pages. Не показываем заглушку.';window.__fitpulse={ok:false,error:'experimental URL missing'};return}info.textContent='Загружаю настоящий GLB: '+url;new GLTFLoader().load(url,g=>{root=g.scene;scene.add(root);clips=g.animations||[];mixer=new THREE.AnimationMixer(root);clips.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(c.name||('Animation '+(i+1)))+' — '+c.duration.toFixed(2)+' с';clipSel.appendChild(o)});if(!clips.length){const o=document.createElement('option');o.textContent='В этом GLB анимаций нет';clipSel.appendChild(o)}savePose();focusBody();report()},undefined,e=>{info.textContent='Ошибка загрузки GLB: '+(e.message||e)+'\nПроверьте HTTPS/CORS и доступность URL.';window.__fitpulse={ok:false,error:String(e.message||e)}})}
+document.getElementById('model').onchange=e=>load(e.target.value);
+document.getElementById('reset').onclick=focusBody;
+document.getElementById('skel').onclick=e=>{if(!root)return;if(helper){scene.remove(helper);helper=null;e.target.textContent='Скелет: выкл'}else{helper=new THREE.SkeletonHelper(root);scene.add(helper);e.target.textContent='Скелет: вкл'}};
+let wire=false;document.getElementById('wire').onclick=e=>{wire=!wire;setWire(wire);e.target.textContent='Wireframe: '+(wire?'вкл':'выкл')};
+document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{const f=b.dataset.focus;if(f==='body')focusBody();if(f==='leftHand')focusBone(['LeftHand','hand_l','index_01_l'],.5);if(f==='rightHand')focusBone(['RightHand','hand_r','index_01_r'],.5);if(f==='feet')focusBone(['LeftFoot','RightFoot'],.7)});
+function start(){if(!mixer||!clips.length)return;if(action)action.stop();action=mixer.clipAction(clips[Number(clipSel.value||0)]);action.reset().play();const r=document.getElementById('time');r.max=action.getClip().duration}
+document.getElementById('play').onclick=start;clipSel.onchange=()=>{if(action)start()};document.getElementById('pause').onclick=()=>{if(action)action.paused=true};document.getElementById('resume').onclick=()=>{if(action)action.paused=false};document.getElementById('stop').onclick=()=>{if(action)action.stop();restorePose()};
+document.getElementById('time').oninput=e=>{if(action){action.paused=true;mixer.setTime(Number(e.target.value))}};
+const clock=new THREE.Clock();function tick(){requestAnimationFrame(tick);const dt=clock.getDelta();if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera);if(action){const c=action.getClip();document.getElementById('time').value=action.time;document.getElementById('clock').textContent=action.time.toFixed(2)+' / '+c.duration.toFixed(2)}}tick();load('source');
+</script></body></html>

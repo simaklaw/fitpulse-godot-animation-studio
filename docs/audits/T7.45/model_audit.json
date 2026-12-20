@@ -1,0 +1,202 @@
+{
+ "schema": "T7.45 model audit v1",
+ "source": {
+  "file": "characters/meshy/meshy_rigged.glb",
+  "sha256_before": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+  "sha256_after": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+  "expected_sha256": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+  "changed": false,
+  "nodes": 26,
+  "meshes": 1,
+  "skins": 1,
+  "joints": 24,
+  "bone_names": [
+   "Hips",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase"
+  ],
+  "animations": [
+   {
+    "name": "Armature|running|baselayer",
+    "channels": 66,
+    "samplers": 66
+   }
+  ],
+  "skinned_nodes": 1,
+  "vertices": 162251,
+  "indices": 886002,
+  "triangles": 295334
+ },
+ "experimental_female": {
+  "path_outside_repo": "/data/user/0/app.dsh.mobile/files/tmp/fitpulse_meshy_hands_female.glb",
+  "bytes": 11295700,
+  "sha256": "c0a85e7daf1778eabe80d00fb2810350864f8f40904d6e8a9f8827c7382829d3",
+  "expected_sha256": "c0a85e7daf1778eabe80d00fb2810350864f8f40904d6e8a9f8827c7382829d3",
+  "stats": {
+   "donor": "Female",
+   "vertices": 152728,
+   "triangles": 278118,
+   "joints": 64,
+   "nodes": 66,
+   "decomposed_nodes": 40,
+   "bytes": 11295700,
+   "sha256": "c0a85e7daf1778eabe80d00fb2810350864f8f40904d6e8a9f8827c7382829d3",
+   "bind_error": 6.313201361685117e-08,
+   "used_original_vertices": 150495
+  },
+  "nodes": 66,
+  "meshes": 1,
+  "skins": 1,
+  "joints": 64,
+  "bone_names": [
+   "Hips",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase",
+   "thumb_01_l",
+   "thumb_02_l",
+   "thumb_03_l",
+   "thumb_04_leaf_l",
+   "index_01_l",
+   "index_02_l",
+   "index_03_l",
+   "index_04_leaf_l",
+   "middle_01_l",
+   "middle_02_l",
+   "middle_03_l",
+   "middle_04_leaf_l",
+   "ring_01_l",
+   "ring_02_l",
+   "ring_03_l",
+   "ring_04_leaf_l",
+   "pinky_01_l",
+   "pinky_02_l",
+   "pinky_03_l",
+   "pinky_04_leaf_l",
+   "thumb_01_r",
+   "thumb_02_r",
+   "thumb_03_r",
+   "thumb_04_leaf_r",
+   "index_01_r",
+   "index_02_r",
+   "index_03_r",
+   "index_04_leaf_r",
+   "middle_01_r",
+   "middle_02_r",
+   "middle_03_r",
+   "middle_04_leaf_r",
+   "ring_01_r",
+   "ring_02_r",
+   "ring_03_r",
+   "ring_04_leaf_r",
+   "pinky_01_r",
+   "pinky_02_r",
+   "pinky_03_r",
+   "pinky_04_leaf_r"
+  ],
+  "animations": [],
+  "skinned_nodes": 1,
+  "vertices": 152728,
+  "indices": 834354,
+  "triangles": 278118,
+  "serialized_digit_audit_failures": [],
+  "bind_pair_clearances_mm": {
+   "Left": {
+    "thumb-index": 10.68,
+    "index-middle": 3.305,
+    "middle-ring": 1.457,
+    "ring-pinky": 1.433,
+    "index-ring": 18.051,
+    "middle-pinky": 13.44
+   },
+   "Right": {
+    "thumb-index": 10.68,
+    "index-middle": 3.305,
+    "middle-ring": 1.457,
+    "ring-pinky": 1.433,
+    "index-ring": 18.051,
+    "middle-pinky": 13.44
+   }
+  },
+  "region_triangles": {
+   "Left": {
+    "thumb": 325,
+    "index": 223,
+    "middle": 239,
+    "ring": 229,
+    "pinky": 253
+   },
+   "Right": {
+    "thumb": 325,
+    "index": 223,
+    "middle": 239,
+    "ring": 229,
+    "pinky": 253
+   }
+  }
+ },
+ "known_004_surface": {
+  "Female": "T7.41 production path clean at start/mid/end",
+  "Male": "T7.41 known defect frozen: Left thumb-index 24, Right 37, ring-pinky 12 intersections in every sampled 004 pose; Male is not exported as the experimental default"
+ },
+ "normal_reversals_captured_004_female": {
+  "004_start": {
+   "faces_checked": 278118,
+   "normal_reversals": 4652
+  },
+  "004_mid": {
+   "faces_checked": 278118,
+   "normal_reversals": 45906
+  },
+  "004_end": {
+   "faces_checked": 278118,
+   "normal_reversals": 4652
+  }
+ },
+ "limitations": [
+  "Experimental Female GLB contains no embedded animation; viewer reports this honestly.",
+  "Source Meshy GLB contains one running animation and 24 joints; its hand geometry is still the original Meshy mitten-like shells, not the grafted hands.",
+  "GitHub Actions artifact files are ZIP downloads and cannot be loaded directly as a browser GLB URL without separate static publication."
+ ]
+}
