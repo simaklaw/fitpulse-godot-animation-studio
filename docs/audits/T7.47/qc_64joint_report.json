@@ -43,7 +43,7 @@
  },
  "exercises_female_64joint": {
   "verdict": "PASS",
-  "bytes": 39985680,
+  "bytes": 39985732,
   "gates": [
    {
     "name": "skins==1",
@@ -120,12 +120,12 @@
      {
       "name": "hips_min_y_in_envelope",
       "pass": true,
-      "value": 0.4413
+      "value": 0.5032
      },
      {
       "name": "hips_max_y_in_envelope",
       "pass": true,
-      "value": 0.9126
+      "value": 0.9745
      },
      {
       "name": "hips_amp_in_envelope",
@@ -148,8 +148,8 @@
      "loop_seam_rot_deg": 0.04,
      "loop_seam_pos_mm": 0.0,
      "min_quat_dot": 0.9969,
-     "hips_y_min_m": 0.4413,
-     "hips_y_max_m": 0.9126,
+     "hips_y_min_m": 0.5032,
+     "hips_y_max_m": 0.9745,
      "hips_amp_m": 0.4713,
      "hips_max_step_m": 0.0383
     }
@@ -197,12 +197,12 @@
      {
       "name": "hips_min_y_in_envelope",
       "pass": true,
-      "value": 0.1193
+      "value": 0.1428
      },
      {
       "name": "hips_max_y_in_envelope",
       "pass": true,
-      "value": 0.4411
+      "value": 0.4645
      },
      {
       "name": "hips_amp_in_envelope",
@@ -225,8 +225,8 @@
      "loop_seam_rot_deg": 0.041,
      "loop_seam_pos_mm": 0.0,
      "min_quat_dot": 0.999,
-     "hips_y_min_m": 0.1193,
-     "hips_y_max_m": 0.4411,
+     "hips_y_min_m": 0.1428,
+     "hips_y_max_m": 0.4645,
      "hips_amp_m": 0.3217,
      "hips_max_step_m": 0.0148
     }
@@ -274,12 +274,12 @@
      {
       "name": "hips_min_y_in_envelope",
       "pass": true,
-      "value": 0.9256
+      "value": 0.9936
      },
      {
       "name": "hips_max_y_in_envelope",
       "pass": true,
-      "value": 0.9294
+      "value": 0.9974
      },
      {
       "name": "hips_amp_in_envelope",
@@ -302,8 +302,8 @@
      "loop_seam_rot_deg": 5.895,
      "loop_seam_pos_mm": 0.0,
      "min_quat_dot": 0.9964,
-     "hips_y_min_m": 0.9256,
-     "hips_y_max_m": 0.9294,
+     "hips_y_min_m": 0.9936,
+     "hips_y_max_m": 0.9974,
      "hips_amp_m": 0.0039,
      "hips_max_step_m": 0.0055
     }
@@ -376,7 +376,7 @@
     ],
     "metrics": {
      "duration_s": 3.0667,
-     "loop_seam_rot_deg": 0.039,
+     "loop_seam_rot_deg": 0.038,
      "loop_seam_pos_mm": 0.0,
      "min_quat_dot": 0.9995,
      "hips_y_min_m": 1.0459,

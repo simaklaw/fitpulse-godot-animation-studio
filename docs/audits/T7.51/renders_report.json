@@ -1,0 +1,63 @@
+{
+ "clips": [
+  {
+   "name": "Приседания (001 Squats)",
+   "duration_s": 1.5833,
+   "frames_rendered": 20,
+   "gif": "exercise_001_squats.gif",
+   "gif_bytes": 202295,
+   "gif_sha256": "a3b6cd0199354f6c3bfbfa846bc6b666ecc544c49f6b5c9c93404d4adcb70f6a",
+   "mp4": "exercise_001_squats.mp4",
+   "mp4_bytes": 29188,
+   "mp4_sha256": "008abaf1ecee6781945f3a36d500265367599601a003a1275b43dfbb3426dec0",
+   "sheet": "exercise_001_squats_sheet.png",
+   "sheet_bytes": 226792,
+   "sheet_sha256": "8fc858fdf7d1a0060a3046afc2666bf230448fde96d2fb11d3c2574b61536c93"
+  },
+  {
+   "name": "Отжимания (004 Push-ups)",
+   "duration_s": 2.2333,
+   "frames_rendered": 28,
+   "gif": "exercise_004_pushups.gif",
+   "gif_bytes": 264987,
+   "gif_sha256": "255ef09ad8791ee8513535c9cc738b2f810557255edd4df2199c787083b7751c",
+   "mp4": "exercise_004_pushups.mp4",
+   "mp4_bytes": 35998,
+   "mp4_sha256": "1dd641fbc870aa74117fe10c40c8133516bb00ca43ba3eafaffe8ba940e510e5",
+   "sheet": "exercise_004_pushups_sheet.png",
+   "sheet_bytes": 195525,
+   "sheet_sha256": "0a141873092362d0ef0b9367a2aff5014d4a2686826176061db469b5ee9bdc0e"
+  },
+  {
+   "name": "Наклоны/скручивания стоя (044 Oblique Twists)",
+   "duration_s": 3.45,
+   "frames_rendered": 42,
+   "gif": "exercise_044_oblique_twists.gif",
+   "gif_bytes": 446222,
+   "gif_sha256": "7ca7be8deaee14443b56232ca0a24f97bf83d7d7596805801d7d890ce82d12b9",
+   "mp4": "exercise_044_oblique_twists.mp4",
+   "mp4_bytes": 65411,
+   "mp4_sha256": "fad6074ad3efa50f48857c055415f6fd6bc3adabae70d82bec37edd05c7928a6",
+   "sheet": "exercise_044_oblique_twists_sheet.png",
+   "sheet_bytes": 229514,
+   "sheet_sha256": "8bc4827fc4a42be4b62fdf9e294256619098a2a8cdb464e3ed314ebabfce4202"
+  },
+  {
+   "name": "Подъёмы ног на турнике (016 Half Leg Raises)",
+   "duration_s": 3.0667,
+   "frames_rendered": 38,
+   "gif": "exercise_016_leg_raises.gif",
+   "gif_bytes": 279307,
+   "gif_sha256": "b3440b4b9cdb7de3e141ac84c1eac1c07b0bec54c2c96cb6a90da377c0e21b59",
+   "mp4": "exercise_016_leg_raises.mp4",
+   "mp4_bytes": 37044,
+   "mp4_sha256": "72aed32667767815d388a3a0b98788cc44ad7688d942b2b5161b03f6c9152aba",
+   "sheet": "exercise_016_leg_raises_sheet.png",
+   "sheet_bytes": 146616,
+   "sheet_sha256": "b1e99ceea9836a35a8f9136b6e401c898e09b7bb68e3d126daaf9b029c507510"
+  }
+ ],
+ "glb_sha256": "5ccad0965732ee1dd0e563e0bde6f09bd3a9ae76eebfed34999cf5dd65e38a54",
+ "glb_bytes": 39985732,
+ "note": "Rendered from the actual built 64-joint GLB animation channels with LimbFitRig grounding; no synthetic motion."
+}
