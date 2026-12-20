@@ -1,4 +1,4 @@
-"""T7.45 local preview builder: grafted Meshy Female (64 joints) + 4 real captured exercises.
+"""T7.45/T7.48 local preview builder: grafted Meshy Female (64 joints) + 4 real captured exercises.
 
 IMPORTANT (AGENTS.md #1 and #5):
 - Motion comes ONLY from the four authorized Godot 4.7 .scn captures in `assets sport/`
@@ -6,9 +6,14 @@ IMPORTANT (AGENTS.md #1 and #5):
   Zero procedural keyframes, zero invented angles, zero IK patches.
 - Output GLB is written STRICTLY OUTSIDE the repository (FITPULSE_GLB_OUT or tmpdir)
   and must NEVER be committed to git or uploaded as a public repo asset.
-- Original Meshy body vertices retain the owner's CC BY 4.0 Meshy material/textures
-  in primitive 0; grafted 5-finger Quaternius CC0 hands use a clean matte material
-  in primitive 1 so the user can inspect the real character and fingers clearly.
+- T7.48 visual & structural polish:
+  * Original Meshy body vertices retain authored NORMAL, TANGENT, and TEXCOORD_0 so
+    normal maps and smooth upper-arm shading stay intact (no faceting).
+  * Clipped forearm triangles at |x|=0.758 stay in primitive 0 (body texture) with
+    interpolated wrist UVs/normals, removing the jagged glove cuff.
+  * Grafted 5-finger hands + seam (primitive 1) receive angular linear RGB vertex colors
+    (COLOR_0) sampled from Meshy's actual wrist baseColorTexture (16-bin dorsal/palmar LUT)
+    and matched roughnessFactor=0.50.
 """
 from __future__ import annotations
 
@@ -25,7 +30,7 @@ from pathlib import Path
 import audit_raw_gltf_skin as raw
 from export_glb import CHUNK_BIN, CHUNK_JSON, GLB_MAGIC, align4, face_normals, pack
 from exportable_rig import quat_from_matrix
-from hand_graft import ROOT, SHA, Sandbox, require
+from hand_graft import CUT, ROOT, SHA, Sandbox, require
 from hand_review import inv, mul, skin_point
 from pushup_contact import Capture, origin
 from rest_field import FieldRig
@@ -36,6 +41,30 @@ CLIPS = (
     ("044_Standing_Oblique_Twists", "Наклоны/скручивания стоя (044 Oblique Twists)", "AS_Calisthenics_044_*.scn"),
     ("016_Half_Leg_Raises", "Подъёмы ног на турнике (016 Half Leg Raises)", "AS_PullUpBar_016_*.scn"),
 )
+
+# 16 angular bins around the wrist X-axis (atan2(y - cy, z - cz) in [-pi, pi]),
+# sampled in linear RGB from Meshy Image_0 baseColorTexture at the wrist cut.
+WRIST_SKIN_LUT_16 = (
+    (0.6654, 0.4179, 0.3050), (0.6939, 0.4452, 0.3372),
+    (0.6795, 0.4397, 0.3419), (0.6867, 0.4508, 0.3515),
+    (0.6867, 0.4564, 0.3564), (0.6724, 0.4564, 0.3613),
+    (0.6795, 0.4678, 0.3663), (0.7231, 0.4564, 0.3372),
+    (0.6867, 0.4072, 0.2705), (0.5906, 0.3325, 0.2195),
+    (0.5029, 0.2747, 0.1746), (0.4969, 0.2664, 0.1746),
+    (0.4910, 0.2623, 0.1651), (0.4910, 0.2664, 0.1714),
+    (0.5395, 0.3005, 0.1946), (0.6376, 0.3813, 0.2705),
+)
+
+
+def sample_wrist_lut(angle_rad: float) -> tuple[float, float, float]:
+    """Smooth periodic linear interpolation in WRIST_SKIN_LUT_16."""
+    n = len(WRIST_SKIN_LUT_16)
+    pos = ((angle_rad + math.pi) / (2.0 * math.pi)) * n
+    i0 = int(math.floor(pos)) % n
+    i1 = (i0 + 1) % n
+    t = pos - math.floor(pos)
+    c0, c1 = WRIST_SKIN_LUT_16[i0], WRIST_SKIN_LUT_16[i1]
+    return (c0[0] + t * (c1[0] - c0[0]), c0[1] + t * (c1[1] - c0[1]), c0[2] + t * (c1[2] - c0[2]))
 
 
 def load_capture(pattern: str) -> Capture:
@@ -74,7 +103,6 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
     require(hashlib.sha256(source_path.read_bytes()).hexdigest() == SHA, "source SHA mismatch")
 
     model = Sandbox(profile)
-    # Use 004 Push-ups (same rest skeleton as 001 and 044) as the unified rest-fitted base
     base_cap = load_capture("AS_Calisthenics_004_*.scn")
     base_rig = FieldRig(model, base_cap)
     base_rig.fit_rest(base_cap)
@@ -82,34 +110,80 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
     joints = model.doc["skins"][0]["joints"]
     parents, _, orig_globals = raw.compute_hierarchy(model.doc)
 
-    # Build fitted rest globals matching base_rig.bind & base_rig.ibm
     globals_bind = dict(orig_globals)
     for j, node in enumerate(joints):
         m = list(orig_globals[node])
         m[12:15] = base_rig.bind[j]
         globals_bind[node] = m
 
-    # Compact vertices from base_rig.points (rest-fitted positions) and base_rig.weights
     used = sorted(model.used)
     remap = {old: new for new, old in enumerate(used)}
     points = [base_rig.points[i] for i in used]
 
-    # Split faces into primitive 0 (original Meshy textured body) and primitive 1 (grafted hands + seam)
+    # Split faces cleanly: body_pure + body_split_at_cut go to primitive 0 (Meshy texture);
+    # seam_bridge + donor_graft go to primitive 1 (matched skin vertex colors).
     orig_count = model.original_count
+    hand_face_set = set()
+    for side in ("Left", "Right"):
+        hand_face_set.update(tuple(f) for f in model.sides[side]["graft"])
+        hand_face_set.update(tuple(f) for f in model.sides[side]["seam"])
+
     body_faces = []
     hand_faces = []
     for f in model.faces:
         mapped = (remap[f[0]], remap[f[1]], remap[f[2]])
-        if f[0] < orig_count and f[1] < orig_count and f[2] < orig_count:
-            body_faces.append(mapped)
-        else:
+        if tuple(f) in hand_face_set:
             hand_faces.append(mapped)
+        else:
+            body_faces.append(mapped)
+
     all_faces = body_faces + hand_faces
-    normals = face_normals(points, all_faces)
+    computed_normals = face_normals(points, all_faces)
 
     prim0_src = model.doc["meshes"][0]["primitives"][0]
     uv_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["TEXCOORD_0"])[0]
-    uvs = [uv_src[i] if i < len(uv_src) else (0.0, 0.0) for i in used]
+    nrm_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["NORMAL"])[0]
+    tan_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["TANGENT"])[0]
+
+    # Nearest original wrist-band vertices for clean UV/normal interpolation on cut-rim vertices
+    wrist_ref = {}
+    wrist_center = {}
+    for side, sign in (("Left", 1), ("Right", -1)):
+        wv = [i for i in range(orig_count)
+              if i in model.used and 0.72 <= sign * model.points[i][0] <= CUT and 1.15 <= model.points[i][1] <= 1.55]
+        wrist_ref[side] = [(i, model.points[i]) for i in wv]
+        cy = sum(model.points[i][1] for i in wv) / len(wv)
+        cz = sum(model.points[i][2] for i in wv) / len(wv)
+        wrist_center[side] = (cy, cz)
+
+    uvs = []
+    normals = []
+    tangents = []
+    colors = []
+    for new_i, old_i in enumerate(used):
+        if old_i < orig_count:
+            uvs.append(uv_src[old_i])
+            normals.append(nrm_src[old_i])
+            tangents.append(tan_src[old_i])
+            colors.append((1.0, 1.0, 1.0))
+        else:
+            p_bind = model.points[old_i]
+            side = "Left" if p_bind[0] >= 0 else "Right"
+            cy, cz = wrist_center[side]
+            ang = math.atan2(p_bind[1] - cy, p_bind[2] - cz)
+            colors.append(sample_wrist_lut(ang))
+            # For cut-rim vertices (|x| close to CUT), copy UV/normal/tangent from nearest wrist vertex
+            if abs(abs(p_bind[0]) - CUT) < 0.008:
+                best_i = min(wrist_ref[side], key=lambda item: (
+                    (item[1][0] - p_bind[0]) ** 2 + (item[1][1] - p_bind[1]) ** 2 + (item[1][2] - p_bind[2]) ** 2
+                ))[0]
+                uvs.append(uv_src[best_i])
+                normals.append(nrm_src[best_i])
+                tangents.append(tan_src[best_i])
+            else:
+                uvs.append((0.0, 0.0))
+                normals.append(computed_normals[new_i])
+                tangents.append((1.0, 0.0, 0.0, 1.0))
 
     skin_rows = []
     for i in used:
@@ -119,7 +193,6 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
         w_tuple = tuple(w / total for _, w in row) + (0.0,) * (4 - len(row))
         skin_rows.append((j_tuple, w_tuple))
 
-    # Build node hierarchy with rest-fitted local TRS for all 64 joints
     nodes = copy.deepcopy(model.doc["nodes"])
     for j, node_idx in enumerate(joints):
         pnode = parents[node_idx]
@@ -167,14 +240,15 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
 
     pos_acc = add_accessor(points, "f", "VEC3", 5126, with_bounds=True)
     nrm_acc = add_accessor(normals, "f", "VEC3", 5126)
+    tan_acc = add_accessor(tangents, "f", "VEC4", 5126)
     uv_acc = add_accessor(uvs, "f", "VEC2", 5126)
+    col_acc = add_accessor(colors, "f", "VEC3", 5126)
     j_acc = add_accessor([r[0] for r in skin_rows], "B", "VEC4", 5121)
     w_acc = add_accessor([r[1] for r in skin_rows], "f", "VEC4", 5126)
     body_idx_acc = add_accessor([v for f in body_faces for v in f], "I", "SCALAR", 5125, scalar=True)
     hand_idx_acc = add_accessor([v for f in hand_faces for v in f], "I", "SCALAR", 5125, scalar=True)
     ibm_acc = add_accessor(base_rig.ibm, "f", "MAT4", 5126)
 
-    # Copy Meshy body CC BY 4.0 images/textures from source GLB (already in repo)
     src_doc = model.doc
     src_buf = model.buffer
     images = []
@@ -190,20 +264,18 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
         "name": "fitpulse_grafted_hands_skin",
         "doubleSided": True,
         "pbrMetallicRoughness": {
-            "baseColorFactor": [0.76, 0.59, 0.49, 1.0],
+            "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
             "metallicFactor": 0.0,
-            "roughnessFactor": 0.72,
+            "roughnessFactor": 0.50,
         },
     })
     hand_mat_idx = len(materials) - 1
 
-    # Bake all 4 real captured exercises as glTF animations
     animations = []
     clip_summaries = []
     for clip_id, clip_label, pattern in CLIPS:
         cap = load_capture(pattern)
         clip_rig = FieldRig(model, cap)
-        # Preserve unified rest-fitted skeleton lengths so child bone translations stay constant
         clip_rig.bind = base_rig.bind
         clip_rig.ibm = base_rig.ibm
         clip_rig.points = base_rig.points
@@ -250,12 +322,10 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
         samplers = []
         channels = []
 
-        # Root Hips translation channel
         tr_acc = add_accessor(hips_trans, "f", "VEC3", 5126)
         samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": tr_acc})
         channels.append({"sampler": len(samplers) - 1, "target": {"node": joints[0], "path": "translation"}})
 
-        # Rotation channels for all 64 joints
         for j, node_idx in enumerate(joints):
             q_acc = add_accessor(joint_rots[j], "f", "VEC4", 5126)
             samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": q_acc})
@@ -273,17 +343,24 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
         })
 
     align4(bin_data)
-    attrs = {"POSITION": pos_acc, "NORMAL": nrm_acc, "TEXCOORD_0": uv_acc, "JOINTS_0": j_acc, "WEIGHTS_0": w_acc}
+    body_attrs = {
+        "POSITION": pos_acc, "NORMAL": nrm_acc, "TANGENT": tan_acc,
+        "TEXCOORD_0": uv_acc, "JOINTS_0": j_acc, "WEIGHTS_0": w_acc,
+    }
+    hand_attrs = {
+        "POSITION": pos_acc, "NORMAL": nrm_acc, "COLOR_0": col_acc,
+        "JOINTS_0": j_acc, "WEIGHTS_0": w_acc,
+    }
     gltf = {
-        "asset": {"generator": "fitpulse T7.45 local exercise preview (stdlib)", "version": "2.0"},
+        "asset": {"generator": "fitpulse T7.48 local exercise preview (stdlib)", "version": "2.0"},
         "scene": 0,
         "scenes": copy.deepcopy(src_doc.get("scenes", [{"nodes": [25]}])),
         "nodes": nodes,
         "meshes": [{
             "name": "char1_grafted_exercises",
             "primitives": [
-                {"attributes": attrs, "indices": body_idx_acc, "material": 0, "mode": 4},
-                {"attributes": attrs, "indices": hand_idx_acc, "material": hand_mat_idx, "mode": 4},
+                {"attributes": body_attrs, "indices": body_idx_acc, "material": 0, "mode": 4},
+                {"attributes": hand_attrs, "indices": hand_idx_acc, "material": hand_mat_idx, "mode": 4},
             ],
         }],
         "materials": materials,

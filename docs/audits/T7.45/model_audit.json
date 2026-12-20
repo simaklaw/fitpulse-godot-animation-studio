@@ -178,8 +178,8 @@
  "local_exercise_preview_female": {
   "storage": "Built outside git in FITPULSE_GLB_OUT/tmp by build_exercise_preview_glb.py; never committed",
   "vertices": 152728,
-  "body_triangles": 274338,
-  "hand_triangles": 3780,
+  "body_triangles": 274763,
+  "hand_triangles": 3355,
   "joints": 64,
   "clips": [
    {
