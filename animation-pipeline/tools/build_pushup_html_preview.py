@@ -345,7 +345,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         contact_filter = "scale=240:-1,tile=4x3:padding=8:margin=8:color=0x151a22"
         run_checked([
             ffmpeg_bin, "-y", "-v", "error", "-framerate", "1",
-            "-i", str(profile_dir / "frame-%02d.png"),
+            "-start_number", "1", "-i", str(profile_dir / "frame-%02d.png"),
             "-vf", contact_filter, "-frames:v", "1", str(contact_path),
         ])
         if not contact_path.is_file() or not contact_path.read_bytes().startswith(PNG_SIGNATURE):
