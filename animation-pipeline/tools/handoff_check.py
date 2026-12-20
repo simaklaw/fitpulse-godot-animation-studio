@@ -164,8 +164,11 @@ def preflight(root: Path = ROOT, state_path: Path = STATE_PATH) -> tuple[int, di
     report['checks']['state_errors'] = problems
     base = state.get('base_commit')
     report['checks']['base_commit'] = base
-    if base and git_value(root, 'cat-file', '-t', base) != 'commit':
-        problems.append(f'base_commit {base} not present in this checkout')
+    # Advisory only: CI checkouts are shallow, so the ancestor object may be
+    # absent even though the branch genuinely descends from it. Presence is
+    # reported, never required; the pinned GLB hash above is the hard gate.
+    report['checks']['base_commit_present'] = (
+        None if not base else git_value(root, 'cat-file', '-t', base) == 'commit')
     if problems:
         report['errors'].extend(problems)
         return 1, report

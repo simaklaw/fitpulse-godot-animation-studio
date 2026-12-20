@@ -2,7 +2,7 @@
   "schema": 1,
   "updated": "2026-12-20",
   "objective": "Независимо анимируемые кисти с пятью пальцами на копии Meshy, проверенные на реальных упражнениях и по контракту forma, без изменений production.",
-  "base_commit": "519cc6e",
+  "base_commit": "519cc6e98bca9e6899bf3b279b30d88b52e09bd2",
   "base_branch": "agent-a/T7.38-rest-field",
   "base_pr": 76,
   "source_glb": "characters/meshy/meshy_rigged.glb",
