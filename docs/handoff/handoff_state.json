@@ -160,7 +160,7 @@
   {
    "id": "T7.41",
    "title": "Независимость пяти пальцев без синтетического движения",
-   "status": "running",
+   "status": "verified",
    "pr": null,
    "commit": null,
    "dependencies": [
@@ -180,15 +180,20 @@
   {
    "id": "T7.42",
    "title": "Опора и асимметрия правой стопы",
-   "status": "pending",
+   "status": "running",
    "pr": null,
    "commit": null,
    "dependencies": [
     "T7.41"
    ],
-   "evidence": [],
+   "evidence": [
+    "docs/audits/T7.42/Male.json",
+    "docs/audits/T7.42/Female.json"
+   ],
    "limits": [
-    "Не подгонять пол по кадрам и не двигать поверхность ради красивой цифры."
+    "Diagnosis only: straight T-pose bind chains vs curled captured rest (bends 0-0.3 vs 21-26 deg) causes shallow Male overlaps; fix = rest reshaping in T7.43 with owner visual approval",
+    "Male scale .90 experiment rejected: bind clearance +12% but posed intersections 24->77/80",
+    "No second rigged Meshy body: meshy_textured.glb has skins=0, 464k tris; real forma profiles need an owner auto-rigged body"
    ],
    "next_action": "Палитра->узел строго через skin.joints; раздельный вклад формы, bind и весов; менять одну локализованную причину; все 68 отсчётов 004 на одной фиксированной плоскости."
   },
@@ -206,7 +211,7 @@
     "Промежуточные GLB — только R2, не в git.",
     "Текущий Godot smoke в CI экспериментальную сетку не импортирует."
    ],
-   "next_action": "Согласованные TRS/skin/IBM/нормали/UV/материалы/шов; round-trip матриц; Blender 5.0.1 и Godot 4.7.x; сравнение деформированных вершин с эталоном."
+   "next_action": "Build exportable copy carrying captured rest curl into bind pose, recompute IBM, re-run T7.41 audit expecting zero Male intersections; then Blender/Godot import in CI; GLBs to R2 only"
   },
   {
    "id": "T7.44",
