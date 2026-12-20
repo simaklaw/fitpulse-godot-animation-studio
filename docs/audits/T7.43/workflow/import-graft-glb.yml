@@ -1,0 +1,90 @@
+name: Import Grafted Hand GLB (Blender + Godot 4.7)
+
+# T7.43 stage 3. This file becomes active only after the owner moves it to
+# .github/workflows/ (the agent token has no `workflow` scope to push it).
+# It rebuilds the deterministic Female GLB in CI (never commits it), imports
+# it in Blender and Godot 4.7 headless, and uploads only JSON/text reports.
+# Optional R2 publish uses these repository secrets when present:
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+# Without them the R2 step is skipped with a clear notice.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_r2:
+        description: "Publish GLB to Cloudflare R2 when secrets exist"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  import-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Rebuild deterministic GLB and verify round-trip
+        env:
+          FITPULSE_GLB_OUT: /tmp/fitpulse-glb
+        run: |
+          set -euo pipefail
+          mkdir -p "$FITPULSE_GLB_OUT"
+          PYTHONPATH=animation-pipeline/tools python3 -B animation-pipeline/tools/verify_export.py
+          sha256sum /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb | tee /tmp/glb-sha256.txt
+          test -z "$(git status --porcelain -- "*.glb")"
+      - name: Install Blender 5.0.1
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://download.blender.org/release/Blender5.0/blender-5.0.1-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender && tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version
+      - name: Blender headless import
+        run: |
+          /tmp/blender/blender --background --python animation-pipeline/tools/blender_import_check.py -- /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb | tee /tmp/blender-import.txt
+      - name: Install Godot 4.7.x (headless)
+        run: |
+          set -euo pipefail
+          ver="4.7.2-stable"
+          curl -fL --retry 3 "https://downloads.godotengine.org/?version=4.7.2&flavor=stable&slug=linux.x86_64.zip&platform=linux.64" -o /tmp/godot.zip || \
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/${ver}/Godot_v${ver}_linux.x86_64.zip" -o /tmp/godot.zip
+          mkdir -p /tmp/godot && unzip -oq /tmp/godot.zip -d /tmp/godot
+          find /tmp/godot -maxdepth 2 -type f -name "Godot*" -exec chmod +x {} +
+          find /tmp/godot -maxdepth 2 -type f -name "Godot*" | head -1
+      - name: Godot headless import
+        run: |
+          set -euo pipefail
+          godot_bin="$(find /tmp/godot -maxdepth 2 -type f -name "Godot*" | head -1)"
+          "$godot_bin" --headless --script res://animation-pipeline/tools/godot_import_check.gd -- /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb | tee /tmp/godot-import.txt
+      - name: Publish GLB to Cloudflare R2 (skipped without secrets)
+        if: ${{ inputs.publish_r2 }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${R2_ACCOUNT_ID:-}" ] || [ -z "${R2_BUCKET:-}" ] || [ -z "${AWS_ACCESS_KEY_ID:-}" ]; then
+            echo "::notice::R2 secrets are not configured; GLB is NOT published. Add R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET."
+            exit 0
+          fi
+          python3 -m pip install --disable-pip-version-check "awscli>=1.34,<2"
+          aws s3 cp /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb "s3://${R2_BUCKET}/meshy/fitpulse_meshy_hands_female.glb" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          echo "Published to R2 bucket ${R2_BUCKET}" | tee /tmp/r2-publish.txt
+      - name: Upload import reports (never the GLB)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: graft-glb-import-reports
+          path: |
+            docs/audits/T7.43/export_report.json
+            /tmp/glb-sha256.txt
+            /tmp/blender-import.txt
+            /tmp/godot-import.txt
+            /tmp/r2-publish.txt
+          if-no-files-found: warn
