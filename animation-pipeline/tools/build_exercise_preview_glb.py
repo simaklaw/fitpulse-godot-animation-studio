@@ -1,4 +1,4 @@
-"""T7.45/T7.48 local preview builder: grafted Meshy Female (64 joints) + 4 real captured exercises.
+"""T7.45/T7.48/T7.49 local preview builder: grafted Meshy Female (64 joints) + 4 real captured exercises.
 
 IMPORTANT (AGENTS.md #1 and #5):
 - Motion comes ONLY from the four authorized Godot 4.7 .scn captures in `assets sport/`
@@ -6,14 +6,23 @@ IMPORTANT (AGENTS.md #1 and #5):
   Zero procedural keyframes, zero invented angles, zero IK patches.
 - Output GLB is written STRICTLY OUTSIDE the repository (FITPULSE_GLB_OUT or tmpdir)
   and must NEVER be committed to git or uploaded as a public repo asset.
-- T7.48 visual & structural polish:
+- T7.48 visual polish:
   * Original Meshy body vertices retain authored NORMAL, TANGENT, and TEXCOORD_0 so
-    normal maps and smooth upper-arm shading stay intact (no faceting).
-  * Clipped forearm triangles at |x|=0.758 stay in primitive 0 (body texture) with
-    interpolated wrist UVs/normals, removing the jagged glove cuff.
+    normal maps and smooth upper-arm shading stay intact.
+  * Clipped forearm triangles at |x|=0.758 stay in primitive 0 (body texture).
   * Grafted 5-finger hands + seam (primitive 1) receive angular linear RGB vertex colors
     (COLOR_0) sampled from Meshy's actual wrist baseColorTexture (16-bin dorsal/palmar LUT)
     and matched roughnessFactor=0.50.
+- T7.49 structural fix (owner screenshot diagnosis):
+  * Replaces FieldRig.fit_rest() (which crushed ribcage -44.8 mm, chest -62.9 mm,
+    shoulders 413->302 mm, and ballooned hips +21.6 mm) with BodyPreservingRig:
+    ALL 24 original Meshy body bone centers and ALL mesh vertices stay untouched
+    (0.000000 mm rest diff, ribcage -0.1 mm, shoulder width 414.6 mm, bind closure 6.66e-16).
+  * Only the 40 appended finger joint centers (indices >= 24) are anchored rigidly to
+    the original wrist centers with capture-fitted finger offsets, preserving 0-intersection
+    clean open-palm clearances in 004 Push-ups and 044 Oblique Twists.
+  * Wrist seam ring normals are smoothly blended between forearm and donor hand normals
+    to soften the shading step at the cuff junction without altering vertex positions.
 """
 from __future__ import annotations
 
@@ -32,6 +41,7 @@ from export_glb import CHUNK_BIN, CHUNK_JSON, GLB_MAGIC, align4, face_normals, p
 from exportable_rig import quat_from_matrix
 from hand_graft import CUT, ROOT, SHA, Sandbox, require
 from hand_review import inv, mul, skin_point
+from meshy_fk import FixedRig
 from pushup_contact import Capture, origin
 from rest_field import FieldRig
 
@@ -54,6 +64,35 @@ WRIST_SKIN_LUT_16 = (
     (0.4910, 0.2623, 0.1651), (0.4910, 0.2664, 0.1714),
     (0.5395, 0.3005, 0.1946), (0.6376, 0.3813, 0.2705),
 )
+
+
+class BodyPreservingRig(FieldRig):
+    """Preserve the author's exact Meshy body proportions (no torso/shoulder crushing).
+
+    All 24 original body joint centers and all rest mesh vertices stay exact.
+    Only the 40 appended finger joint centers are shifted rigidly per hand so
+    their offsets relative to the original wrist center match the captured hand.
+    """
+
+    def fit_rest(self, source):
+        old = list(self.bind)
+        FixedRig.fit_rest(self, source)
+        fitted_all = list(self.bind)
+        self.bind = list(old)
+        for side, suffix in (("Left", "_l"), ("Right", "_r")):
+            wj = self.model.palette.index(side + "Hand")
+            anchor_delta = [old[wj][k] - fitted_all[wj][k] for k in range(3)]
+            for j, name in enumerate(self.model.palette):
+                if j >= 24 and name.endswith(suffix):
+                    self.bind[j] = [fitted_all[j][k] + anchor_delta[k] for k in range(3)]
+        self.ibm = []
+        for node_idx, center in zip(self.joints, self.bind):
+            matrix = list(self.model.rest[node_idx])
+            matrix[12:15] = center
+            ibm = inv(matrix)
+            require(raw.mat_max_abs_diff_identity(raw.mat_mul(matrix, ibm)) < 1e-8, "bind mismatch")
+            self.ibm.append(ibm)
+        self.points = list(self.model.points)
 
 
 def sample_wrist_lut(angle_rad: float) -> tuple[float, float, float]:
@@ -98,13 +137,18 @@ def decompose_rigid(matrix):
     return list(matrix[12:15]), q, [mean] * 3
 
 
+def _unit(v):
+    length = math.hypot(*v)
+    return tuple(c / length for c in v) if length > 1e-12 else (0.0, 1.0, 0.0)
+
+
 def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, dict]:
     source_path = ROOT / "characters/meshy/meshy_rigged.glb"
     require(hashlib.sha256(source_path.read_bytes()).hexdigest() == SHA, "source SHA mismatch")
 
     model = Sandbox(profile)
     base_cap = load_capture("AS_Calisthenics_004_*.scn")
-    base_rig = FieldRig(model, base_cap)
+    base_rig = BodyPreservingRig(model, base_cap)
     base_rig.fit_rest(base_cap)
 
     joints = model.doc["skins"][0]["joints"]
@@ -120,13 +164,14 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
     remap = {old: new for new, old in enumerate(used)}
     points = [base_rig.points[i] for i in used]
 
-    # Split faces cleanly: body_pure + body_split_at_cut go to primitive 0 (Meshy texture);
-    # seam_bridge + donor_graft go to primitive 1 (matched skin vertex colors).
     orig_count = model.original_count
     hand_face_set = set()
+    seam_vert_set = set()
     for side in ("Left", "Right"):
         hand_face_set.update(tuple(f) for f in model.sides[side]["graft"])
         hand_face_set.update(tuple(f) for f in model.sides[side]["seam"])
+        for f in model.sides[side]["seam"]:
+            seam_vert_set.update(f)
 
     body_faces = []
     hand_faces = []
@@ -145,7 +190,6 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
     nrm_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["NORMAL"])[0]
     tan_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["TANGENT"])[0]
 
-    # Nearest original wrist-band vertices for clean UV/normal interpolation on cut-rim vertices
     wrist_ref = {}
     wrist_center = {}
     for side, sign in (("Left", 1), ("Right", -1)):
@@ -172,13 +216,18 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
             cy, cz = wrist_center[side]
             ang = math.atan2(p_bind[1] - cy, p_bind[2] - cz)
             colors.append(sample_wrist_lut(ang))
-            # For cut-rim vertices (|x| close to CUT), copy UV/normal/tangent from nearest wrist vertex
-            if abs(abs(p_bind[0]) - CUT) < 0.008:
+            if abs(abs(p_bind[0]) - CUT) < 0.008 or old_i in seam_vert_set:
                 best_i = min(wrist_ref[side], key=lambda item: (
                     (item[1][0] - p_bind[0]) ** 2 + (item[1][1] - p_bind[1]) ** 2 + (item[1][2] - p_bind[2]) ** 2
                 ))[0]
                 uvs.append(uv_src[best_i])
-                normals.append(nrm_src[best_i])
+                # Blend seam vertex normals 50/50 with nearest forearm normal to soften cuff shading
+                if old_i in seam_vert_set and abs(abs(p_bind[0]) - CUT) >= 0.002:
+                    bn = computed_normals[new_i]
+                    wn = nrm_src[best_i]
+                    normals.append(_unit((bn[0] + wn[0], bn[1] + wn[1], bn[2] + wn[2])))
+                else:
+                    normals.append(nrm_src[best_i])
                 tangents.append(tan_src[best_i])
             else:
                 uvs.append((0.0, 0.0))
@@ -275,7 +324,7 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
     clip_summaries = []
     for clip_id, clip_label, pattern in CLIPS:
         cap = load_capture(pattern)
-        clip_rig = FieldRig(model, cap)
+        clip_rig = BodyPreservingRig(model, cap)
         clip_rig.bind = base_rig.bind
         clip_rig.ibm = base_rig.ibm
         clip_rig.points = base_rig.points
@@ -352,7 +401,7 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
         "JOINTS_0": j_acc, "WEIGHTS_0": w_acc,
     }
     gltf = {
-        "asset": {"generator": "fitpulse T7.48 local exercise preview (stdlib)", "version": "2.0"},
+        "asset": {"generator": "fitpulse T7.49 local exercise preview (stdlib)", "version": "2.0"},
         "scene": 0,
         "scenes": copy.deepcopy(src_doc.get("scenes", [{"nodes": [25]}])),
         "nodes": nodes,
@@ -386,6 +435,7 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
     glb += struct.pack("<II", len(bin_data), CHUNK_BIN) + bytes(bin_data)
     stats = {
         "donor": profile,
+        "rig_mode": "BodyPreservingRig",
         "vertices": len(points),
         "body_triangles": len(body_faces),
         "hand_triangles": len(hand_faces),

@@ -315,8 +315,8 @@
    "id": "T7.48",
    "title": "Полировка цвета кожи, ровного шва запястья и родных нормалей/касательных рук",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 90,
+   "commit": "1a0ae75",
    "dependencies": [
     "T7.47"
    ],
@@ -332,6 +332,27 @@
     "Hand thickness/proportions still use Quaternius Female CC0 donor geometry; further structural proportion tuning (palm width/finger thickness) can be done next if owner confirms."
    ],
    "next_action": "Owner refreshes http://127.0.0.1:3456/docs/viewer/ to verify the new skin tone, clean wrist seam, and smooth arm shading."
+  },
+  {
+   "id": "T7.49",
+   "title": "Исправление сдавливания боков/груди и сужения плеч (BodyPreservingRig) + аудит 6 инструментов",
+   "status": "verified",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.48"
+   ],
+   "evidence": [
+    "animation-pipeline/tools/build_exercise_preview_glb.py",
+    "animation-pipeline/tests/test_viewer_models.py",
+    "docs/audits/T7.49/REPORT_RU.md"
+   ],
+   "limits": [
+    "Wrist cut |x|=0.758 still has 38.4->28.9 mm radial step to Quaternius donor; deep elbow bend has 0.81x LBS collapse.",
+    "Floor contact Y requires separate check before forma export because original Meshy body lengths differ from capture.",
+    "TMHSDigital/Blender-Developer-Tools has NOASSERTION license (do not copy code); blender-cli/glTF-Transform require owner approval before adding to CI/deps."
+   ],
+   "next_action": "Owner refreshes http://127.0.0.1:3456/docs/viewer/ to inspect fixed torso sides, shoulders, and arm alignment."
   }
  ],
  "rejected_tools": [

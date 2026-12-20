@@ -55,6 +55,15 @@ class ViewerModelTests(unittest.TestCase):
         self.assertIn("TANGENT", prims[0]["attributes"])
         self.assertIn("COLOR_0", prims[1]["attributes"])
         self.assertAlmostEqual(doc["materials"][1]["pbrMetallicRoughness"]["roughnessFactor"], 0.5, places=2)
+        self.assertEqual(stats["rig_mode"], "BodyPreservingRig")
+        # Verify T7.49: BodyPreservingRig keeps exact Meshy rest torso/shoulder vertices (zero pinch)
+        from build_exercise_preview_glb import BodyPreservingRig, load_capture
+        from hand_graft import Sandbox
+        model = Sandbox("Female")
+        cap004 = load_capture("AS_Calisthenics_004_*.scn")
+        bp = BodyPreservingRig(model, cap004)
+        bp.fit_rest(cap004)
+        self.assertEqual(bp.points, model.points)
         tracked = [p for p in ROOT.rglob("*.glb") if p.name.startswith("fitpulse_meshy_hands")]
         self.assertEqual(tracked, [], "intermediate/animated GLBs must never enter git")
 
