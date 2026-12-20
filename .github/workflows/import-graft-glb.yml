@@ -144,20 +144,31 @@ jobs:
             printf "R2 publish not requested.\n" > /tmp/r2-publish.txt
           fi
 
+      - name: Prepare compact import report artifact (never include the GLB)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p out/import-reports
+          cp docs/audits/T7.43/export_report.json out/import-reports/
+          for report in \
+            /tmp/production-source-before.txt \
+            /tmp/production-source-after.txt \
+            /tmp/glb-sha256.txt \
+            /tmp/blender-version.txt \
+            /tmp/blender-import.txt \
+            /tmp/godot-version.txt \
+            /tmp/godot-import.txt \
+            /tmp/r2-publish.txt; do
+            if [ -f "$report" ]; then
+              cp "$report" out/import-reports/
+            fi
+          done
+
       - name: Upload import reports (never upload the GLB)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: t743-grafted-hand-import-reports
-          path: |
-            docs/audits/T7.43/export_report.json
-            /tmp/production-source-before.txt
-            /tmp/production-source-after.txt
-            /tmp/glb-sha256.txt
-            /tmp/blender-version.txt
-            /tmp/blender-import.txt
-            /tmp/godot-version.txt
-            /tmp/godot-import.txt
-            /tmp/r2-publish.txt
+          path: out/import-reports/**
           if-no-files-found: warn
           retention-days: 30
