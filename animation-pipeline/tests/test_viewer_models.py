@@ -56,6 +56,9 @@ class ViewerModelTests(unittest.TestCase):
         self.assertIn("COLOR_0", prims[1]["attributes"])
         self.assertAlmostEqual(doc["materials"][1]["pbrMetallicRoughness"]["roughnessFactor"], 0.5, places=2)
         self.assertEqual(stats["rig_mode"], "BodyPreservingRig")
+        self.assertEqual(stats["big_uv_jumps_at_cut"], 0)
+        self.assertEqual(stats["cuff_inward_faces"], 0)
+        self.assertAlmostEqual(stats["wrist_cut_m"], 0.728, places=3)
         # Verify T7.49: BodyPreservingRig keeps exact Meshy rest torso/shoulder vertices (zero pinch)
         from build_exercise_preview_glb import BodyPreservingRig, load_capture
         from hand_graft import Sandbox

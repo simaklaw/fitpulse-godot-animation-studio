@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://animation-pipeline/shaders/fitpulse_hand_skin.gdshader" id="1_skin"]
+
+[resource]
+shader = ExtResource("1_skin")
+shader_parameter/skin_tint = Color(1, 1, 1, 1)
+shader_parameter/roughness_value = 0.5
+shader_parameter/sss_strength = 0.15
+shader_parameter/sss_tint = Color(0.85, 0.35, 0.25, 1)
+shader_parameter/use_vertex_color = true

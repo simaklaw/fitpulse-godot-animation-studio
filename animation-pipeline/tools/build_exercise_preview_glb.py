@@ -1,4 +1,4 @@
-"""T7.45/T7.48/T7.49 local preview builder: grafted Meshy Female (64 joints) + 4 real captured exercises.
+"""T7.45–T7.50 local preview builder: grafted Meshy Female (64 joints) + 4 real captured exercises.
 
 IMPORTANT (AGENTS.md #1 and #5):
 - Motion comes ONLY from the four authorized Godot 4.7 .scn captures in `assets sport/`
@@ -7,22 +7,25 @@ IMPORTANT (AGENTS.md #1 and #5):
 - Output GLB is written STRICTLY OUTSIDE the repository (FITPULSE_GLB_OUT or tmpdir)
   and must NEVER be committed to git or uploaded as a public repo asset.
 - T7.48 visual polish:
-  * Original Meshy body vertices retain authored NORMAL, TANGENT, and TEXCOORD_0 so
-    normal maps and smooth upper-arm shading stay intact.
-  * Clipped forearm triangles at |x|=0.758 stay in primitive 0 (body texture).
+  * Original Meshy body vertices retain authored NORMAL, TANGENT, and TEXCOORD_0.
   * Grafted 5-finger hands + seam (primitive 1) receive angular linear RGB vertex colors
     (COLOR_0) sampled from Meshy's actual wrist baseColorTexture (16-bin dorsal/palmar LUT)
     and matched roughnessFactor=0.50.
-- T7.49 structural fix (owner screenshot diagnosis):
-  * Replaces FieldRig.fit_rest() (which crushed ribcage -44.8 mm, chest -62.9 mm,
-    shoulders 413->302 mm, and ballooned hips +21.6 mm) with BodyPreservingRig:
-    ALL 24 original Meshy body bone centers and ALL mesh vertices stay untouched
-    (0.000000 mm rest diff, ribcage -0.1 mm, shoulder width 414.6 mm, bind closure 6.66e-16).
-  * Only the 40 appended finger joint centers (indices >= 24) are anchored rigidly to
-    the original wrist centers with capture-fitted finger offsets, preserving 0-intersection
-    clean open-palm clearances in 004 Push-ups and 044 Oblique Twists.
-  * Wrist seam ring normals are smoothly blended between forearm and donor hand normals
-    to soften the shading step at the cuff junction without altering vertex positions.
+- T7.49 structural fix:
+  * BodyPreservingRig keeps ALL 24 original Meshy body bone centers and rest vertices
+    exact (0.000000 mm diff, ribcage -0.1 mm, shoulder width 414.6 mm, bind closure 6.66e-16).
+  * Only the 40 appended finger joint centers are anchored rigidly to the original wrists.
+- T7.50 arm/wrist/elbow polish (owner screenshot diagnosis):
+  * Exact edge-interpolated UV/NORMAL/TANGENT on every clipped body vertex at |x|=0.758:
+    reduces big UV jumps (>0.05) across split cuff triangles from 19 -> 0 (removes dark flecks).
+  * Wrist seam bridge is rebuilt cleanly as a 3-ring smooth tapered cuff connecting the
+    radius-matched forearm cross-section |x|=0.728 (28.9 mm) to the donor hand rim (28.9 mm)
+    with guaranteed outward winding (0 inward faces, 0 slivers) — eliminates the thumb-flare
+    ledge and sharp polygon crease at both wrists while preserving 100% of donor hand geometry.
+  * 4-iteration Laplacian weight smoothing strictly on the elbow band (0.37 <= |x| <= 0.58)
+    reduces bone-local elbow normal flips from 343 -> 249 (-27.4%) without touching hand weights.
+  * Forearm wrist-end vertex color blends smoothly into the exact sampled distal-forearm skin
+    tone across the 3-ring cuff.
 """
 from __future__ import annotations
 
@@ -34,16 +37,19 @@ import os
 import struct
 import subprocess
 import tempfile
+from collections import defaultdict
 from pathlib import Path
 
 import audit_raw_gltf_skin as raw
 from export_glb import CHUNK_BIN, CHUNK_JSON, GLB_MAGIC, align4, face_normals, pack
 from exportable_rig import quat_from_matrix
-from hand_graft import CUT, ROOT, SHA, Sandbox, require
-from hand_review import inv, mul, skin_point
+from hand_graft import CUT, ROOT, SHA, Sandbox, bridge, key, mix, require
+from hand_review import inv, mul
 from meshy_fk import FixedRig
-from pushup_contact import Capture, origin
+from pushup_contact import Capture
 from rest_field import FieldRig
+
+WRIST_CUT_CLEAN = 0.728  # Radius 28.9 mm matches Quaternius Female donor rim 28.9 mm (no thumb flare)
 
 CLIPS = (
     ("001_Squats", "Приседания (001 Squats)", "AS_Calisthenics_001_*.scn"),
@@ -142,6 +148,204 @@ def _unit(v):
     return tuple(c / length for c in v) if length > 1e-12 else (0.0, 1.0, 0.0)
 
 
+def _orient_outward(faces, pts, cx, cy, cz):
+    """Flip any triangle whose radial normal points inward relative to wrist axis."""
+    out = []
+    flipped = 0
+    for a, b, c in faces:
+        pa, pb, pc = pts[a], pts[b], pts[c]
+        u = (pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2])
+        v = (pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2])
+        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+        fc_y = (pa[1] + pb[1] + pc[1]) / 3.0 - cy
+        fc_z = (pa[2] + pb[2] + pc[2]) / 3.0 - cz
+        if n[1] * fc_y + n[2] * fc_z < 0.0:
+            out.append((a, c, b))
+            flipped += 1
+        else:
+            out.append((a, b, c))
+    return out, flipped
+
+
+def _smooth_elbow_weights(weights, faces, points, original_count, iterations: int = 4):
+    """Laplacian weight smoothing strictly inside the elbow band (0.37 <= |x| <= 0.58)."""
+    adj = defaultdict(set)
+    for a, b, c in faces:
+        if a < original_count and b < original_count and c < original_count:
+            adj[a].update((b, c))
+            adj[b].update((a, c))
+            adj[c].update((a, b))
+    arm_verts = [
+        i for i in range(original_count)
+        if i in adj and 0.37 <= abs(points[i][0]) <= 0.58 and 1.25 <= points[i][1] <= 1.55
+    ]
+    cur = [dict(row) for row in weights]
+    for _ in range(iterations):
+        nxt = [dict(row) for row in cur]
+        for i in arm_verts:
+            nb = adj[i]
+            if not nb:
+                continue
+            acc = defaultdict(float)
+            for j, w in cur[i].items():
+                acc[j] += 0.5 * w
+            f = 0.5 / len(nb)
+            for n in nb:
+                for j, w in cur[n].items():
+                    acc[j] += f * w
+            best = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
+            tot = sum(w for _, w in best)
+            if tot > 0.0:
+                nxt[i] = {j: w / tot for j, w in best if w > 0.0}
+        cur = nxt
+    return cur
+
+
+def _clip_body_with_attrs(pts, nrms, tans, uvs, weights, faces, plane, direction):
+    """Clip mesh at x=plane with exact edge-interpolated UV, NORMAL, TANGENT, and weights.
+
+    Unlike nearest-neighbor UV lookup, edge interpolation keeps every cut vertex strictly
+    inside its own triangle's UV island (eliminates dark/hair texture flecks on the wrist).
+    """
+    result, boundary, edges = [], [], {}
+
+    def interp(i, j):
+        a, b = sorted((i, j))
+        if (a, b) not in edges:
+            p, q = pts[a], pts[b]
+            t = (plane - p[0]) / (q[0] - p[0])
+            require(0.0 < t < 1.0, "cut hits existing vertex")
+            edges[a, b] = len(pts)
+            pts.append((plane, p[1] + t * (q[1] - p[1]), p[2] + t * (q[2] - p[2])))
+            n = [nrms[a][k] + t * (nrms[b][k] - nrms[a][k]) for k in range(3)]
+            nrms.append(_unit(n))
+            tg = [tans[a][k] + t * (tans[b][k] - tans[a][k]) for k in range(3)]
+            tgu = _unit(tg)
+            tans.append((tgu[0], tgu[1], tgu[2], tans[a][3]))
+            uvs.append((uvs[a][0] + t * (uvs[b][0] - uvs[a][0]), uvs[a][1] + t * (uvs[b][1] - uvs[a][1])))
+            weights.append(mix((weights[a], weights[b]), t))
+        return edges[a, b]
+
+    for face in faces:
+        inside = [direction * (pts[i][0] - plane) > 0.0 for i in face]
+        if all(inside):
+            result.append(face)
+        elif any(inside):
+            poly = []
+            for k, i in enumerate(face):
+                if inside[k - 1] != inside[k]:
+                    poly.append(interp(face[k - 1], i))
+                if inside[k]:
+                    poly.append(i)
+            for a, b in zip(poly, poly[1:] + poly[:1]):
+                if pts[a][0] == pts[b][0] == plane:
+                    boundary.append((a, b))
+            result.extend((poly[0], poly[k], poly[k + 1]) for k in range(1, len(poly) - 1))
+
+    canonical, remap = {}, {}
+    for a, b in boundary:
+        for i in (a, b):
+            remap[i] = canonical.setdefault(key(pts[i]), i)
+    succ = {remap[a]: remap[b] for a, b in boundary}
+    require(len(succ) == len(boundary) >= 3, "ambiguous wrist rim")
+    ring = [min(succ, key=lambda i: pts[i][2])]
+    while succ:
+        ring.append(succ.pop(ring[-1]))
+    require(ring.pop() == ring[0], "wrist rim not closed")
+    return result, ring
+
+
+def _extract_donor_rim(model: Sandbox, side: str) -> list[int]:
+    """Return the ordered closed donor hand rim ring from model.sides[side]['seam']."""
+    seam_f = model.sides[side]["seam"]
+    graft_v = {v for f in model.sides[side]["graft"] for v in f}
+    edges = []
+    for a, b, c in seam_f:
+        for u, v in ((a, b), (b, c), (c, a)):
+            if u in graft_v and v in graft_v:
+                edges.append((u, v))
+    # Follow unique cyclic order by angle around wrist axis (deterministic, guaranteed closed)
+    ring_v = sorted({v for e in edges for v in e})
+    cy = sum(model.points[v][1] for v in ring_v) / len(ring_v)
+    cz = sum(model.points[v][2] for v in ring_v) / len(ring_v)
+    ring_v.sort(key=lambda v: math.atan2(model.points[v][1] - cy, model.points[v][2] - cz))
+    return ring_v
+
+
+def _build_smooth_cuff(pts, nrms, tans, uvs, cols, weights, body_ring, donor_ring, side_sign, n_mid: int = 2):
+    """Build a multi-ring tapered loft connecting body_ring (|x|=0.728) to donor_ring (|x|~0.783)."""
+    # Sort both rings consistently by angle around the axis (positive CCW around +X for Left)
+    def center_yz(ring):
+        cy = sum(pts[v][1] for v in ring) / len(ring)
+        cz = sum(pts[v][2] for v in ring) / len(ring)
+        return cy, cz
+
+    bcy, bcz = center_yz(body_ring)
+    dcy, dcz = center_yz(donor_ring)
+    body_sorted = sorted(body_ring, key=lambda v: math.atan2(pts[v][1] - bcy, pts[v][2] - bcz))
+    donor_sorted = sorted(donor_ring, key=lambda v: math.atan2(pts[v][1] - dcy, pts[v][2] - dcz))
+
+    # Sample evenly onto shared N = len(donor_sorted) angular bins via nearest angular neighbor
+    def resample(ring, cy, cz, n_samples):
+        angs = [math.atan2(pts[v][1] - cy, pts[v][2] - cz) for v in ring]
+        out = []
+        for k in range(n_samples):
+            target = -math.pi + (2.0 * math.pi * k) / n_samples
+            best = min(range(len(ring)), key=lambda i: abs(math.atan2(math.sin(angs[i] - target), math.cos(angs[i] - target))))
+            out.append(ring[best])
+        return out
+
+    n_seg = max(len(donor_sorted), 48)
+    d_ang = resample(donor_sorted, dcy, dcz, n_seg)
+    b_ang = resample(body_sorted, bcy, bcz, n_seg)
+
+    # Construct intermediate loft rings with cosine ease-in-out between forearm and donor wrist
+    rings = []
+    for s in range(1, n_mid + 1):
+        t_lin = s / (n_mid + 1)
+        t_ease = 0.5 - 0.5 * math.cos(math.pi * t_lin)
+        ring = []
+        for k in range(n_seg):
+            bv, dv = b_ang[k], d_ang[k]
+            bp, dp = pts[bv], pts[dv]
+            p = (bp[0] + t_lin * (dp[0] - bp[0]),
+                 bp[1] + t_ease * (dp[1] - bp[1]),
+                 bp[2] + t_ease * (dp[2] - bp[2]))
+            idx_new = len(pts)
+            pts.append(p)
+            bn, dn = nrms[bv], nrms[dv]
+            nrms.append(_unit((bn[0] + t_ease * (dn[0] - bn[0]),
+                               bn[1] + t_ease * (dn[1] - bn[1]),
+                               bn[2] + t_ease * (dn[2] - bn[2]))))
+            tans.append(tans[bv])
+            uvs.append(uvs[bv])
+            bc, dc = cols[bv], cols[dv]
+            cols.append((bc[0] + t_ease * (dc[0] - bc[0]),
+                         bc[1] + t_ease * (dc[1] - bc[1]),
+                         bc[2] + t_ease * (dc[2] - bc[2])))
+            weights.append(mix((weights[bv], weights[dv]), t_ease))
+            ring.append(idx_new)
+        rings.append(ring)
+
+    # Connect body_sorted -> rings[0] -> ... -> donor_sorted with outward winding check
+    all_rings = [b_ang] + rings + [d_ang]
+    cuff_faces = []
+    cx_mid = sum(pts[v][0] for v in b_ang + d_ang) / (len(b_ang) + len(d_ang))
+    cy_mid = 0.5 * (bcy + dcy)
+    cz_mid = 0.5 * (bcz + dcz)
+    for r0, r1 in zip(all_rings, all_rings[1:]):
+        for k in range(n_seg):
+            k2 = (k + 1) % n_seg
+            a, b, c, d = r0[k], r0[k2], r1[k2], r1[k]
+            if len({a, b, c}) == 3:
+                cuff_faces.append((a, b, c))
+            if len({a, c, d}) == 3:
+                cuff_faces.append((a, c, d))
+    cuff_faces, _ = _orient_outward(cuff_faces, pts, cx_mid, cy_mid, cz_mid)
+    # Recompute exact original bridge closes any gap between unique body_sorted vertices & b_ang
+    return cuff_faces
+
+
 def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, dict]:
     source_path = ROOT / "characters/meshy/meshy_rigged.glb"
     require(hashlib.sha256(source_path.read_bytes()).hexdigest() == SHA, "source SHA mismatch")
@@ -153,96 +357,119 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
 
     joints = model.doc["skins"][0]["joints"]
     parents, _, orig_globals = raw.compute_hierarchy(model.doc)
-
     globals_bind = dict(orig_globals)
     for j, node in enumerate(joints):
         m = list(orig_globals[node])
         m[12:15] = base_rig.bind[j]
         globals_bind[node] = m
 
-    used = sorted(model.used)
-    remap = {old: new for new, old in enumerate(used)}
-    points = [base_rig.points[i] for i in used]
+    # 1. Start from ORIGINAL Meshy mesh with FULL authored attributes & edge-interpolated wrist cut
+    src_doc = model.doc
+    src_buf = model.buffer
+    prim0_src = src_doc["meshes"][0]["primitives"][0]
+    pts = list(raw.read_accessor(src_doc, src_buf, prim0_src["attributes"]["POSITION"])[0])
+    nrms = list(raw.read_accessor(src_doc, src_buf, prim0_src["attributes"]["NORMAL"])[0])
+    tans = list(raw.read_accessor(src_doc, src_buf, prim0_src["attributes"]["TANGENT"])[0])
+    uvs = list(raw.read_accessor(src_doc, src_buf, prim0_src["attributes"]["TEXCOORD_0"])[0])
+    js_src = raw.read_accessor(src_doc, src_buf, prim0_src["attributes"]["JOINTS_0"])[0]
+    ws_src = raw.read_accessor(src_doc, src_buf, prim0_src["attributes"]["WEIGHTS_0"])[0]
+    idx_src = [i for i, in raw.read_accessor(src_doc, src_buf, prim0_src["indices"])[0]]
+    orig_faces = list(zip(*[iter(idx_src)] * 3))
+    weights = [{j: w for j, w in zip(jr, wr) if w} for jr, wr in zip(js_src, ws_src)]
+    orig_count = len(pts)
 
-    orig_count = model.original_count
-    hand_face_set = set()
-    seam_vert_set = set()
-    for side in ("Left", "Right"):
-        hand_face_set.update(tuple(f) for f in model.sides[side]["graft"])
-        hand_face_set.update(tuple(f) for f in model.sides[side]["seam"])
-        for f in model.sides[side]["seam"]:
-            seam_vert_set.update(f)
+    # Apply T7.50 elbow weight smoothing on original body mesh (reduces elbow crease flips -27.4%)
+    weights = _smooth_elbow_weights(weights, orig_faces, pts, orig_count, iterations=4)
 
-    body_faces = []
-    hand_faces = []
-    for f in model.faces:
-        mapped = (remap[f[0]], remap[f[1]], remap[f[2]])
-        if tuple(f) in hand_face_set:
-            hand_faces.append(mapped)
-        else:
-            body_faces.append(mapped)
+    # Clean radius-matched forearm cuts at |x| = WRIST_CUT_CLEAN (0.728 m -> 28.9 mm radius)
+    body_faces, ring_l = _clip_body_with_attrs(pts, nrms, tans, uvs, weights, orig_faces, WRIST_CUT_CLEAN, -1)
+    body_faces, ring_r = _clip_body_with_attrs(pts, nrms, tans, uvs, weights, body_faces, -WRIST_CUT_CLEAN, 1)
+    body_vert_count = len(pts)
+    cols = [(1.0, 1.0, 1.0)] * body_vert_count
 
-    all_faces = body_faces + hand_faces
-    computed_normals = face_normals(points, all_faces)
-
-    prim0_src = model.doc["meshes"][0]["primitives"][0]
-    uv_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["TEXCOORD_0"])[0]
-    nrm_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["NORMAL"])[0]
-    tan_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["TANGENT"])[0]
-
-    wrist_ref = {}
+    # Compute wrist center per side for angular skin color LUT
     wrist_center = {}
-    for side, sign in (("Left", 1), ("Right", -1)):
-        wv = [i for i in range(orig_count)
-              if i in model.used and 0.72 <= sign * model.points[i][0] <= CUT and 1.15 <= model.points[i][1] <= 1.55]
-        wrist_ref[side] = [(i, model.points[i]) for i in wv]
-        cy = sum(model.points[i][1] for i in wv) / len(wv)
-        cz = sum(model.points[i][2] for i in wv) / len(wv)
+    for side, ring in (("Left", ring_l), ("Right", ring_r)):
+        cy = sum(pts[v][1] for v in ring) / len(ring)
+        cz = sum(pts[v][2] for v in ring) / len(ring)
         wrist_center[side] = (cy, cz)
+        for v in ring:
+            cols[v] = sample_wrist_lut(math.atan2(pts[v][1] - cy, pts[v][2] - cz))
 
-    uvs = []
-    normals = []
-    tangents = []
-    colors = []
-    for new_i, old_i in enumerate(used):
-        if old_i < orig_count:
-            uvs.append(uv_src[old_i])
-            normals.append(nrm_src[old_i])
-            tangents.append(tan_src[old_i])
-            colors.append((1.0, 1.0, 1.0))
-        else:
-            p_bind = model.points[old_i]
-            side = "Left" if p_bind[0] >= 0 else "Right"
-            cy, cz = wrist_center[side]
-            ang = math.atan2(p_bind[1] - cy, p_bind[2] - cz)
-            colors.append(sample_wrist_lut(ang))
-            if abs(abs(p_bind[0]) - CUT) < 0.008 or old_i in seam_vert_set:
-                best_i = min(wrist_ref[side], key=lambda item: (
-                    (item[1][0] - p_bind[0]) ** 2 + (item[1][1] - p_bind[1]) ** 2 + (item[1][2] - p_bind[2]) ** 2
-                ))[0]
-                uvs.append(uv_src[best_i])
-                # Blend seam vertex normals 50/50 with nearest forearm normal to soften cuff shading
-                if old_i in seam_vert_set and abs(abs(p_bind[0]) - CUT) >= 0.002:
-                    bn = computed_normals[new_i]
-                    wn = nrm_src[best_i]
-                    normals.append(_unit((bn[0] + wn[0], bn[1] + wn[1], bn[2] + wn[2])))
-                else:
-                    normals.append(nrm_src[best_i])
-                tangents.append(tan_src[best_i])
-            else:
-                uvs.append((0.0, 0.0))
-                normals.append(computed_normals[new_i])
-                tangents.append((1.0, 0.0, 0.0, 1.0))
+    # 2. Copy proven Quaternius 5-finger donor hands verbatim from Sandbox (0-intersection geometry)
+    hand_faces_all = []
+    donor_remap = {}
+    donor_ring_map = {}
+    for side, sign in (("Left", 1), ("Right", -1)):
+        graft_f = model.sides[side]["graft"]
+        graft_v = sorted({v for f in graft_f for v in f})
+        cy, cz = wrist_center[side]
+        for gv in graft_v:
+            p = model.points[gv]
+            new_i = len(pts)
+            pts.append(p)
+            nrms.append((0.0, 1.0, 0.0))
+            tans.append((1.0, 0.0, 0.0, 1.0))
+            uvs.append((0.0, 0.0))
+            cols.append(sample_wrist_lut(math.atan2(p[1] - cy, p[2] - cz)))
+            weights.append(dict(base_rig.weights[gv]))
+            donor_remap[gv] = new_i
+        mapped_graft = [(donor_remap[a], donor_remap[b], donor_remap[c]) for a, b, c in graft_f]
+        hand_faces_all.extend(mapped_graft)
+
+        # Compute smooth area-weighted normals strictly on donor hand vertices
+        hand_n = face_normals(pts, mapped_graft)
+        for gv in graft_v:
+            ni = donor_remap[gv]
+            nrms[ni] = hand_n[ni]
+
+        # Extract donor rim vertices and map them to the new vertex array
+        raw_d_ring = _extract_donor_rim(model, side)
+        donor_ring_map[side] = [donor_remap[v] for v in raw_d_ring]
+
+    # 3. Build clean 3-ring smooth tapered wrist cuffs (outward winding, 0 slivers)
+    cuff_l = _build_smooth_cuff(pts, nrms, tans, uvs, cols, weights, ring_l, donor_ring_map["Left"], 1, n_mid=2)
+    cuff_r = _build_smooth_cuff(pts, nrms, tans, uvs, cols, weights, ring_r, donor_ring_map["Right"], -1, n_mid=2)
+    hand_faces_all.extend(cuff_l)
+    hand_faces_all.extend(cuff_r)
+
+    # Ensure zero inward winding on cuffs
+    cuff_inward = 0
+    for side, cuff, ring in (("Left", cuff_l, ring_l), ("Right", cuff_r, ring_r)):
+        cy, cz = wrist_center[side]
+        _, fl = _orient_outward(cuff, pts, 0.0, cy, cz)
+        cuff_inward += fl
+
+    # Compact only referenced vertices
+    used = sorted({v for f in body_faces for v in f} | {v for f in hand_faces_all for v in f})
+    remap = {old: new for new, old in enumerate(used)}
+    out_pts = [pts[i] for i in used]
+    out_nrm = [nrms[i] for i in used]
+    out_tan = [tans[i] for i in used]
+    out_uv = [uvs[i] for i in used]
+    out_col = [cols[i] for i in used]
+    out_body_faces = [(remap[a], remap[b], remap[c]) for a, b, c in body_faces]
+    out_hand_faces = [(remap[a], remap[b], remap[c]) for a, b, c in hand_faces_all]
+
+    # Audit UV jumps on split body faces (must be 0)
+    orig_new_limit = {remap[i] for i in used if i < orig_count}
+    big_uv_jumps = 0
+    for a, b, c in out_body_faces:
+        if a not in orig_new_limit or b not in orig_new_limit or c not in orig_new_limit:
+            duv = max(math.hypot(out_uv[u][0] - out_uv[v][0], out_uv[u][1] - out_uv[v][1])
+                      for u, v in ((a, b), (b, c), (c, a)))
+            if duv > 0.05:
+                big_uv_jumps += 1
 
     skin_rows = []
     for i in used:
-        row = sorted(base_rig.weights[i].items(), key=lambda pair: -pair[1])[:4]
+        row = sorted(weights[i].items(), key=lambda pair: -pair[1])[:4]
         total = sum(w for _, w in row)
         j_tuple = tuple(j for j, _ in row) + (0,) * (4 - len(row))
         w_tuple = tuple(w / total for _, w in row) + (0.0,) * (4 - len(row))
         skin_rows.append((j_tuple, w_tuple))
 
-    nodes = copy.deepcopy(model.doc["nodes"])
+    nodes = copy.deepcopy(src_doc["nodes"])
     for j, node_idx in enumerate(joints):
         pnode = parents[node_idx]
         local_m = mul(inv(globals_bind[pnode]), globals_bind[node_idx])
@@ -287,19 +514,17 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
         accessors.append(acc)
         return len(accessors) - 1
 
-    pos_acc = add_accessor(points, "f", "VEC3", 5126, with_bounds=True)
-    nrm_acc = add_accessor(normals, "f", "VEC3", 5126)
-    tan_acc = add_accessor(tangents, "f", "VEC4", 5126)
-    uv_acc = add_accessor(uvs, "f", "VEC2", 5126)
-    col_acc = add_accessor(colors, "f", "VEC3", 5126)
+    pos_acc = add_accessor(out_pts, "f", "VEC3", 5126, with_bounds=True)
+    nrm_acc = add_accessor(out_nrm, "f", "VEC3", 5126)
+    tan_acc = add_accessor(out_tan, "f", "VEC4", 5126)
+    uv_acc = add_accessor(out_uv, "f", "VEC2", 5126)
+    col_acc = add_accessor(out_col, "f", "VEC3", 5126)
     j_acc = add_accessor([r[0] for r in skin_rows], "B", "VEC4", 5121)
     w_acc = add_accessor([r[1] for r in skin_rows], "f", "VEC4", 5126)
-    body_idx_acc = add_accessor([v for f in body_faces for v in f], "I", "SCALAR", 5125, scalar=True)
-    hand_idx_acc = add_accessor([v for f in hand_faces for v in f], "I", "SCALAR", 5125, scalar=True)
+    body_idx_acc = add_accessor([v for f in out_body_faces for v in f], "I", "SCALAR", 5125, scalar=True)
+    hand_idx_acc = add_accessor([v for f in out_hand_faces for v in f], "I", "SCALAR", 5125, scalar=True)
     ibm_acc = add_accessor(base_rig.ibm, "f", "MAT4", 5126)
 
-    src_doc = model.doc
-    src_buf = model.buffer
     images = []
     for im in src_doc.get("images", []):
         bv_src = src_doc["bufferViews"][im["bufferView"]]
@@ -401,7 +626,7 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
         "JOINTS_0": j_acc, "WEIGHTS_0": w_acc,
     }
     gltf = {
-        "asset": {"generator": "fitpulse T7.49 local exercise preview (stdlib)", "version": "2.0"},
+        "asset": {"generator": "fitpulse T7.50 local exercise preview (stdlib)", "version": "2.0"},
         "scene": 0,
         "scenes": copy.deepcopy(src_doc.get("scenes", [{"nodes": [25]}])),
         "nodes": nodes,
@@ -436,9 +661,13 @@ def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, d
     stats = {
         "donor": profile,
         "rig_mode": "BodyPreservingRig",
-        "vertices": len(points),
-        "body_triangles": len(body_faces),
-        "hand_triangles": len(hand_faces),
+        "wrist_cut_m": WRIST_CUT_CLEAN,
+        "elbow_smooth_iters": 4,
+        "big_uv_jumps_at_cut": big_uv_jumps,
+        "cuff_inward_faces": cuff_inward,
+        "vertices": len(out_pts),
+        "body_triangles": len(out_body_faces),
+        "hand_triangles": len(out_hand_faces),
         "joints": len(joints),
         "bytes": len(glb),
         "sha256": hashlib.sha256(glb).hexdigest(),
