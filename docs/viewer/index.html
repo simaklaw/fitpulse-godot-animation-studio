@@ -1,49 +1,456 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FitPulse T7.45 — настоящая Meshy 3D</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>FitPulse T7.45 — Meshy 3D (упражнения и кисти)</title>
 <style>
-:root{font-family:system-ui,sans-serif}body{margin:0;background:#111;color:#eee;overflow:hidden}
-#app{position:fixed;inset:0}#c{display:block;width:100%;height:100%;touch-action:none}
-.panel{position:absolute;left:10px;right:10px;background:rgba(20,24,32,.9);border:1px solid #445;border-radius:10px;padding:10px;backdrop-filter:blur(6px)}
-#top{top:10px}#anim{bottom:10px}button,select,input{font-size:16px;margin:3px;padding:8px 10px;border-radius:8px;border:1px solid #667;background:#263;color:#fff}button{background:#245f8f}#info{white-space:pre-wrap;font-size:13px;color:#cde}#bones{font-size:13px;max-height:20vh;overflow:auto}@media(min-width:800px){.panel{right:auto;width:420px}}
-</style></head><body><div id="app"><canvas id="c"></canvas>
-<div class="panel" id="top"><b>FitPulse T7.45 — настоящая Meshy GLB</b><br>
-<label>Модель <select id="model"><option value="source">Исходная Meshy (24 joints)</option><option value="experimental">Экспериментальная Female (64 joints)</option></select></label>
-<button id="reset">Сброс камеры</button><button id="skel">Скелет: выкл</button><button id="wire">Wireframe: выкл</button><br>
-<button data-focus="body">Всё тело</button><button data-focus="leftHand">Левая кисть</button><button data-focus="rightHand">Правая кисть</button><button data-focus="feet">Стопы</button>
-<div id="info">Загрузка… Требуется интернет для Three.js CDN и GLB.</div><div id="bones"></div></div>
-<div class="panel" id="anim"><b>Анимации из GLB</b><br><select id="clips"></select><button id="play">▶</button><button id="pause">Пауза</button><button id="resume">Продолжить</button><button id="stop">Стоп / исходная поза</button><br><input id="time" type="range" min="0" max="0" step="0.01" value="0"><span id="clock">0.00 / 0.00</span></div>
+:root{--bg:#131822;--panel:rgba(16,21,31,.88);--border:rgba(255,255,255,.14);--accent:#2b7de9;--text:#f0f4fa;--muted:#9fb0c8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+#app{position:fixed;inset:0}
+#c{display:block;width:100%;height:100%;touch-action:none}
+#topbar{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;z-index:20;pointer-events:none}
+#topbar>*{pointer-events:auto}
+.chip,select.chip{height:38px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;padding:0 10px;backdrop-filter:blur(8px);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+button.chip{cursor:pointer}
+button.chip.active{background:var(--accent);border-color:rgba(255,255,255,.35)}
+#clipBar{flex:1;min-width:0;max-width:340px;text-overflow:ellipsis}
+#playbar{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:6px 10px;backdrop-filter:blur(8px);display:flex;align-items:center;gap:8px;z-index:20}
+#playbar button{height:34px;min-width:36px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:#223047;color:var(--text);font-size:14px;cursor:pointer}
+#playbar button.primary{background:var(--accent);border-color:transparent}
+#time{flex:1;min-width:60px;accent-color:var(--accent);height:24px}
+#clock{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#toast{position:fixed;top:54px;left:50%;transform:translateX(-50%);background:rgba(16,21,31,.92);border:1px solid var(--border);border-radius:10px;padding:7px 12px;font-size:12px;color:var(--text);z-index:15;max-width:calc(100vw - 24px);text-align:center;pointer-events:none;transition:opacity .25s}
+#toast.hidden{opacity:0}
+#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none}
+#backdrop.open{display:block}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(340px,88vw);background:rgba(16,21,31,.97);border-left:1px solid var(--border);z-index:40;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+#drawer.open{transform:translateX(0)}
+#drawerHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#drawerHeader b{font-size:15px}
+#drawerBody{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+.sec{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;padding:9px}
+.sec h4{margin:0 0 7px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn{height:36px;border-radius:8px;border:1px solid var(--border);background:#223047;color:var(--text);font-size:13px;padding:0 8px;cursor:pointer}
+.btn.active{background:var(--accent);border-color:transparent}
+select.full{width:100%;height:38px;border-radius:8px;border:1px solid var(--border);background:#1b2537;color:var(--text);font-size:13px;padding:0 8px}
+#info{font-size:12px;line-height:1.45;color:#cfe0f5;white-space:pre-wrap;word-break:break-word}
+#bones{display:flex;flex-wrap:wrap;gap:4px;max-height:190px;overflow:auto}
+.b{font-size:11px;padding:4px 7px;border-radius:6px;border:1px solid var(--border);background:#1b2537;color:#d6e4f7;cursor:pointer}
+#errBanner{position:fixed;top:56px;left:12px;right:12px;background:rgba(90,26,26,.95);border:1px solid #d45;border-radius:10px;padding:10px 12px;font-size:13px;z-index:25;display:none}
+@media(min-width:900px){#playbar{left:50%;right:auto;transform:translateX(-50%);width:540px}}
+</style>
+</head>
+<body>
+<div id="app"><canvas id="c"></canvas></div>
+
+<div id="topbar">
+  <select id="clipBar" class="chip" title="Выбор упражнения / анимации"></select>
+  <button id="btnReset" class="chip" title="Показать всю модель целиком">Сброс</button>
+  <button id="btnMenu" class="chip" title="Модель, камера, скелет, кости">Меню ☰</button>
 </div>
+
+<div id="toast">Загрузка настоящей 3D-модели Meshy…</div>
+<div id="errBanner"></div>
+
+<div id="playbar">
+  <button id="btnPlayPause" class="primary" title="Пуск / Пауза">▶</button>
+  <button id="btnStop" title="Стоп и возврат в исходную позу">■</button>
+  <input id="time" type="range" min="0" max="0" step="0.01" value="0">
+  <span id="clock">0.00 / 0.00</span>
+</div>
+
+<div id="backdrop"></div>
+<aside id="drawer">
+  <div id="drawerHeader"><b>Настройки и осмотр 3D</b><button id="btnClose" class="chip" style="height:32px">✕</button></div>
+  <div id="drawerBody">
+    <div class="sec">
+      <h4>Модель (настоящий GLB)</h4>
+      <select id="model" class="full">
+        <option value="exercises">Meshy + 5 пальцев + 4 упражнения (64 joints)</option>
+        <option value="experimental">Meshy + 5 пальцев (Female bind, 64 joints)</option>
+        <option value="source">Исходная Meshy (24 joints, бег)</option>
+      </select>
+    </div>
+    <div class="sec">
+      <h4>Ракурс камеры</h4>
+      <div class="grid">
+        <button class="btn" data-focus="body">Всё тело</button>
+        <button class="btn" data-focus="side">Вид сбоку</button>
+        <button class="btn" data-focus="leftHand">Левая кисть</button>
+        <button class="btn" data-focus="rightHand">Правая кисть</button>
+        <button class="btn" data-focus="feet">Стопы</button>
+        <button class="btn" id="btnFollow">Следить: вкл</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h4>Отображение и скорость</h4>
+      <div class="grid">
+        <button class="btn" id="btnSkel">Скелет: выкл</button>
+        <button class="btn" id="btnWire">Сетка: выкл</button>
+        <button class="btn" id="btnSpeed">Скорость: 1.0x</button>
+        <button class="btn" id="btnHideMesh">Только скелет</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h4>Сведения о модели и анимации</h4>
+      <div id="info">Загрузка… Требуется интернет для Three.js CDN.</div>
+    </div>
+    <div class="sec">
+      <h4>Кости скелета (нажмите для приближения)</h4>
+      <div id="bones"></div>
+    </div>
+  </div>
+</aside>
+
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-const q=new URLSearchParams(location.search);
-const urls={source:q.get('source')||new URL('../../characters/meshy/meshy_rigged.glb',location.href).href,experimental:q.get('experimental')||''};
-const canvas=document.getElementById('c');const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x202632);
-const camera=new THREE.PerspectiveCamera(45,1,0.01,100);camera.position.set(2.2,1.5,2.8);
-const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,1,0);
-scene.add(new THREE.HemisphereLight(0xffffff,0x334,2.4));const d=new THREE.DirectionalLight(0xffffff,3);d.position.set(3,5,4);scene.add(d);scene.add(new THREE.GridHelper(4,20));
-let root=null,mixer=null,action=null,helper=null,clips=[],savedPose=null,modelName='source';
-const info=document.getElementById('info'),bonesDiv=document.getElementById('bones'),clipSel=document.getElementById('clips');
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
-function savePose(){savedPose=new Map();root.traverse(o=>{savedPose.set(o.uuid,{p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()})})}
-function restorePose(){if(!root||!savedPose)return;root.traverse(o=>{const v=savedPose.get(o.uuid);if(v){o.position.copy(v.p);o.quaternion.copy(v.q);o.scale.copy(v.s)}})}
-function setWire(on){root?.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.wireframe=on)}})}
-function focusBone(names,dist=.55){if(!root)return;let obj=null;root.traverse(o=>{if(!obj&&names.includes(o.name))obj=o});if(!obj){info.textContent='Кость не найдена: '+names.join(', ');return}const p=new THREE.Vector3();obj.getWorldPosition(p);controls.target.copy(p);camera.position.copy(p).add(new THREE.Vector3(dist,dist*.35,dist));controls.update()}
-function focusBody(){const box=new THREE.Box3().setFromObject(root);const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3());controls.target.copy(c);camera.position.set(c.x+Math.max(s.y,1)*1.6,c.y+s.y*.25,c.z+Math.max(s.y,1)*2.2);controls.update()}
-function report(){let meshes=0,skinned=0,verts=0,tris=0,bones=[];root.traverse(o=>{if(o.isMesh){meshes++;if(o.isSkinnedMesh)skinned++;const g=o.geometry;verts+=g.attributes.position?.count||0;tris+=(g.index?g.index.count/3:(g.attributes.position?.count||0)/3)}if(o.isBone)bones.push(o.name)});info.textContent=`Модель: ${modelName}\nURL: ${urls[modelName]||'—'}\nMesh: ${meshes}; SkinnedMesh: ${skinned}\nВершины: ${verts.toLocaleString()}; треугольники: ${Math.round(tris).toLocaleString()}\nКости: ${bones.length}\nАнимации в GLB: ${clips.length?clips.map(c=>c.name+' ('+c.duration.toFixed(2)+' с)').join(', '):'нет — честно: этот GLB без встроенных клипов'}`;bonesDiv.innerHTML='<b>Кости</b><br>'+bones.map(n=>`<button class=b data-b="${n}">${n}</button>`).join(' ');document.querySelectorAll('.b').forEach(b=>b.onclick=()=>focusBone([b.dataset.b],.35));window.__fitpulse={ok:true,model:modelName,meshes,skinned,verts,tris:Math.round(tris),bones,clips:clips.map(c=>({name:c.name,duration:c.duration}))}}
-function load(kind){modelName=kind;const url=urls[kind];if(root){scene.remove(root);}if(helper){scene.remove(helper);helper=null}mixer=null;action=null;clips=[];clipSel.innerHTML='';if(!url){info.textContent='Экспериментальный GLB не опубликован по URL: Actions artifacts нельзя напрямую подгрузить в браузер. Добавьте ?experimental=<прямой HTTPS URL GLB> или опубликуйте артефакт в R2/Pages. Не показываем заглушку.';window.__fitpulse={ok:false,error:'experimental URL missing'};return}info.textContent='Загружаю настоящий GLB: '+url;new GLTFLoader().load(url,g=>{root=g.scene;scene.add(root);clips=g.animations||[];mixer=new THREE.AnimationMixer(root);clips.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(c.name||('Animation '+(i+1)))+' — '+c.duration.toFixed(2)+' с';clipSel.appendChild(o)});if(!clips.length){const o=document.createElement('option');o.textContent='В этом GLB анимаций нет';clipSel.appendChild(o)}savePose();focusBody();report()},undefined,e=>{info.textContent='Ошибка загрузки GLB: '+(e.message||e)+'\nПроверьте HTTPS/CORS и доступность URL.';window.__fitpulse={ok:false,error:String(e.message||e)}})}
-document.getElementById('model').onchange=e=>load(e.target.value);
-document.getElementById('reset').onclick=focusBody;
-document.getElementById('skel').onclick=e=>{if(!root)return;if(helper){scene.remove(helper);helper=null;e.target.textContent='Скелет: выкл'}else{helper=new THREE.SkeletonHelper(root);scene.add(helper);e.target.textContent='Скелет: вкл'}};
-let wire=false;document.getElementById('wire').onclick=e=>{wire=!wire;setWire(wire);e.target.textContent='Wireframe: '+(wire?'вкл':'выкл')};
-document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{const f=b.dataset.focus;if(f==='body')focusBody();if(f==='leftHand')focusBone(['LeftHand','hand_l','index_01_l'],.5);if(f==='rightHand')focusBone(['RightHand','hand_r','index_01_r'],.5);if(f==='feet')focusBone(['LeftFoot','RightFoot'],.7)});
-function start(){if(!mixer||!clips.length)return;if(action)action.stop();action=mixer.clipAction(clips[Number(clipSel.value||0)]);action.reset().play();const r=document.getElementById('time');r.max=action.getClip().duration}
-document.getElementById('play').onclick=start;clipSel.onchange=()=>{if(action)start()};document.getElementById('pause').onclick=()=>{if(action)action.paused=true};document.getElementById('resume').onclick=()=>{if(action)action.paused=false};document.getElementById('stop').onclick=()=>{if(action)action.stop();restorePose()};
-document.getElementById('time').oninput=e=>{if(action){action.paused=true;mixer.setTime(Number(e.target.value))}};
-const clock=new THREE.Clock();function tick(){requestAnimationFrame(tick);const dt=clock.getDelta();if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera);if(action){const c=action.getClip();document.getElementById('time').value=action.time;document.getElementById('clock').textContent=action.time.toFixed(2)+' / '+c.duration.toFixed(2)}}tick();load('source');
-</script></body></html>
+
+const q = new URLSearchParams(location.search);
+const urls = {
+  exercises: q.get('exercises') || '',
+  experimental: q.get('experimental') || '',
+  source: q.get('source') || new URL('../../characters/meshy/meshy_rigged.glb', location.href).href,
+};
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b2230);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100);
+camera.position.set(2.3, 1.35, 3.0);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0.9, 0);
+
+scene.add(new THREE.HemisphereLight(0xf6f9ff, 0x384354, 1.7));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(3, 5, 4);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x9ec5ff, 0.9);
+rimLight.position.set(-3, 3, -3);
+scene.add(rimLight);
+const grid = new THREE.GridHelper(6, 24, 0x485872, 0x2c3648);
+scene.add(grid);
+
+const elModel = document.getElementById('model');
+const elClipBar = document.getElementById('clipBar');
+const elPlayPause = document.getElementById('btnPlayPause');
+const elStop = document.getElementById('btnStop');
+const elTime = document.getElementById('time');
+const elClock = document.getElementById('clock');
+const elInfo = document.getElementById('info');
+const elBones = document.getElementById('bones');
+const elToast = document.getElementById('toast');
+const elErr = document.getElementById('errBanner');
+const elDrawer = document.getElementById('drawer');
+const elBackdrop = document.getElementById('backdrop');
+
+let root = null, mixer = null, action = null, helper = null, clips = [], savedPose = null;
+let modelName = 'source', followRoot = true, skelOnly = false, wire = false, speed = 1.0;
+let hipsBone = null, lastHipsPos = new THREE.Vector3(), hasLastHips = false;
+let toastTimer = null;
+
+function showToast(msg, ms = 2600) {
+  elToast.textContent = msg;
+  elToast.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  if (ms > 0) toastTimer = setTimeout(() => elToast.classList.add('hidden'), ms);
+}
+function showError(msg) {
+  if (!msg) { elErr.style.display = 'none'; elErr.textContent = ''; return; }
+  elErr.textContent = msg; elErr.style.display = 'block';
+}
+function setDrawer(open) {
+  elDrawer.classList.toggle('open', open);
+  elBackdrop.classList.toggle('open', open);
+}
+document.getElementById('btnMenu').onclick = () => setDrawer(true);
+document.getElementById('btnClose').onclick = () => setDrawer(false);
+elBackdrop.onclick = () => setDrawer(false);
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+function savePose() {
+  savedPose = new Map();
+  root.traverse(o => { savedPose.set(o.uuid, {p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone()}); });
+}
+function restorePose() {
+  if (!root || !savedPose) return;
+  root.traverse(o => {
+    const v = savedPose.get(o.uuid);
+    if (v) { o.position.copy(v.p); o.quaternion.copy(v.q); o.scale.copy(v.s); }
+  });
+  root.updateMatrixWorld(true);
+}
+
+function currentBounds() {
+  const box = new THREE.Box3();
+  if (!root) return box;
+  root.updateMatrixWorld(true);
+  let hasBones = false;
+  const tmp = new THREE.Vector3();
+  root.traverse(o => {
+    if (o.isBone) { o.getWorldPosition(tmp); box.expandByPoint(tmp); hasBones = true; }
+  });
+  if (!hasBones) box.setFromObject(root);
+  else box.expandByScalar(0.18);
+  return box;
+}
+
+function focusFull(sideView = false) {
+  if (!root) return;
+  const box = currentBounds();
+  const c = box.getCenter(new THREE.Vector3());
+  const s = box.getSize(new THREE.Vector3());
+  const radius = Math.max(s.x, s.y, s.z, 0.8) * 0.58;
+  const fov = THREE.MathUtils.degToRad(camera.fov);
+  const aspect = Math.max(camera.aspect, 0.45);
+  const distV = radius / Math.sin(fov / 2);
+  const distH = radius / Math.sin(Math.atan(Math.tan(fov / 2) * aspect));
+  const dist = Math.max(distV, distH) * 1.18;
+  controls.target.copy(c);
+  if (sideView) camera.position.set(c.x + dist, c.y + s.y * 0.08, c.z + dist * 0.25);
+  else camera.position.set(c.x + dist * 0.58, c.y + s.y * 0.14, c.z + dist * 0.85);
+  controls.update();
+  if (hipsBone) { hipsBone.getWorldPosition(lastHipsPos); hasLastHips = true; }
+}
+
+function focusBone(names, dist = 0.42) {
+  if (!root) return;
+  root.updateMatrixWorld(true);
+  let obj = null;
+  root.traverse(o => { if (!obj && names.includes(o.name)) obj = o; });
+  if (!obj) { showToast('Кость не найдена: ' + names[0]); return; }
+  const p = new THREE.Vector3();
+  obj.getWorldPosition(p);
+  controls.target.copy(p);
+  camera.position.copy(p).add(new THREE.Vector3(dist * 0.7, dist * 0.35, dist));
+  controls.update();
+  followRoot = false;
+  document.getElementById('btnFollow').textContent = 'Следить: выкл';
+  document.getElementById('btnFollow').classList.remove('active');
+}
+
+function applyMeshFlags() {
+  if (!root) return;
+  root.traverse(o => {
+    if (o.isMesh) {
+      o.visible = !skelOnly;
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.wireframe = wire; });
+    }
+  });
+}
+
+function updatePlayBtn() {
+  const playing = Boolean(action && action.isRunning() && !action.paused);
+  elPlayPause.textContent = playing ? '⏸' : '▶';
+}
+
+function startClip(idx, autoFrame = true) {
+  if (!mixer || !clips.length) { updatePlayBtn(); return; }
+  const clip = clips[idx] || clips[0];
+  if (action) action.stop();
+  action = mixer.clipAction(clip);
+  action.reset().setEffectiveTimeScale(speed).play();
+  elTime.max = clip.duration.toFixed(3);
+  elTime.value = '0';
+  mixer.update(0.0001);
+  root.updateMatrixWorld(true);
+  if (autoFrame) focusFull(false);
+  updatePlayBtn();
+  showToast(clip.name + ' (' + clip.duration.toFixed(2) + ' с)');
+}
+
+function reportModel() {
+  let meshes = 0, skinned = 0, verts = 0, tris = 0, bones = [];
+  hipsBone = null;
+  root.traverse(o => {
+    if (o.isMesh) {
+      meshes++; if (o.isSkinnedMesh) skinned++;
+      const g = o.geometry;
+      verts += g.attributes.position?.count || 0;
+      tris += (g.index ? g.index.count / 3 : (g.attributes.position?.count || 0) / 3);
+    }
+    if (o.isBone) {
+      bones.push(o.name);
+      if (!hipsBone && (o.name === 'Hips' || o.name === 'pelvis')) hipsBone = o;
+    }
+  });
+  const clipDesc = clips.length
+    ? clips.map(c => '• ' + c.name + ' (' + c.duration.toFixed(2) + ' с)').join('\n')
+    : 'нет — честно: этот GLB без встроенных клипов';
+  elInfo.textContent = `Модель: ${modelName}\nMesh: ${meshes} (SkinnedMesh: ${skinned})\nВершины: ${verts.toLocaleString()} | Треугольники: ${Math.round(tris).toLocaleString()}\nКости: ${bones.length}\nАнимации:\n${clipDesc}`;
+  elBones.innerHTML = bones.map(n => `<button class="b" data-b="${n}">${n}</button>`).join('');
+  elBones.querySelectorAll('.b').forEach(b => b.onclick = () => { focusBone([b.dataset.b], 0.34); setDrawer(false); });
+  window.__fitpulse = {ok: true, model: modelName, meshes, skinned, verts, tris: Math.round(tris), bones, clips: clips.map(c => ({name: c.name, duration: c.duration}))};
+}
+
+function loadModel(kind) {
+  modelName = kind;
+  elModel.value = kind;
+  showError('');
+  const url = urls[kind];
+  if (root) { scene.remove(root); root = null; }
+  if (helper) { scene.remove(helper); helper = null; document.getElementById('btnSkel').textContent = 'Скелет: выкл'; document.getElementById('btnSkel').classList.remove('active'); }
+  mixer = null; action = null; clips = []; elClipBar.innerHTML = '';
+  elTime.max = 0; elTime.value = 0; elClock.textContent = '0.00 / 0.00'; updatePlayBtn();
+  if (!url) {
+    showError('Этот GLB не опубликован по прямому HTTPS URL (промежуточные/анимированные GLB не хранятся в Git). Запустите локальный сервер serve_viewer.cjs или передайте ?exercises= / ?experimental= с HTTPS URL. Заглушку не показываем.');
+    elInfo.textContent = 'Нет прямого URL для: ' + kind;
+    window.__fitpulse = {ok: false, error: kind + ' URL missing'};
+    return;
+  }
+  showToast('Загрузка GLB…', 0);
+  new GLTFLoader().load(url, g => {
+    root = g.scene;
+    scene.add(root);
+    clips = g.animations || [];
+    mixer = new THREE.AnimationMixer(root);
+    if (clips.length) {
+      clips.forEach((c, i) => {
+        const o = document.createElement('option');
+        o.value = String(i);
+        o.textContent = (c.name || ('Анимация ' + (i + 1)));
+        elClipBar.appendChild(o);
+      });
+    } else {
+      const o = document.createElement('option');
+      o.textContent = 'В этом GLB анимаций нет';
+      elClipBar.appendChild(o);
+    }
+    savePose();
+    applyMeshFlags();
+    reportModel();
+    if (clips.length) startClip(0, true);
+    else { focusFull(false); showToast('Модель загружена (без анимаций)'); }
+  }, xhr => {
+    if (xhr.total) showToast('Загрузка GLB: ' + Math.round(100 * xhr.loaded / xhr.total) + '%', 0);
+  }, err => {
+    showError('Ошибка загрузки GLB: ' + (err.message || err));
+    showToast('Ошибка загрузки', 3000);
+    window.__fitpulse = {ok: false, error: String(err.message || err)};
+  });
+}
+
+elModel.onchange = e => { loadModel(e.target.value); setDrawer(false); };
+elClipBar.onchange = e => { if (clips.length) startClip(Number(e.target.value || 0), true); };
+document.getElementById('btnReset').onclick = () => { followRoot = true; document.getElementById('btnFollow').textContent = 'Следить: вкл'; document.getElementById('btnFollow').classList.add('active'); focusFull(false); };
+
+elPlayPause.onclick = () => {
+  if (!clips.length) return;
+  if (!action || !action.isRunning()) startClip(Number(elClipBar.value || 0), false);
+  else { action.paused = !action.paused; updatePlayBtn(); }
+};
+elStop.onclick = () => {
+  if (action) { action.stop(); action = null; }
+  restorePose(); focusFull(false); elTime.value = 0; elClock.textContent = '0.00 / ' + (clips[Number(elClipBar.value||0)]?.duration.toFixed(2) || '0.00'); updatePlayBtn();
+};
+elTime.oninput = e => {
+  if (!clips.length) return;
+  if (!action) startClip(Number(elClipBar.value || 0), false);
+  action.paused = true;
+  mixer.setTime(Number(e.target.value));
+  updatePlayBtn();
+};
+
+document.querySelectorAll('[data-focus]').forEach(btn => btn.onclick = () => {
+  const f = btn.dataset.focus;
+  if (f === 'body') { followRoot = true; focusFull(false); }
+  if (f === 'side') { followRoot = true; focusFull(true); }
+  if (f === 'leftHand') focusBone(['LeftHand', 'index_01_l', 'hand_l'], 0.36);
+  if (f === 'rightHand') focusBone(['RightHand', 'index_01_r', 'hand_r'], 0.36);
+  if (f === 'feet') focusBone(['LeftFoot', 'RightFoot'], 0.65);
+  setDrawer(false);
+});
+
+const btnFollow = document.getElementById('btnFollow');
+btnFollow.classList.add('active');
+btnFollow.onclick = () => { followRoot = !followRoot; btnFollow.textContent = 'Следить: ' + (followRoot ? 'вкл' : 'выкл'); btnFollow.classList.toggle('active', followRoot); if (followRoot && hipsBone) { hipsBone.getWorldPosition(lastHipsPos); hasLastHips = true; } };
+
+const btnSkel = document.getElementById('btnSkel');
+btnSkel.onclick = () => {
+  if (!root) return;
+  if (helper) { scene.remove(helper); helper = null; btnSkel.textContent = 'Скелет: выкл'; btnSkel.classList.remove('active'); }
+  else { helper = new THREE.SkeletonHelper(root); scene.add(helper); btnSkel.textContent = 'Скелет: вкл'; btnSkel.classList.add('active'); }
+};
+
+const btnWire = document.getElementById('btnWire');
+btnWire.onclick = () => { wire = !wire; applyMeshFlags(); btnWire.textContent = 'Сетка: ' + (wire ? 'вкл' : 'выкл'); btnWire.classList.toggle('active', wire); };
+
+const btnHideMesh = document.getElementById('btnHideMesh');
+btnHideMesh.onclick = () => {
+  skelOnly = !skelOnly;
+  if (skelOnly && !helper && root) { helper = new THREE.SkeletonHelper(root); scene.add(helper); btnSkel.textContent = 'Скелет: вкл'; btnSkel.classList.add('active'); }
+  applyMeshFlags();
+  btnHideMesh.classList.toggle('active', skelOnly);
+};
+
+const speeds = [1.0, 0.5, 0.25, 1.5]; let spIdx = 0;
+const btnSpeed = document.getElementById('btnSpeed');
+btnSpeed.onclick = () => {
+  spIdx = (spIdx + 1) % speeds.length; speed = speeds[spIdx];
+  if (action) action.setEffectiveTimeScale(speed);
+  btnSpeed.textContent = 'Скорость: ' + speed.toFixed(2).replace(/0$/, '') + 'x';
+};
+
+const clock = new THREE.Clock();
+const curHips = new THREE.Vector3(), deltaHips = new THREE.Vector3();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (mixer) mixer.update(dt);
+  if (followRoot && hipsBone && root) {
+    root.updateMatrixWorld(true);
+    hipsBone.getWorldPosition(curHips);
+    if (hasLastHips) {
+      deltaHips.subVectors(curHips, lastHipsPos);
+      controls.target.add(deltaHips);
+      camera.position.add(deltaHips);
+    }
+    lastHipsPos.copy(curHips); hasLastHips = true;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (action) {
+    const clip = action.getClip();
+    elTime.value = action.time.toFixed(3);
+    elClock.textContent = action.time.toFixed(2) + ' / ' + clip.duration.toFixed(2);
+  }
+}
+tick();
+
+(async function init() {
+  try {
+    const r = await fetch('/local-preview/status.json', {cache: 'no-store'});
+    if (r.ok) {
+      const st = await r.json();
+      if (!urls.exercises && st.exercises) urls.exercises = st.exercises;
+      if (!urls.experimental && st.experimental) urls.experimental = st.experimental;
+    }
+  } catch (_) {}
+  const preferred = q.get('model') || (urls.exercises ? 'exercises' : (urls.experimental ? 'experimental' : 'source'));
+  loadModel(preferred);
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
- "schema": "T7.45 model audit v1",
+ "schema": "T7.45 model audit v2",
  "source": {
   "file": "characters/meshy/meshy_rigged.glb",
   "sha256_before": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
@@ -49,7 +49,6 @@
   "triangles": 295334
  },
  "experimental_female": {
-  "path_outside_repo": "/data/user/0/app.dsh.mobile/files/tmp/fitpulse_meshy_hands_female.glb",
   "bytes": 11295700,
   "sha256": "c0a85e7daf1778eabe80d00fb2810350864f8f40904d6e8a9f8827c7382829d3",
   "expected_sha256": "c0a85e7daf1778eabe80d00fb2810350864f8f40904d6e8a9f8827c7382829d3",
@@ -176,27 +175,143 @@
    }
   }
  },
- "known_004_surface": {
-  "Female": "T7.41 production path clean at start/mid/end",
-  "Male": "T7.41 known defect frozen: Left thumb-index 24, Right 37, ring-pinky 12 intersections in every sampled 004 pose; Male is not exported as the experimental default"
+ "local_exercise_preview_female": {
+  "storage": "Built outside git in FITPULSE_GLB_OUT/tmp by build_exercise_preview_glb.py; never committed",
+  "vertices": 152728,
+  "body_triangles": 274338,
+  "hand_triangles": 3780,
+  "joints": 64,
+  "clips": [
+   {
+    "id": "001_Squats",
+    "name": "Приседания (001 Squats)",
+    "source_file": "AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn",
+    "duration_s": 1.5833,
+    "frames": 49,
+    "channels": 65,
+    "max_fk_matrix_error": 6.37e-06
+   },
+   {
+    "id": "004_Push_ups",
+    "name": "Отжимания (004 Push-ups)",
+    "source_file": "AS_Calisthenics_004_Push_ups.FBX-090bdc93f080f6ff1f95ccaffb847f59.scn",
+    "duration_s": 2.2333,
+    "frames": 68,
+    "channels": 65,
+    "max_fk_matrix_error": 6.05e-06
+   },
+   {
+    "id": "044_Standing_Oblique_Twists",
+    "name": "Наклоны/скручивания стоя (044 Oblique Twists)",
+    "source_file": "AS_Calisthenics_044_Standing_Oblique_Twists.FBX-117eea9efdc871d5d758d25fd3a5582f.scn",
+    "duration_s": 3.45,
+    "frames": 105,
+    "channels": 65,
+    "max_fk_matrix_error": 6.08e-06
+   },
+   {
+    "id": "016_Half_Leg_Raises",
+    "name": "Подъёмы ног на турнике (016 Half Leg Raises)",
+    "source_file": "AS_PullUpBar_016_Half_Leg_Raises.FBX-12c04b4e3f4c2e7db64e1fb636e84d97.scn",
+    "duration_s": 3.0667,
+    "frames": 93,
+    "channels": 65,
+    "max_fk_matrix_error": 6.02e-06
+   }
+  ]
  },
- "normal_reversals_captured_004_female": {
-  "004_start": {
-   "faces_checked": 278118,
-   "normal_reversals": 4652
+ "bone_local_normal_audit_female": {
+  "004_Push_ups": {
+   "start": {
+    "faces_checked": 278118,
+    "bone_local_normal_flips": 240,
+    "hand_flips": 32,
+    "pct": 0.086,
+    "top_regions": {
+     "LeftArm": 128,
+     "RightToeBase": 24,
+     "LeftToeBase": 22,
+     "RightArm": 21,
+     "RightHand": 17
+    }
+   },
+   "mid": {
+    "faces_checked": 278118,
+    "bone_local_normal_flips": 675,
+    "hand_flips": 27,
+    "pct": 0.243,
+    "top_regions": {
+     "LeftArm": 195,
+     "RightArm": 193,
+     "RightForeArm": 102,
+     "LeftForeArm": 88,
+     "RightToeBase": 24
+    }
+   },
+   "end": {
+    "faces_checked": 278118,
+    "bone_local_normal_flips": 240,
+    "hand_flips": 32,
+    "pct": 0.086,
+    "top_regions": {
+     "LeftArm": 128,
+     "RightToeBase": 24,
+     "LeftToeBase": 22,
+     "RightArm": 21,
+     "RightHand": 17
+    }
+   }
   },
-  "004_mid": {
-   "faces_checked": 278118,
-   "normal_reversals": 45906
-  },
-  "004_end": {
-   "faces_checked": 278118,
-   "normal_reversals": 4652
+  "001_Squats": {
+   "start": {
+    "faces_checked": 278118,
+    "bone_local_normal_flips": 497,
+    "hand_flips": 86,
+    "pct": 0.179,
+    "top_regions": {
+     "RightArm": 126,
+     "LeftArm": 119,
+     "LeftForeArm": 76,
+     "RightForeArm": 56,
+     "LeftToeBase": 22
+    }
+   },
+   "mid": {
+    "faces_checked": 278118,
+    "bone_local_normal_flips": 1455,
+    "hand_flips": 86,
+    "pct": 0.523,
+    "top_regions": {
+     "RightUpLeg": 240,
+     "RightLeg": 238,
+     "LeftLeg": 230,
+     "LeftUpLeg": 223,
+     "RightArm": 129
+    }
+   },
+   "end": {
+    "faces_checked": 278118,
+    "bone_local_normal_flips": 497,
+    "hand_flips": 86,
+    "pct": 0.179,
+    "top_regions": {
+     "RightArm": 126,
+     "LeftArm": 119,
+     "LeftForeArm": 76,
+     "RightForeArm": 56,
+     "LeftToeBase": 22
+    }
+   }
   }
  },
+ "known_004_surface": {
+  "Female": "T7.41 production path clean at start/mid/end (0 inter-digit intersections)",
+  "Male": "T7.41 known defect frozen: Left thumb-index 24, Right 37, ring-pinky 12 intersections in every sampled 004 pose; Male is not exported as default"
+ },
  "limitations": [
-  "Experimental Female GLB contains no embedded animation; viewer reports this honestly.",
-  "Source Meshy GLB contains one running animation and 24 joints; its hand geometry is still the original Meshy mitten-like shells, not the grafted hands.",
-  "GitHub Actions artifact files are ZIP downloads and cannot be loaded directly as a browser GLB URL without separate static publication."
+  "Experimental bind GLB (c0a85e7d) contains 0 embedded animations; the 4-exercise preview GLB is generated outside git and served locally by serve_viewer.cjs (never committed per AGENTS.md #5).",
+  "Earlier v1 audit reported 4652/45906/4652 normal flips because it compared world-space standing rest normals against horizontal push-up normals (body tilt >90 deg). Corrected bone-local LBS check shows 0.24% (675/278118) joint-crease flips in 004 mid and 0.52% (1455/278118) in 001 mid, concentrated at shoulder/hip/knee bends.",
+  "All 117 phalanx tracks in the four captured .scn clips are single-key; fingers hold their captured pose without temporal curl/open motion.",
+  "GitHub Pages serves only static files in repo; direct browser loading of experimental/exercise GLBs over public internet requires R2 publication."
  ]
 }

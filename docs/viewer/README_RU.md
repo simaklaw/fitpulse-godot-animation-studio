@@ -1,24 +1,28 @@
-# FitPulse T7.45 — настоящий 3D Viewer Meshy
+# FitPulse T7.45 — настоящий 3D Viewer Meshy (упражнения и кисти)
 
-Файл `index.html` загружает настоящий GLB через Three.js. По умолчанию открывается исходная модель из GitHub raw `main`:
+Файл `index.html` загружает настоящую GLB-модель через Three.js (`GLTFLoader` + `OrbitControls` + `AnimationMixer` + `SkeletonHelper`).
 
-`characters/meshy/meshy_rigged.glb`
+## Интерфейс (адаптирован под экран телефона)
 
-Экспериментальная Female GLB не добавляется в Git. Она сохраняется в GitHub Actions artifact отдельным workflow и может быть открыта только после публикации прямого HTTPS URL (R2/Pages/Release asset). В Viewer честно выводится отсутствие прямого URL, а не заглушка.
+- По умолчанию экран свободен (~90% экрана — чистая 3D-сцена).
+- Сверху одна тонкая полоса: выбор упражнения/анимации, кнопка `Сброс` (показать модель целиком) и `Меню ☰`.
+- Снизу компактная полоса воспроизведения: пуск/пауза, стоп/исходная поза, ползунок перемотки и время.
+- В выдвижном меню: переключение модели (`Meshy + 5 пальцев + 4 упражнения`, `Female bind 64 joints`, `Исходная Meshy`), быстрые ракурсы (`Всё тело`, `Вид сбоку`, `Левая кисть`, `Правая кисть`, `Стопы`), режим `Следить` за тазом, `Скелет`, `Только скелет`, `Сетка (wireframe)`, скорость (`0.25x–1.5x`) и список всех костей с приближением по нажатию.
+
+## Реальные упражнения (без процедурной генерации)
+
+Скрипт `animation-pipeline/tools/build_exercise_preview_glb.py` собирает локальный GLB **вне Git** (`$FITPULSE_GLB_OUT` / `$TMPDIR`) на основе сграфтованной 64-суставной Meshy Female и четырёх реальных захватов из `assets sport/`:
+
+1. Приседания (`001 Squats`, 1.58 с)
+2. Отжимания (`004 Push-ups`, 2.23 с)
+3. Наклоны/скручивания стоя (`044 Standing Oblique Twists`, 3.45 с)
+4. Подъёмы ног на турнике (`016 Half Leg Raises`, 3.07 с)
+
+Локальный сервер `animation-pipeline/tools/serve_viewer.cjs` раздаёт их на `http://127.0.0.1:3456/docs/viewer/` — при открытии сразу включаются упражнения. Промежуточные и анимированные GLB **никогда не коммитятся в Git** (AGENTS.md #5).
 
 ## GitHub Pages
 
-Для публикации владелец может включить GitHub Pages: Settings → Pages → Deploy from branch → выбрать ветку этого PR и папку `/docs`. После merge в main Pages обычно публикуют из main/docs. Прямой адрес будет вида:
-
-`https://simaklaw.github.io/fitpulse-godot-animation-studio/viewer/`
-
-Требуется интернет: Three.js CDN и GLB по HTTPS.
-
-## Локально
-
-Запустить любой HTTP-сервер из корня репозитория и открыть `/docs/viewer/`. Для экспериментальной модели добавить:
-
-`?experimental=https://.../fitpulse_meshy_hands_female.glb`
+На GitHub Pages (без локального сервера) открывается исходная `characters/meshy/meshy_rigged.glb`; для экспериментальной/анимированной модели можно передать `?experimental=<HTTPS URL>` или `?exercises=<HTTPS URL>` (после публикации в R2). Если URL не задан, Viewer честно сообщает об этом без заглушек. Требуется интернет для Three.js CDN.
 
 ## Атрибуция
 
