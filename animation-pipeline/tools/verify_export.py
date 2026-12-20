@@ -71,7 +71,7 @@ def verify(profile: str = "Female") -> dict:
         "max_bind_deform_diff_mm": round(deform * 1000, 4),
         "faces_equal": True, "embedded_images": 0, "embedded_animations": 0,
         "storage": "GLB is written outside the repository (FITPULSE_GLB_OUT or tmp); publish to Cloudflare R2, never to git",
-        "import_status": "Blender 5.0.1 and Godot 4.7.x binaries are unavailable in the Android sandbox and CI Godot is 4.3; run godot_import_check.gd / blender_import_check.py where those binaries exist",
+        "import_status": "Engine import is verified separately by the T7.43 Import Grafted Hand GLB workflow (Blender 5.0.1 + Godot 4.7.2); this exporter report covers deterministic serialization and round-trip only.",
     }
 
 
