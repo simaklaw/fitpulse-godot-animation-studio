@@ -7,7 +7,7 @@
  "joints": 64,
  "nodes": 66,
  "decomposed_trs_nodes": 40,
- "bind_closure_max": 4.657e-07,
+ "bind_closure_max": 4.66e-07,
  "normal_length_max_deviation": 4.79e-08,
  "max_position_diff_mm": 0.0001,
  "max_bind_deform_diff_mm": 0.0002,
