@@ -50,6 +50,11 @@ class ViewerModelTests(unittest.TestCase):
         self.assertLess(closure, 1e-4)
         for clip in stats["clips"]:
             self.assertLess(clip["max_fk_matrix_error"], 1e-4)
+        prims = doc["meshes"][0]["primitives"]
+        self.assertEqual(len(prims), 2)
+        self.assertIn("TANGENT", prims[0]["attributes"])
+        self.assertIn("COLOR_0", prims[1]["attributes"])
+        self.assertAlmostEqual(doc["materials"][1]["pbrMetallicRoughness"]["roughnessFactor"], 0.5, places=2)
         tracked = [p for p in ROOT.rglob("*.glb") if p.name.startswith("fitpulse_meshy_hands")]
         self.assertEqual(tracked, [], "intermediate/animated GLBs must never enter git")
 

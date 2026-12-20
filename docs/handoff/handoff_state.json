@@ -293,8 +293,8 @@
    "id": "T7.47",
    "title": "Карта 64 костей и независимый бинарный QC 64-суставных GLB",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 89,
+   "commit": "f7a225c",
    "dependencies": [
     "T7.46"
    ],
@@ -310,6 +310,28 @@
     "Animated GLB stays outside git (built in memory/tmp only)."
    ],
    "next_action": "Proceed to T7.44 once owner supplies visual review, second rigged Meshy body, finger geometry choice, and R2 secrets."
+  },
+  {
+   "id": "T7.48",
+   "title": "Полировка цвета кожи, ровного шва запястья и родных нормалей/касательных рук",
+   "status": "verified",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.47"
+   ],
+   "evidence": [
+    "animation-pipeline/tools/build_exercise_preview_glb.py",
+    "animation-pipeline/tests/test_viewer_models.py",
+    "docs/audits/T7.45/model_audit.json",
+    "docs/audits/T7.47/qc_64joint_report.json",
+    "docs/audits/T7.48/REPORT_RU.md"
+   ],
+   "limits": [
+    "Smooth procedural skin vertex-color LUT matches Meshy dorsal/palmar wrist tone and roughness (0.50), but grafted hands do not yet have a painted photo-texture with skin pores/nails (would require UV unwrap + texture baking).",
+    "Hand thickness/proportions still use Quaternius Female CC0 donor geometry; further structural proportion tuning (palm width/finger thickness) can be done next if owner confirms."
+   ],
+   "next_action": "Owner refreshes http://127.0.0.1:3456/docs/viewer/ to verify the new skin tone, clean wrist seam, and smooth arm shading."
   }
  ],
  "rejected_tools": [

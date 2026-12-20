@@ -43,7 +43,7 @@
  },
  "exercises_female_64joint": {
   "verdict": "PASS",
-  "bytes": 35793840,
+  "bytes": 40070544,
   "gates": [
    {
     "name": "skins==1",
