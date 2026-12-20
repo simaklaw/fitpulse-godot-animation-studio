@@ -404,6 +404,30 @@
     "T7.46 curled-grip intersections in 001/016 and single-key phalanx tracks remain unchanged and are not hidden."
    ],
    "next_action": "Owner reviews movement GIF/sheets in docs/audits/T7.51 and interactive viewer; next: T7.44 pilot when second rigged Meshy body, Male/curled finger geometry decision, and R2/visual approval are provided."
+  },
+  {
+   "id": "T7.52",
+   "title": "Все 18 упражнений SportDemoAnimPack через stdlib FBX-парсер на 64-суставной Meshy",
+   "status": "verified",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.51"
+   ],
+   "evidence": [
+    "animation-pipeline/tools/fbx_motion.py",
+    "animation-pipeline/tools/build_all_exercises_preview_glb.py",
+    "animation-pipeline/tests/test_fbx_all18.py",
+    "docs/audits/T7.52/all18_report.json",
+    "docs/audits/T7.52/REPORT_RU.md"
+   ],
+   "limits": [
+    "Licensed FBX and built all-18 GLB (42091876 bytes, 4269ff50...) stay strictly outside git (AGENTS.md #5).",
+    "Asymmetric left/right fist in 001_Squats is confirmed in source FBX (0 thumb keys on left, curled right fist); no synthetic override applied.",
+    "Equipment meshes (barbell/dumbbell/kettlebell/bars/bench) are not yet displayed in the preview viewer.",
+    "Finger grips remain static within clips (only Kettlebell_023_Windmill moves pinky_metacarpal_l 17 deg)."
+   ],
+   "next_action": "Owner reviews all 18 exercises in http://127.0.0.1:3456/docs/viewer/ and chooses which exercises to pair with equipment/forma slots next."
   }
  ],
  "rejected_tools": [
