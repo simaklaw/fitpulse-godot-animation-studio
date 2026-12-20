@@ -93,7 +93,15 @@ def build_glb(profile: str = "Female") -> tuple[bytes, dict]:
         weights = tuple(w / total for _, w in row) + (0.0,) * (4 - len(row))
         skin_rows.append((joints, weights))
     # Nodes: deep copy, strip animations/materials later; finger matrix nodes -> TRS.
-    nodes = copy.deepcopy(model.doc["nodes"])
+    def round_floats(value):
+        if isinstance(value, float):
+            return round(value, 8)
+        if isinstance(value, list):
+            return [round_floats(v) for v in value]
+        if isinstance(value, dict):
+            return {k: round_floats(v) for k, v in value.items()}
+        return value
+    nodes = round_floats(copy.deepcopy(model.doc["nodes"]))
     decomposed = 0
     for node in nodes:
         if "matrix" in node:
