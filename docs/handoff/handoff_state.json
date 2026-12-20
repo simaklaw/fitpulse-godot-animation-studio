@@ -383,8 +383,8 @@
    "id": "T7.51",
    "title": "Движение и анимации: LimbFitRig, постановка на пол и реальные рендеры 4 упражнений",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 93,
+   "commit": "b3d8d7c",
    "dependencies": [
     "T7.50"
    ],
