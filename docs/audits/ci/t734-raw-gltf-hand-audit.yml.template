@@ -1,0 +1,74 @@
+name: T7.34 Raw glTF Skin & Hand Audit
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "animation-pipeline/tools/audit_raw_gltf_skin.py"
+      - "animation-pipeline/tests/test_raw_gltf_skin_audit.py"
+      - ".github/workflows/t734-raw-gltf-hand-audit.yml"
+      - "docs/audits/T7.34_RAW_GLTF_HAND_AUDIT.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install matplotlib for diagnostic PNG
+        run: python -m pip install --quiet matplotlib
+
+      - name: Record source GLB SHA-256 before audit
+        run: |
+          mkdir -p out/t734
+          sha256sum characters/meshy/meshy_rigged.glb | tee out/t734/sha256_before.txt
+
+      - name: Run unit tests
+        run: python -m unittest animation-pipeline/tests/test_raw_gltf_skin_audit.py -v
+
+      - name: Run raw glTF skin & hand geometry audit (read-only)
+        run: |
+          python animation-pipeline/tools/audit_raw_gltf_skin.py \
+            characters/meshy/meshy_rigged.glb \
+            --json-out out/t734/raw_gltf_hand_audit.json \
+            --png out/t734/raw_gltf_hand_audit.png
+
+      - name: Verify source GLB SHA-256 unchanged after audit
+        run: |
+          sha256sum characters/meshy/meshy_rigged.glb | tee out/t734/sha256_after.txt
+          diff -u out/t734/sha256_before.txt out/t734/sha256_after.txt
+
+      - name: Print concise summary
+        run: |
+          python - <<'PY'
+          import json
+          r = json.load(open("out/t734/raw_gltf_hand_audit.json", encoding="utf-8"))
+          s = r["skins"][0]
+          va = r["vertex_attributes"][0]
+          print(f"SHA-256 unchanged: {r['source_unchanged']} ({r['sha256_before']})")
+          print(f"Joints: {s['joint_count']} | Finger nodes: {r['counts']['finger_nodes_found']}")
+          print(f"IBM all finite: {s['all_ibm_finite']} | max_err_scene_space: {s['max_bind_pose_err_scene_space']} | max_err_with_inv_mesh: {s['max_bind_pose_err_with_inv_mesh']}")
+          print(f"Vertices: {va['vertex_count']} | Triangles: {va['triangle_count']} | Weight sum range: [{va['weight_sum_min']}, {va['weight_sum_max']}] | Bad sums: {va['weight_sum_out_of_tolerance_count']}")
+          for h in r["hand_geometry"]:
+              loops = [(sl["fraction"], sl["connected_loop_count"]) for sl in h["slices"]]
+              print(f"{h['side']}: verts={h['vertex_count']}, bbox_span_m={h['bbox']['span_m']}, slice_loops={loops}")
+          PY
+
+      - name: Upload audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t734-raw-gltf-hand-audit
+          path: out/t734/
+          if-no-files-found: warn
