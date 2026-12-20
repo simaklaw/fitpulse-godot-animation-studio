@@ -103,7 +103,7 @@ function rotations(file) {
       case 12: pos += 12; break;
       case 14: pos += 16; break;
       case 17: // Transform3D: row-major Basis, then origin
-        value = Array.from({ length: 9 }, (_, i) => data.readFloatLE(pos + 4 * i));
+        value = Array.from({ length: 12 }, (_, i) => data.readFloatLE(pos + 4 * i));
         pos += 48;
         break;
       case 22: {
@@ -134,13 +134,14 @@ function rotations(file) {
     }
     for (const { name, rest, parent } of bones.values()) {
       check(typeof name === 'string' && Array.isArray(rest) && !rests.has(name), 'Invalid skeleton');
-      rests.set(name, {rest: quaternion(rest), parent: bones.get(String(parent))?.name});
+      rests.set(name, {rest: quaternion(rest.slice(0, 9)), origin: rest.slice(9), parent: bones.get(String(parent))?.name});
     }
     const groups = u32();
     pos += groups * 4;
   }
   check(pos === end, 'Unexpected node table boundary');
   const result = [];
+  const positions = {};
   for (const [index, offset] of offsets.entries()) {
     pos = offset;
     if (string() !== 'Animation') continue;
@@ -157,7 +158,20 @@ function rotations(file) {
     }
     check(pos === offsets[index + 1], 'Unexpected Animation boundary');
     for (const { type, enabled, path: bone, keys } of tracks.values()) {
-      if (type !== 'rotation_3d' || enabled === false) continue;
+      if (enabled === false) continue;
+      if (type === 'position_3d') {
+        check(rests.has(bone) && Buffer.isBuffer(keys) && keys.length && keys.length % 20 === 0,
+          'Expected uncompressed position keys');
+        positions[bone] = [];
+        for (let i = 0; i < keys.length; i += 20) {
+          const row = [0, 8, 12, 16].map(k => keys.readFloatLE(i+k));
+          check(row.every(Number.isFinite) && row[0] > (positions[bone].at(-1)?.[0] ?? -Infinity),
+            'Invalid position keys');
+          positions[bone].push(row);
+        }
+        continue;
+      }
+      if (type !== 'rotation_3d') continue;
       check(animation && bone && Buffer.isBuffer(keys) && keys.length && keys.length % 24 === 0,
         'Expected uncompressed rotation keys');
       const samples = [];
@@ -181,6 +195,7 @@ function rotations(file) {
     }
   }
   check(result.length, 'No enabled rotation_3d tracks');
+  if (process.argv[2] === '--pose') return {bones: Object.fromEntries(rests), positions, rotations: result};
   return result;
 }
 
@@ -213,7 +228,7 @@ function excursion(samples) {
 }
 
 const args = process.argv.slice(2);
-if (args[0] === '--samples') {
+if (args[0] === '--samples' || args[0] === '--pose') {
   const out = fs.fstatSync(1);
   check(args.length === 2 && out.isFIFO(), 'Use --samples SCENE only with subprocess.PIPE');
   process.stdout.write(JSON.stringify(rotations(args[1])));
