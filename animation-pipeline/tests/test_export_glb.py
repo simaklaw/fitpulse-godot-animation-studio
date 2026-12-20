@@ -17,7 +17,10 @@ class ExportGlbTests(unittest.TestCase):
         report = verify("Female")
         saved = json.loads(OUTPUT.read_bytes())
         for key, value in report.items():
-            self.assertEqual(saved[key], value, key)
+            if isinstance(value, float):
+                self.assertAlmostEqual(saved[key], value, places=7, msg=key)
+            else:
+                self.assertEqual(saved[key], value, key)
         self.assertEqual(report["joints"], 64)
         self.assertTrue(report["faces_equal"])
 

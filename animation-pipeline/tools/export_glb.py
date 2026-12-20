@@ -106,7 +106,9 @@ def build_glb(profile: str = "Female") -> tuple[bytes, dict]:
     for node in nodes:
         if "matrix" in node:
             t, q, s = decompose(node.pop("matrix"))
-            node["translation"], node["rotation"], node["scale"] = t, q, s
+            node["translation"] = [round(v, 8) for v in t]
+            node["rotation"] = [round(v, 8) for v in q]
+            node["scale"] = [round(v, 8) for v in s]
             decomposed += 1
     bin_data = bytearray()
     accessors, views = [], []
@@ -117,8 +119,8 @@ def build_glb(profile: str = "Female") -> tuple[bytes, dict]:
         views.append({"buffer": 0, "byteOffset": len(bin_data), "byteLength": len(data)})
         accessor = {"bufferView": len(views) - 1, "componentType": component, "count": len(rows), "type": type_name}
         if with_bounds:
-            accessor["min"] = [min(row[k] for row in rows) for k in range(3)]
-            accessor["max"] = [max(row[k] for row in rows) for k in range(3)]
+            accessor["min"] = [round(min(row[k] for row in rows), 6) for k in range(3)]
+            accessor["max"] = [round(max(row[k] for row in rows), 6) for k in range(3)]
         bin_data.extend(data)
         accessors.append(accessor)
         return len(accessors) - 1
