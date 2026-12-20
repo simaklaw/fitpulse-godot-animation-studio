@@ -1,0 +1,41 @@
+{
+ "donor": "Male",
+ "angle_deg": 35.0,
+ "poses": {
+  "thumb": {
+   "finger_vertex_count": 274,
+   "max_self_disp_mm": 101.91,
+   "max_other_disp_mm": 0.0,
+   "max_edge_ratio": 1.612,
+   "min_other_digit_dist_mm": 3.06
+  },
+  "index": {
+   "finger_vertex_count": 187,
+   "max_self_disp_mm": 81.69,
+   "max_other_disp_mm": 0.0,
+   "max_edge_ratio": 1.541,
+   "min_other_digit_dist_mm": 3.23
+  },
+  "middle": {
+   "finger_vertex_count": 193,
+   "max_self_disp_mm": 90.91,
+   "max_other_disp_mm": 0.0,
+   "max_edge_ratio": 1.698,
+   "min_other_digit_dist_mm": 2.11
+  },
+  "ring": {
+   "finger_vertex_count": 175,
+   "max_self_disp_mm": 87.77,
+   "max_other_disp_mm": 0.0,
+   "max_edge_ratio": 1.783,
+   "min_other_digit_dist_mm": 2.04
+  },
+  "pinky": {
+   "finger_vertex_count": 202,
+   "max_self_disp_mm": 71.91,
+   "max_other_disp_mm": 0.0,
+   "max_edge_ratio": 1.497,
+   "min_other_digit_dist_mm": 3.27
+  }
+ }
+}
