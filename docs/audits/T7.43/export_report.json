@@ -1,0 +1,19 @@
+{
+ "donor": "Female",
+ "glb_bytes": 11300300,
+ "glb_sha256": "97e40688feec64cbd6b6523c71e51a4b79bb10d7549d3b762052fcc2a455d68e",
+ "vertices": 152728,
+ "triangles": 278118,
+ "joints": 64,
+ "nodes": 66,
+ "decomposed_trs_nodes": 40,
+ "bind_closure_max": 4.6284364652038334e-07,
+ "normal_length_max_deviation": 4.78510611134908e-08,
+ "max_position_diff_mm": 0.0001,
+ "max_bind_deform_diff_mm": 0.0002,
+ "faces_equal": true,
+ "embedded_images": 0,
+ "embedded_animations": 0,
+ "storage": "GLB is written outside the repository (FITPULSE_GLB_OUT or tmp); publish to Cloudflare R2, never to git",
+ "import_status": "Blender 5.0.1 and Godot 4.7.x binaries are unavailable in the Android sandbox and CI Godot is 4.3; run godot_import_check.gd / blender_import_check.py where those binaries exist"
+}

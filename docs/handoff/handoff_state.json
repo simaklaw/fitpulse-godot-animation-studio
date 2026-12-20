@@ -208,13 +208,15 @@
    ],
    "evidence": [
     "docs/audits/T7.43/Male.json",
-    "docs/audits/T7.43/Female.json"
+    "docs/audits/T7.43/Female.json",
+    "docs/audits/T7.43/export_report.json"
    ],
    "limits": [
-    "Rebind-to-curled-bind experiment rejected with proof: posed overlaps unchanged by construction (rebind error 0.0001 mm), curled bind adds 121 index-middle + 37 middle-ring intersections in BOTH donors; defect is donor hand shape, owner decision needed on re-moulded digits or another CC0 source",
-    "Stage 2 (GLB serialization + Blender/Godot import) not started; serialized GLB must go to R2 only"
+    "Stage 1 rebind rejected with proof (defect is donor hand shape; Male geometry needs owner decision)",
+    "Stage 2: Female GLB serialized outside repo (sha256 97e40688..., 11300300 bytes), round-trip verified (bind closure 4.63e-7); Blender 5.0.1/Godot 4.7.x import smoke scripts provided but not run here (binaries unavailable; CI Godot is 4.3 and agent lacks workflow scope)",
+    "Hand ships flat material + corner UV; production photo texture is not embedded in intermediate GLBs"
    ],
-   "next_action": "Stage 2: serialize the Female-clean graft copy (Female passes T7.41 fully) with consistent TRS/skin/IBM, round-trip check, Blender 5.0.1 + Godot 4.7.x import in CI; Male hand shape change needs owner decision"
+   "next_action": "Publish Female GLB to Cloudflare R2 (owner secrets), run Blender/Godot import checks on a runner with those binaries, then T7.44 pushup pilot once two real rigged bodies exist"
   },
   {
    "id": "T7.44",
