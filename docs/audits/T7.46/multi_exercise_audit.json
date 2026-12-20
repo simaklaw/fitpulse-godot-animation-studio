@@ -1,0 +1,587 @@
+{
+ "schema": "T7.46 multi-exercise audit v1",
+ "production_glb_sha256": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+ "donors": {
+  "Female": {
+   "001_Squats": {
+    "label": "Приседания (001 Squats)",
+    "source_file": "AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn",
+    "duration_s": 1.5833,
+    "frames_30hz": 49,
+    "kinematics": {
+     "pelvis_y_m": [
+      0.441,
+      0.913
+     ],
+     "left_foot_y_m": [
+      0.076,
+      0.077
+     ],
+     "right_foot_y_m": [
+      0.076,
+      0.077
+     ],
+     "left_hand_y_m": [
+      0.804,
+      1.321
+     ],
+     "right_hand_y_m": [
+      0.811,
+      1.33
+     ],
+     "max_bone_length_error_m": 0.0,
+     "max_joint_loop_gap_mm": 0.03
+    },
+    "finger_bends_deg": {
+     "Left": {
+      "thumb": 21.1,
+      "index": 29.7,
+      "middle": 37.2,
+      "ring": 41.2,
+      "pinky": 24.0
+     },
+     "Right": {
+      "thumb": 43.9,
+      "index": 111.8,
+      "middle": 114.5,
+      "ring": 104.2,
+      "pinky": 96.3
+     }
+    },
+    "hand_surface_clean": false,
+    "intersections": {
+     "Right:middle-ring": 3,
+     "Right:ring-pinky": 40
+    },
+    "min_gaps_mm": {
+     "Left:index-middle": 3.411,
+     "Left:index-ring": 17.813,
+     "Left:middle-pinky": 13.414,
+     "Left:middle-ring": 0.705,
+     "Left:ring-pinky": 1.004,
+     "Left:thumb-index": 12.514,
+     "Right:index-middle": 0.735,
+     "Right:index-ring": 19.101,
+     "Right:middle-pinky": 10.649,
+     "Right:middle-ring": 0.143,
+     "Right:ring-pinky": 0.021,
+     "Right:thumb-index": 2.072
+    }
+   },
+   "004_Push_ups": {
+    "label": "Отжимания (004 Push-ups)",
+    "source_file": "AS_Calisthenics_004_Push_ups.FBX-090bdc93f080f6ff1f95ccaffb847f59.scn",
+    "duration_s": 2.2333,
+    "frames_30hz": 68,
+    "kinematics": {
+     "pelvis_y_m": [
+      0.119,
+      0.441
+     ],
+     "left_foot_y_m": [
+      0.165,
+      0.17
+     ],
+     "right_foot_y_m": [
+      0.166,
+      0.17
+     ],
+     "left_hand_y_m": [
+      0.038,
+      0.039
+     ],
+     "right_hand_y_m": [
+      0.039,
+      0.04
+     ],
+     "max_bone_length_error_m": 0.0,
+     "max_joint_loop_gap_mm": 0.02
+    },
+    "finger_bends_deg": {
+     "Left": {
+      "thumb": 24.4,
+      "index": 4.5,
+      "middle": 1.4,
+      "ring": 8.9,
+      "pinky": 12.5
+     },
+     "Right": {
+      "thumb": 24.4,
+      "index": 4.5,
+      "middle": 1.4,
+      "ring": 8.9,
+      "pinky": 12.5
+     }
+    },
+    "hand_surface_clean": true,
+    "intersections": {},
+    "min_gaps_mm": {
+     "Left:index-middle": 3.037,
+     "Left:index-ring": 17.934,
+     "Left:middle-pinky": 13.388,
+     "Left:middle-ring": 0.055,
+     "Left:ring-pinky": 1.499,
+     "Left:thumb-index": 10.098,
+     "Right:index-middle": 3.037,
+     "Right:index-ring": 17.934,
+     "Right:middle-pinky": 13.388,
+     "Right:middle-ring": 0.054,
+     "Right:ring-pinky": 1.499,
+     "Right:thumb-index": 9.921
+    }
+   },
+   "044_Standing_Oblique_Twists": {
+    "label": "Наклоны/скручивания стоя (044 Oblique Twists)",
+    "source_file": "AS_Calisthenics_044_Standing_Oblique_Twists.FBX-117eea9efdc871d5d758d25fd3a5582f.scn",
+    "duration_s": 3.45,
+    "frames_30hz": 105,
+    "kinematics": {
+     "pelvis_y_m": [
+      0.926,
+      0.929
+     ],
+     "left_foot_y_m": [
+      0.076,
+      0.635
+     ],
+     "right_foot_y_m": [
+      0.076,
+      0.655
+     ],
+     "left_hand_y_m": [
+      1.544,
+      1.548
+     ],
+     "right_hand_y_m": [
+      1.544,
+      1.548
+     ],
+     "max_bone_length_error_m": 0.0,
+     "max_joint_loop_gap_mm": 1.43
+    },
+    "finger_bends_deg": {
+     "Left": {
+      "thumb": 24.4,
+      "index": 4.5,
+      "middle": 1.4,
+      "ring": 8.9,
+      "pinky": 12.5
+     },
+     "Right": {
+      "thumb": 24.4,
+      "index": 4.5,
+      "middle": 1.4,
+      "ring": 8.9,
+      "pinky": 12.5
+     }
+    },
+    "hand_surface_clean": true,
+    "intersections": {},
+    "min_gaps_mm": {
+     "Left:index-middle": 3.037,
+     "Left:index-ring": 17.934,
+     "Left:middle-pinky": 13.388,
+     "Left:middle-ring": 0.055,
+     "Left:ring-pinky": 1.499,
+     "Left:thumb-index": 10.098,
+     "Right:index-middle": 3.037,
+     "Right:index-ring": 17.934,
+     "Right:middle-pinky": 13.388,
+     "Right:middle-ring": 0.054,
+     "Right:ring-pinky": 1.499,
+     "Right:thumb-index": 9.921
+    }
+   },
+   "016_Half_Leg_Raises": {
+    "label": "Подъёмы ног на турнике (016 Half Leg Raises)",
+    "source_file": "AS_PullUpBar_016_Half_Leg_Raises.FBX-12c04b4e3f4c2e7db64e1fb636e84d97.scn",
+    "duration_s": 3.0667,
+    "frames_30hz": 93,
+    "kinematics": {
+     "pelvis_y_m": [
+      1.046,
+      1.089
+     ],
+     "left_foot_y_m": [
+      0.195,
+      1.223
+     ],
+     "right_foot_y_m": [
+      0.195,
+      1.223
+     ],
+     "left_hand_y_m": [
+      2.044,
+      2.074
+     ],
+     "right_hand_y_m": [
+      2.044,
+      2.074
+     ],
+     "max_bone_length_error_m": 0.0,
+     "max_joint_loop_gap_mm": 0.05
+    },
+    "finger_bends_deg": {
+     "Left": {
+      "thumb": 34.9,
+      "index": 70.2,
+      "middle": 74.7,
+      "ring": 68.0,
+      "pinky": 65.4
+     },
+     "Right": {
+      "thumb": 34.9,
+      "index": 70.2,
+      "middle": 74.7,
+      "ring": 68.0,
+      "pinky": 65.4
+     }
+    },
+    "hand_surface_clean": false,
+    "intersections": {
+     "Left:middle-ring": 5,
+     "Left:ring-pinky": 40,
+     "Right:middle-ring": 5,
+     "Right:ring-pinky": 40
+    },
+    "min_gaps_mm": {
+     "Left:index-middle": 1.917,
+     "Left:index-ring": 18.562,
+     "Left:middle-pinky": 11.686,
+     "Left:middle-ring": 0.339,
+     "Left:ring-pinky": 0.002,
+     "Left:thumb-index": 2.512,
+     "Right:index-middle": 1.918,
+     "Right:index-ring": 18.562,
+     "Right:middle-pinky": 11.686,
+     "Right:middle-ring": 0.339,
+     "Right:ring-pinky": 0.002,
+     "Right:thumb-index": 2.417
+    }
+   }
+  },
+  "Male": {
+   "001_Squats": {
+    "label": "Приседания (001 Squats)",
+    "source_file": "AS_Calisthenics_001_Squats.FBX-15535a030ec924b9640a07499c98abc9.scn",
+    "duration_s": 1.5833,
+    "frames_30hz": 49,
+    "kinematics": {
+     "pelvis_y_m": [
+      0.441,
+      0.913
+     ],
+     "left_foot_y_m": [
+      0.076,
+      0.077
+     ],
+     "right_foot_y_m": [
+      0.076,
+      0.077
+     ],
+     "left_hand_y_m": [
+      0.804,
+      1.321
+     ],
+     "right_hand_y_m": [
+      0.811,
+      1.33
+     ],
+     "max_bone_length_error_m": 0.0,
+     "max_joint_loop_gap_mm": 0.03
+    },
+    "finger_bends_deg": {
+     "Left": {
+      "thumb": 21.1,
+      "index": 29.7,
+      "middle": 37.2,
+      "ring": 41.2,
+      "pinky": 24.0
+     },
+     "Right": {
+      "thumb": 43.9,
+      "index": 111.8,
+      "middle": 114.5,
+      "ring": 104.2,
+      "pinky": 96.3
+     }
+    },
+    "hand_surface_clean": false,
+    "intersections": {
+     "Right:index-middle": 5,
+     "Right:ring-pinky": 27,
+     "Right:thumb-index": 106
+    },
+    "min_gaps_mm": {
+     "Left:index-middle": 0.823,
+     "Left:index-ring": 19.302,
+     "Left:middle-pinky": 17.143,
+     "Left:middle-ring": 1.493,
+     "Left:ring-pinky": 0.185,
+     "Left:thumb-index": 3.683,
+     "Right:index-middle": 0.002,
+     "Right:index-ring": 19.735,
+     "Right:middle-pinky": 17.137,
+     "Right:middle-ring": 2.941,
+     "Right:ring-pinky": 0.019,
+     "Right:thumb-index": 0.022
+    }
+   },
+   "004_Push_ups": {
+    "label": "Отжимания (004 Push-ups)",
+    "source_file": "AS_Calisthenics_004_Push_ups.FBX-090bdc93f080f6ff1f95ccaffb847f59.scn",
+    "duration_s": 2.2333,
+    "frames_30hz": 68,
+    "kinematics": {
+     "pelvis_y_m": [
+      0.119,
+      0.441
+     ],
+     "left_foot_y_m": [
+      0.165,
+      0.17
+     ],
+     "right_foot_y_m": [
+      0.166,
+      0.17
+     ],
+     "left_hand_y_m": [
+      0.038,
+      0.039
+     ],
+     "right_hand_y_m": [
+      0.039,
+      0.04
+     ],
+     "max_bone_length_error_m": 0.0,
+     "max_joint_loop_gap_mm": 0.02
+    },
+    "finger_bends_deg": {
+     "Left": {
+      "thumb": 24.4,
+      "index": 4.5,
+      "middle": 1.4,
+      "ring": 8.9,
+      "pinky": 12.5
+     },
+     "Right": {
+      "thumb": 24.4,
+      "index": 4.5,
+      "middle": 1.4,
+      "ring": 8.9,
+      "pinky": 12.5
+     }
+    },
+    "hand_surface_clean": false,
+    "intersections": {
+     "Left:ring-pinky": 12,
+     "Left:thumb-index": 24,
+     "Right:ring-pinky": 12,
+     "Right:thumb-index": 37
+    },
+    "min_gaps_mm": {
+     "Left:index-middle": 1.951,
+     "Left:index-ring": 20.065,
+     "Left:middle-pinky": 17.127,
+     "Left:middle-ring": 0.871,
+     "Left:ring-pinky": 0.016,
+     "Left:thumb-index": 0.063,
+     "Right:index-middle": 1.951,
+     "Right:index-ring": 20.065,
+     "Right:middle-pinky": 17.127,
+     "Right:middle-ring": 0.871,
+     "Right:ring-pinky": 0.015,
+     "Right:thumb-index": 0.002
+    }
+   },
+   "044_Standing_Oblique_Twists": {
+    "label": "Наклоны/скручивания стоя (044 Oblique Twists)",
+    "source_file": "AS_Calisthenics_044_Standing_Oblique_Twists.FBX-117eea9efdc871d5d758d25fd3a5582f.scn",
+    "duration_s": 3.45,
+    "frames_30hz": 105,
+    "kinematics": {
+     "pelvis_y_m": [
+      0.926,
+      0.929
+     ],
+     "left_foot_y_m": [
+      0.076,
+      0.635
+     ],
+     "right_foot_y_m": [
+      0.076,
+      0.655
+     ],
+     "left_hand_y_m": [
+      1.544,
+      1.548
+     ],
+     "right_hand_y_m": [
+      1.544,
+      1.548
+     ],
+     "max_bone_length_error_m": 0.0,
+     "max_joint_loop_gap_mm": 1.43
+    },
+    "finger_bends_deg": {
+     "Left": {
+      "thumb": 24.4,
+      "index": 4.5,
+      "middle": 1.4,
+      "ring": 8.9,
+      "pinky": 12.5
+     },
+     "Right": {
+      "thumb": 24.4,
+      "index": 4.5,
+      "middle": 1.4,
+      "ring": 8.9,
+      "pinky": 12.5
+     }
+    },
+    "hand_surface_clean": false,
+    "intersections": {
+     "Left:ring-pinky": 12,
+     "Left:thumb-index": 24,
+     "Right:ring-pinky": 12,
+     "Right:thumb-index": 37
+    },
+    "min_gaps_mm": {
+     "Left:index-middle": 1.951,
+     "Left:index-ring": 20.065,
+     "Left:middle-pinky": 17.127,
+     "Left:middle-ring": 0.871,
+     "Left:ring-pinky": 0.016,
+     "Left:thumb-index": 0.063,
+     "Right:index-middle": 1.951,
+     "Right:index-ring": 20.065,
+     "Right:middle-pinky": 17.127,
+     "Right:middle-ring": 0.871,
+     "Right:ring-pinky": 0.015,
+     "Right:thumb-index": 0.002
+    }
+   },
+   "016_Half_Leg_Raises": {
+    "label": "Подъёмы ног на турнике (016 Half Leg Raises)",
+    "source_file": "AS_PullUpBar_016_Half_Leg_Raises.FBX-12c04b4e3f4c2e7db64e1fb636e84d97.scn",
+    "duration_s": 3.0667,
+    "frames_30hz": 93,
+    "kinematics": {
+     "pelvis_y_m": [
+      1.046,
+      1.089
+     ],
+     "left_foot_y_m": [
+      0.195,
+      1.223
+     ],
+     "right_foot_y_m": [
+      0.195,
+      1.223
+     ],
+     "left_hand_y_m": [
+      2.044,
+      2.074
+     ],
+     "right_hand_y_m": [
+      2.044,
+      2.074
+     ],
+     "max_bone_length_error_m": 0.0,
+     "max_joint_loop_gap_mm": 0.05
+    },
+    "finger_bends_deg": {
+     "Left": {
+      "thumb": 34.9,
+      "index": 70.2,
+      "middle": 74.7,
+      "ring": 68.0,
+      "pinky": 65.4
+     },
+     "Right": {
+      "thumb": 34.9,
+      "index": 70.2,
+      "middle": 74.7,
+      "ring": 68.0,
+      "pinky": 65.4
+     }
+    },
+    "hand_surface_clean": false,
+    "intersections": {
+     "Left:ring-pinky": 108,
+     "Left:thumb-index": 12,
+     "Right:ring-pinky": 108,
+     "Right:thumb-index": 12
+    },
+    "min_gaps_mm": {
+     "Left:index-middle": 0.601,
+     "Left:index-ring": 20.715,
+     "Left:middle-pinky": 16.285,
+     "Left:middle-ring": 2.392,
+     "Left:ring-pinky": 0.001,
+     "Left:thumb-index": 0.03,
+     "Right:index-middle": 0.601,
+     "Right:index-ring": 20.716,
+     "Right:middle-pinky": 16.286,
+     "Right:middle-ring": 2.392,
+     "Right:ring-pinky": 0.002,
+     "Right:thumb-index": 0.058
+    }
+   }
+  }
+ },
+ "forma_contract": {
+  "forma_commit": "2ca7bd5514f706725e60b974082c1c05349affdb",
+  "clip_eligibility": {
+   "004_Push_ups": {
+    "forma_media_key": "pushup",
+    "canonical_term": "push up",
+    "canonical_exercise_ids": [
+     10,
+     59
+    ],
+    "profile_variants_supported": true,
+    "target_paths": [
+     "pushup-male.mp4",
+     "pushup-male.png",
+     "pushup-female.mp4",
+     "pushup-female.png"
+    ],
+    "status": "pilot_candidate_blocked_on_second_body_and_male_hand"
+   },
+   "001_Squats": {
+    "forma_media_key": "squat",
+    "canonical_term": "squat",
+    "canonical_exercise_ids": [],
+    "profile_variants_supported": false,
+    "target_paths": [
+     "squat.mp4",
+     "squat.jpg"
+    ],
+    "status": "fallback_slot_only_and_closed_fist_hand_intersections"
+   },
+   "044_Standing_Oblique_Twists": {
+    "forma_media_key": null,
+    "canonical_term": null,
+    "canonical_exercise_ids": [],
+    "profile_variants_supported": false,
+    "target_paths": [],
+    "status": "rig_test_only_no_forma_slot"
+   },
+   "016_Half_Leg_Raises": {
+    "forma_media_key": null,
+    "canonical_term": null,
+    "canonical_exercise_ids": [],
+    "profile_variants_supported": false,
+    "target_paths": [],
+    "status": "rig_test_only_not_pullup_and_bar_grip_intersections"
+   }
+  },
+  "global_blockers_for_T7_44": [
+   "Second rigged Meshy body is missing (meshy_textured.glb has skins=0); two donors on one body do not constitute two forma profiles.",
+   "Male donor has frozen open-palm intersections in 004/044 and heavier curled-grip intersections in 001/016; needs different finger geometry.",
+   "Female donor is 0-intersection clean in open-palm 004/044, but develops curled-grip intersections in 001 (Right fist: middle-ring 3, ring-pinky 40) and 016 (bar grip: middle-ring 5, ring-pinky 40 per hand).",
+   "All 117 phalanx tracks across the 4 clips are single-key; dynamic finger curl/release requires multi-key mocap."
+  ]
+ }
+}

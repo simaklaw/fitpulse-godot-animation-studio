@@ -262,6 +262,29 @@
    "dependencies": [
     "T7.43"
    ]
+  },
+  {
+   "id": "T7.46",
+   "title": "Мульти-упражненческий аудит кистей (все 4 клипа) и матрица контракта forma",
+   "status": "running",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.45"
+   ],
+   "evidence": [
+    "animation-pipeline/tools/multi_exercise_audit.py",
+    "animation-pipeline/tests/test_multi_exercise_audit.py",
+    "docs/audits/T7.46/multi_exercise_audit.json",
+    "docs/audits/T7.46/REPORT_RU.md"
+   ],
+   "limits": [
+    "Female donor is 0-intersection clean in open-palm 004/044 and left-hand 001, but shows frozen curled-grip intersections in 001 Right fist (M-R 3, R-P 40) and 016 bar grip (M-R 5, R-P 40 per hand)",
+    "Male donor has frozen intersections across all 4 clips (open palm and curled grip); needs different finger geometry",
+    "forma contract verified at 2ca7bd55: only pushup (ID 10/59) has male/female profile slots; squat is fallback-only; 016 is not pullup; 044 has no slot",
+    "T7.44 forma pilot remains blocked on second rigged Meshy body, Male hand geometry decision, and owner visual review in HTML viewer"
+   ],
+   "next_action": "Await owner visual review of T7.45 HTML viewer + decisions on second rigged Meshy body, Male/curled-grip finger geometry, and R2 secrets"
   }
  ],
  "rejected_tools": [
