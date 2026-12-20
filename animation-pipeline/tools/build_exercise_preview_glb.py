@@ -1,0 +1,339 @@
+"""T7.45 local preview builder: grafted Meshy Female (64 joints) + 4 real captured exercises.
+
+IMPORTANT (AGENTS.md #1 and #5):
+- Motion comes ONLY from the four authorized Godot 4.7 .scn captures in `assets sport/`
+  (001 Squats, 004 Push-ups, 044 Standing Oblique Twists, 016 Half Leg Raises).
+  Zero procedural keyframes, zero invented angles, zero IK patches.
+- Output GLB is written STRICTLY OUTSIDE the repository (FITPULSE_GLB_OUT or tmpdir)
+  and must NEVER be committed to git or uploaded as a public repo asset.
+- Original Meshy body vertices retain the owner's CC BY 4.0 Meshy material/textures
+  in primitive 0; grafted 5-finger Quaternius CC0 hands use a clean matte material
+  in primitive 1 so the user can inspect the real character and fingers clearly.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import math
+import os
+import struct
+import subprocess
+import tempfile
+from pathlib import Path
+
+import audit_raw_gltf_skin as raw
+from export_glb import CHUNK_BIN, CHUNK_JSON, GLB_MAGIC, align4, face_normals, pack
+from exportable_rig import quat_from_matrix
+from hand_graft import ROOT, SHA, Sandbox, require
+from hand_review import inv, mul, skin_point
+from pushup_contact import Capture, origin
+from rest_field import FieldRig
+
+CLIPS = (
+    ("001_Squats", "Приседания (001 Squats)", "AS_Calisthenics_001_*.scn"),
+    ("004_Push_ups", "Отжимания (004 Push-ups)", "AS_Calisthenics_004_*.scn"),
+    ("044_Standing_Oblique_Twists", "Наклоны/скручивания стоя (044 Oblique Twists)", "AS_Calisthenics_044_*.scn"),
+    ("016_Half_Leg_Raises", "Подъёмы ног на турнике (016 Half Leg Raises)", "AS_PullUpBar_016_*.scn"),
+)
+
+
+def load_capture(pattern: str) -> Capture:
+    scn_path, = (ROOT / "assets sport").glob(pattern)
+    cap = object.__new__(Capture)
+    cap.path = scn_path
+    data = json.loads(subprocess.check_output([
+        "node", str(Path(__file__).with_name("hand_motion.cjs")), "--pose", str(scn_path)
+    ]))
+    cap.bones = data["bones"]
+    cap.positions = data["positions"]
+    cap.rotations = {r["bone"]: r["samples"] for r in data["rotations"]}
+    cap.duration = max(rows[-1][0] for rows in cap.rotations.values())
+    cap.rest = cap.pose(None)
+    return cap
+
+
+def decompose_rigid(matrix):
+    """Return (translation, unit_quaternion, uniform_scale) with scale check."""
+    scale = [math.sqrt(matrix[k] ** 2 + matrix[k + 1] ** 2 + matrix[k + 2] ** 2) for k in (0, 4, 8)]
+    require(min(scale) > 1e-12, "singular matrix")
+    require(max(scale) - min(scale) < 1e-4, f"non-uniform scale {scale}")
+    mean = sum(scale) / 3.0
+    rot = list(matrix)
+    for col, f in zip((0, 4, 8), scale):
+        for row in range(3):
+            rot[col + row] /= f
+    q = list(quat_from_matrix(rot))
+    qlen = math.hypot(*q)
+    q = [v / qlen for v in q]
+    return list(matrix[12:15]), q, [mean] * 3
+
+
+def build_animated_glb(profile: str = "Female", fps: int = 30) -> tuple[bytes, dict]:
+    source_path = ROOT / "characters/meshy/meshy_rigged.glb"
+    require(hashlib.sha256(source_path.read_bytes()).hexdigest() == SHA, "source SHA mismatch")
+
+    model = Sandbox(profile)
+    # Use 004 Push-ups (same rest skeleton as 001 and 044) as the unified rest-fitted base
+    base_cap = load_capture("AS_Calisthenics_004_*.scn")
+    base_rig = FieldRig(model, base_cap)
+    base_rig.fit_rest(base_cap)
+
+    joints = model.doc["skins"][0]["joints"]
+    parents, _, orig_globals = raw.compute_hierarchy(model.doc)
+
+    # Build fitted rest globals matching base_rig.bind & base_rig.ibm
+    globals_bind = dict(orig_globals)
+    for j, node in enumerate(joints):
+        m = list(orig_globals[node])
+        m[12:15] = base_rig.bind[j]
+        globals_bind[node] = m
+
+    # Compact vertices from base_rig.points (rest-fitted positions) and base_rig.weights
+    used = sorted(model.used)
+    remap = {old: new for new, old in enumerate(used)}
+    points = [base_rig.points[i] for i in used]
+
+    # Split faces into primitive 0 (original Meshy textured body) and primitive 1 (grafted hands + seam)
+    orig_count = model.original_count
+    body_faces = []
+    hand_faces = []
+    for f in model.faces:
+        mapped = (remap[f[0]], remap[f[1]], remap[f[2]])
+        if f[0] < orig_count and f[1] < orig_count and f[2] < orig_count:
+            body_faces.append(mapped)
+        else:
+            hand_faces.append(mapped)
+    all_faces = body_faces + hand_faces
+    normals = face_normals(points, all_faces)
+
+    prim0_src = model.doc["meshes"][0]["primitives"][0]
+    uv_src = raw.read_accessor(model.doc, model.buffer, prim0_src["attributes"]["TEXCOORD_0"])[0]
+    uvs = [uv_src[i] if i < len(uv_src) else (0.0, 0.0) for i in used]
+
+    skin_rows = []
+    for i in used:
+        row = sorted(base_rig.weights[i].items(), key=lambda pair: -pair[1])[:4]
+        total = sum(w for _, w in row)
+        j_tuple = tuple(j for j, _ in row) + (0,) * (4 - len(row))
+        w_tuple = tuple(w / total for _, w in row) + (0.0,) * (4 - len(row))
+        skin_rows.append((j_tuple, w_tuple))
+
+    # Build node hierarchy with rest-fitted local TRS for all 64 joints
+    nodes = copy.deepcopy(model.doc["nodes"])
+    for j, node_idx in enumerate(joints):
+        pnode = parents[node_idx]
+        local_m = mul(inv(globals_bind[pnode]), globals_bind[node_idx])
+        t, q, s = decompose_rigid(local_m)
+        node = nodes[node_idx]
+        node.pop("matrix", None)
+        node["translation"] = [round(v, 8) for v in t]
+        node["rotation"] = [round(v, 8) for v in q]
+        node["scale"] = [round(v, 8) for v in s]
+
+    bin_data = bytearray()
+    views = []
+    accessors = []
+
+    def add_bytes(data: bytes, target: int | None = None) -> int:
+        align4(bin_data)
+        offset = len(bin_data)
+        bin_data.extend(data)
+        bv = {"buffer": 0, "byteOffset": offset, "byteLength": len(data)}
+        if target is not None:
+            bv["target"] = target
+        views.append(bv)
+        return len(views) - 1
+
+    def add_accessor(rows, fmt, type_name, comp, with_bounds=False, scalar=False) -> int:
+        if scalar:
+            data = struct.pack("<" + fmt * len(rows), *rows)
+            count = len(rows)
+        else:
+            data = pack(rows, fmt)
+            count = len(rows)
+        bv_idx = add_bytes(data)
+        acc = {"bufferView": bv_idx, "componentType": comp, "count": count, "type": type_name}
+        if with_bounds:
+            if scalar:
+                acc["min"] = [round(min(rows), 6)]
+                acc["max"] = [round(max(rows), 6)]
+            else:
+                dims = len(rows[0])
+                acc["min"] = [round(min(r[k] for r in rows), 6) for k in range(dims)]
+                acc["max"] = [round(max(r[k] for r in rows), 6) for k in range(dims)]
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    pos_acc = add_accessor(points, "f", "VEC3", 5126, with_bounds=True)
+    nrm_acc = add_accessor(normals, "f", "VEC3", 5126)
+    uv_acc = add_accessor(uvs, "f", "VEC2", 5126)
+    j_acc = add_accessor([r[0] for r in skin_rows], "B", "VEC4", 5121)
+    w_acc = add_accessor([r[1] for r in skin_rows], "f", "VEC4", 5126)
+    body_idx_acc = add_accessor([v for f in body_faces for v in f], "I", "SCALAR", 5125, scalar=True)
+    hand_idx_acc = add_accessor([v for f in hand_faces for v in f], "I", "SCALAR", 5125, scalar=True)
+    ibm_acc = add_accessor(base_rig.ibm, "f", "MAT4", 5126)
+
+    # Copy Meshy body CC BY 4.0 images/textures from source GLB (already in repo)
+    src_doc = model.doc
+    src_buf = model.buffer
+    images = []
+    for im in src_doc.get("images", []):
+        bv_src = src_doc["bufferViews"][im["bufferView"]]
+        off = bv_src.get("byteOffset", 0)
+        raw_img = src_buf[off:off + bv_src["byteLength"]]
+        bv_new = add_bytes(raw_img)
+        images.append({"bufferView": bv_new, "mimeType": im["mimeType"], "name": im.get("name", "img")})
+
+    materials = copy.deepcopy(src_doc.get("materials", []))
+    materials.append({
+        "name": "fitpulse_grafted_hands_skin",
+        "doubleSided": True,
+        "pbrMetallicRoughness": {
+            "baseColorFactor": [0.76, 0.59, 0.49, 1.0],
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.72,
+        },
+    })
+    hand_mat_idx = len(materials) - 1
+
+    # Bake all 4 real captured exercises as glTF animations
+    animations = []
+    clip_summaries = []
+    for clip_id, clip_label, pattern in CLIPS:
+        cap = load_capture(pattern)
+        clip_rig = FieldRig(model, cap)
+        # Preserve unified rest-fitted skeleton lengths so child bone translations stay constant
+        clip_rig.bind = base_rig.bind
+        clip_rig.ibm = base_rig.ibm
+        clip_rig.points = base_rig.points
+
+        n_frames = max(2, round(cap.duration * fps) + 1)
+        times = [min(cap.duration, i / fps) for i in range(n_frames)]
+        if abs(times[-1] - cap.duration) > 1e-4:
+            times.append(cap.duration)
+
+        hips_trans = []
+        joint_rots = [[] for _ in joints]
+        prev_q = [None] * len(joints)
+        max_fk_err = 0.0
+
+        for t in times:
+            mats, _ = clip_rig.fk(cap.pose(t))
+            G_posed = dict(globals_bind)
+            for j, node_idx in enumerate(joints):
+                G_posed[node_idx] = mul(mats[j], globals_bind[node_idx])
+
+            rebuilt = dict(globals_bind)
+            for j, node_idx in enumerate(joints):
+                pnode = parents[node_idx]
+                L = mul(inv(G_posed[pnode]), G_posed[node_idx])
+                tr, q, sc = decompose_rigid(L)
+                if prev_q[j] is not None:
+                    dot_q = sum(a * b for a, b in zip(prev_q[j], q))
+                    if dot_q < 0.0:
+                        q = [-v for v in q]
+                prev_q[j] = q
+                joint_rots[j].append(tuple(q))
+                if j == 0:
+                    hips_trans.append(tuple(tr))
+                    rebuilt[node_idx] = mul(rebuilt[pnode], raw.mat_from_trs(tr, q, sc))
+                else:
+                    rest_t = nodes[node_idx]["translation"]
+                    rebuilt[node_idx] = mul(rebuilt[pnode], raw.mat_from_trs(rest_t, q, [1.0, 1.0, 1.0]))
+                M_rec = mul(rebuilt[node_idx], base_rig.ibm[j])
+                err = max(abs(a - b) for a, b in zip(M_rec, mats[j]))
+                if err > max_fk_err:
+                    max_fk_err = err
+
+        time_acc = add_accessor(times, "f", "SCALAR", 5126, with_bounds=True, scalar=True)
+        samplers = []
+        channels = []
+
+        # Root Hips translation channel
+        tr_acc = add_accessor(hips_trans, "f", "VEC3", 5126)
+        samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": tr_acc})
+        channels.append({"sampler": len(samplers) - 1, "target": {"node": joints[0], "path": "translation"}})
+
+        # Rotation channels for all 64 joints
+        for j, node_idx in enumerate(joints):
+            q_acc = add_accessor(joint_rots[j], "f", "VEC4", 5126)
+            samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": q_acc})
+            channels.append({"sampler": len(samplers) - 1, "target": {"node": node_idx, "path": "rotation"}})
+
+        animations.append({"name": clip_label, "channels": channels, "samplers": samplers})
+        clip_summaries.append({
+            "id": clip_id,
+            "name": clip_label,
+            "source_file": cap.path.name,
+            "duration_s": round(cap.duration, 4),
+            "frames": len(times),
+            "channels": len(channels),
+            "max_fk_matrix_error": float(format(max_fk_err, ".3g")),
+        })
+
+    align4(bin_data)
+    attrs = {"POSITION": pos_acc, "NORMAL": nrm_acc, "TEXCOORD_0": uv_acc, "JOINTS_0": j_acc, "WEIGHTS_0": w_acc}
+    gltf = {
+        "asset": {"generator": "fitpulse T7.45 local exercise preview (stdlib)", "version": "2.0"},
+        "scene": 0,
+        "scenes": copy.deepcopy(src_doc.get("scenes", [{"nodes": [25]}])),
+        "nodes": nodes,
+        "meshes": [{
+            "name": "char1_grafted_exercises",
+            "primitives": [
+                {"attributes": attrs, "indices": body_idx_acc, "material": 0, "mode": 4},
+                {"attributes": attrs, "indices": hand_idx_acc, "material": hand_mat_idx, "mode": 4},
+            ],
+        }],
+        "materials": materials,
+        "textures": copy.deepcopy(src_doc.get("textures", [])),
+        "samplers": copy.deepcopy(src_doc.get("samplers", [])),
+        "images": images,
+        "skins": [{
+            "name": src_doc["skins"][0].get("name", "Armature"),
+            "inverseBindMatrices": ibm_acc,
+            "joints": list(joints),
+        }],
+        "animations": animations,
+        "accessors": accessors,
+        "bufferViews": views,
+        "buffers": [{"byteLength": len(bin_data)}],
+    }
+    json_bytes = json.dumps(gltf, separators=(",", ":")).encode()
+    while len(json_bytes) % 4:
+        json_bytes += b" "
+    total = 12 + 8 + len(json_bytes) + 8 + len(bin_data)
+    glb = struct.pack("<III", GLB_MAGIC, 2, total)
+    glb += struct.pack("<II", len(json_bytes), CHUNK_JSON) + json_bytes
+    glb += struct.pack("<II", len(bin_data), CHUNK_BIN) + bytes(bin_data)
+    stats = {
+        "donor": profile,
+        "vertices": len(points),
+        "body_triangles": len(body_faces),
+        "hand_triangles": len(hand_faces),
+        "joints": len(joints),
+        "bytes": len(glb),
+        "sha256": hashlib.sha256(glb).hexdigest(),
+        "clips": clip_summaries,
+    }
+    return glb, stats
+
+
+def write_animated_glb(profile: str = "Female") -> tuple[str, dict]:
+    out_dir = os.environ.get("FITPULSE_GLB_OUT") or tempfile.gettempdir()
+    real_out = os.path.realpath(out_dir)
+    real_root = os.path.realpath(str(ROOT))
+    require(real_out != real_root and not real_out.startswith(real_root + os.sep),
+            "Animated preview GLB must live outside the repository (AGENTS.md #5)")
+    glb, stats = build_animated_glb(profile)
+    path = os.path.join(out_dir, f"fitpulse_meshy_hands_{profile.lower()}_exercises.glb")
+    with open(path, "wb") as handle:
+        handle.write(glb)
+    return path, stats
+
+
+if __name__ == "__main__":
+    out_path, info = write_animated_glb("Female")
+    print(out_path)
+    print(json.dumps(info, ensure_ascii=False, indent=2))

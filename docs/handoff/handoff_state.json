@@ -238,6 +238,30 @@
     "human_approved ставит только владелец."
    ],
    "next_action": "Сверить контракт на актуальном SHA forma; MP4+PNG по существующим путям, SHA-256, 12 кадров, цикл, проверка на Android; публикация только после визуального одобрения владельца."
+  },
+  {
+   "id": "T7.45",
+   "title": "HTML 3D Viewer настоящей Meshy и экспериментальной Female GLB",
+   "status": "running",
+   "evidence": [
+    "docs/viewer/index.html",
+    "animation-pipeline/tools/build_exercise_preview_glb.py",
+    "animation-pipeline/tools/serve_viewer.cjs",
+    "docs/audits/T7.45/model_audit.json",
+    "docs/audits/T7.45/REPORT_RU.md"
+   ],
+   "limits": [
+    "Local 4-exercise preview GLB (Squats, Push-ups, Oblique Twists, Half Leg Raises) is built outside git in tmp and served by serve_viewer.cjs; never committed (AGENTS.md #5)",
+    "Corrected bone-local LBS normal audit: 0.243% (675/278118) crease flips in 004 mid and 0.523% (1455/278118) in 001 mid; earlier 45906 count was a world-space tilt measurement bug",
+    "All 117 phalanx tracks in the 4 captured clips are single-key; dynamic finger curl needs mocap with multi-key phalanx tracks",
+    "GitHub Pages needs owner activation (/docs); public loading of experimental/exercise GLB needs R2 HTTPS URL"
+   ],
+   "next_action": "Owner inspects real exercises in http://127.0.0.1:3456/docs/viewer/ (clean mobile UI, 4 real exercises + 5-finger hands) and gives visual feedback",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.43"
+   ]
   }
  ],
  "rejected_tools": [
