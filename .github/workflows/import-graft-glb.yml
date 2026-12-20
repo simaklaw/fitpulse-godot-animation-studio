@@ -1,0 +1,161 @@
+name: Import Grafted Hand GLB (Blender 5.0.1 + Godot 4.7.2)
+
+on:
+  push:
+    branches:
+      - assist/T7.43-import-workflow-enable
+    paths:
+      - ".github/workflows/import-graft-glb.yml"
+      - "animation-pipeline/tools/**"
+      - "docs/audits/T7.43/export_report.json"
+      - "characters/meshy/meshy_rigged.glb"
+      - "characters/quaternius/**"
+  workflow_dispatch:
+    inputs:
+      publish_r2:
+        description: "Publish the verified GLB to Cloudflare R2 (requires all four R2 secrets)"
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t743-import-graft-glb
+  cancel-in-progress: false
+
+jobs:
+  import-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Rebuild deterministic GLB and verify round-trip
+        env:
+          FITPULSE_GLB_OUT: /tmp/fitpulse-glb
+        run: |
+          set -euo pipefail
+          mkdir -p "$FITPULSE_GLB_OUT"
+          git show HEAD:docs/audits/T7.43/export_report.json > /tmp/expected-export-report.json
+          sha256sum characters/meshy/meshy_rigged.glb | tee /tmp/production-source-before.txt
+          PYTHONPATH=animation-pipeline/tools python3 -B animation-pipeline/tools/verify_export.py
+          test -s /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb
+          sha256sum /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb | tee /tmp/glb-sha256.txt
+          python3 - <<'PY'
+          import json, pathlib
+          expected = json.loads(pathlib.Path("/tmp/expected-export-report.json").read_text())
+          actual = json.loads(pathlib.Path("docs/audits/T7.43/export_report.json").read_text())
+          assert actual["glb_sha256"] == expected["glb_sha256"], (actual["glb_sha256"], expected["glb_sha256"])
+          assert actual["glb_bytes"] == expected["glb_bytes"], (actual["glb_bytes"], expected["glb_bytes"])
+          assert actual["glb_sha256"] == "c0a85e7daf1778eabe80d00fb2810350864f8f40904d6e8a9f8827c7382829d3"
+          assert actual["glb_bytes"] == 11295700
+          assert actual["embedded_images"] == 0 and actual["embedded_animations"] == 0
+          print("T7.43 deterministic GLB rebuild: PASS")
+          PY
+          test -z "$(git status --porcelain -- '*.glb')"
+
+      - name: Install Blender 5.0.1
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-all-errors \
+            "https://download.blender.org/release/Blender5.0/blender-5.0.1-linux-x64.tar.xz" \
+            -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version | tee /tmp/blender-version.txt
+
+      - name: Blender 5.0.1 headless import
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender --background \
+            --python animation-pipeline/tools/blender_import_check.py -- \
+            /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb \
+            2>&1 | tee /tmp/blender-import.txt
+
+      - name: Install Godot 4.7.2
+        run: |
+          set -euo pipefail
+          version="4.7.2-stable"
+          if ! curl -fL --retry 3 --retry-all-errors \
+            "https://downloads.godotengine.org/?version=4.7.2&flavor=stable&slug=linux.x86_64.zip&platform=linux.64" \
+            -o /tmp/godot.zip; then
+            curl -fL --retry 3 --retry-all-errors \
+              "https://github.com/godotengine/godot-builds/releases/download/${version}/Godot_v${version}_linux.x86_64.zip" \
+              -o /tmp/godot.zip
+          fi
+          mkdir -p /tmp/godot
+          unzip -oq /tmp/godot.zip -d /tmp/godot
+          find /tmp/godot -maxdepth 2 -type f -iname "godot*" -exec chmod +x {} +
+          godot_bin="$(find /tmp/godot -maxdepth 2 -type f -iname "godot*" -print -quit)"
+          test -n "$godot_bin"
+          "$godot_bin" --version | tee /tmp/godot-version.txt
+          echo "$godot_bin" > /tmp/godot-bin-path.txt
+
+      - name: Godot 4.7.2 headless import
+        run: |
+          set -euo pipefail
+          godot_bin="$(cat /tmp/godot-bin-path.txt)"
+          "$godot_bin" --headless --path "$GITHUB_WORKSPACE" \
+            --script res://animation-pipeline/tools/godot_import_check.gd -- \
+            /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb \
+            2>&1 | tee /tmp/godot-import.txt
+
+      - name: Publish GLB to Cloudflare R2 (optional)
+        if: ${{ inputs.publish_r2 == true }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${R2_ACCOUNT_ID:-}" ] || [ -z "${R2_BUCKET:-}" ] || \
+             [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SECRET_ACCESS_KEY:-}" ]; then
+            echo "R2 publish not performed: all four repository secrets are required." | tee /tmp/r2-publish.txt
+            echo "::notice::R2 secrets are incomplete; verified GLB remains in the temporary runner only."
+            exit 0
+          fi
+          python3 -m pip install --disable-pip-version-check "awscli>=1.34,<2"
+          aws s3 cp /tmp/fitpulse-glb/fitpulse_meshy_hands_female.glb \
+            "s3://${R2_BUCKET}/meshy/fitpulse_meshy_hands_female.glb" \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" \
+            --only-show-errors
+          echo "Published verified Female graft GLB to R2 key meshy/fitpulse_meshy_hands_female.glb." | tee /tmp/r2-publish.txt
+
+      - name: Confirm production GLB remains unchanged
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -f /tmp/production-source-before.txt ]; then
+            sha256sum characters/meshy/meshy_rigged.glb | tee /tmp/production-source-after.txt
+            diff -u /tmp/production-source-before.txt /tmp/production-source-after.txt
+          fi
+          printf "R2 publish not requested.\n" > /tmp/r2-publish.txt
+
+      - name: Upload import reports (never upload the GLB)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t743-grafted-hand-import-reports
+          path: |
+            docs/audits/T7.43/export_report.json
+            /tmp/production-source-before.txt
+            /tmp/production-source-after.txt
+            /tmp/glb-sha256.txt
+            /tmp/blender-version.txt
+            /tmp/blender-import.txt
+            /tmp/godot-version.txt
+            /tmp/godot-import.txt
+            /tmp/r2-publish.txt
+          if-no-files-found: warn
+          retention-days: 30
