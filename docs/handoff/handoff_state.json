@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "updated": "2026-12-20",
+  "objective": "Независимо анимируемые кисти с пятью пальцами на копии Meshy, проверенные на реальных упражнениях и по контракту forma, без изменений production.",
+  "base_commit": "519cc6e",
+  "base_branch": "agent-a/T7.38-rest-field",
+  "base_pr": 76,
+  "source_glb": "characters/meshy/meshy_rigged.glb",
+  "source_glb_sha256": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+  "environment": {
+    "python_min": "3.11",
+    "node_min": "22.15 (node:zlib zstdDecompressSync)",
+    "ci": "existing validate-exercise-catalog workflow, python -m unittest discover -s animation-pipeline/tests"
+  },
+  "capture_scenes": {
+    "001": "Squats", "004": "Push_ups", "016": "Half Leg Raises (НЕ pullup)", "044": "Standing Oblique Twists"
+  },
+  "stages": [
+    {
+      "id": "T7.34", "title": "Raw glTF аудит кистей Meshy", "status": "verified",
+      "pr": 72, "commit": "0e8fc28", "dependencies": [],
+      "evidence": ["docs/audits/T7.34_RAW_GLTF_HAND_AUDIT.md", "docs/audits/t734_raw_gltf_hand_audit.json"],
+      "limits": ["Первоначальный классификатор fused_mitten_detected ненадёжен; актуальна валидация замыканий из T7.35.", "Причина величины Blender tail импортом не проверялась."],
+      "next_action": ""
+    },
+    {
+      "id": "T7.35", "title": "Пересадка кистей Quaternius CC0 в памяти", "status": "verified",
+      "pr": 73, "commit": "55516c1", "dependencies": ["T7.34"],
+      "evidence": ["docs/audits/T7.35/README.md", "docs/audits/T7.35/Male.json", "docs/audits/T7.35/Female.json"],
+      "limits": ["Только в памяти, экспорт GLB не сериализуется.", "117 треков фаланг одноключевые: нет движения пальцев во времени.", "UV/материалы шва не решены.", "Нет гарантии отсутствия самопересечений."],
+      "next_action": ""
+    },
+    {
+      "id": "T7.36", "title": "Контакт при отжиманиях 004", "status": "verified",
+      "pr": 74, "commit": "e404ea3", "dependencies": ["T7.35"],
+      "evidence": ["docs/audits/T7.36/README.md", "docs/audits/T7.36/contact.json"],
+      "limits": ["Только рука и клип 004.", "Плоскость опоры диагностическая, а не физический пол."],
+      "next_action": ""
+    },
+    {
+      "id": "T7.37", "title": "Полная FK-передача на пропорции Meshy", "status": "verified",
+      "pr": 75, "commit": "f3ea966", "dependencies": ["T7.36"],
+      "evidence": ["docs/audits/T7.37/README.md", "docs/audits/T7.37/fk.json"],
+      "limits": ["Взвешенное смещение вершин давало 243/192 разворота нормалей; исправлено в T7.38.", "Только упражнение 004."],
+      "next_action": ""
+    },
+    {
+      "id": "T7.38", "title": "Пространственное поле rest-позы и измерение опоры", "status": "verified",
+      "pr": 76, "commit": "519cc6e", "dependencies": ["T7.37"],
+      "evidence": ["docs/audits/T7.38/README.md", "docs/audits/T7.38/field.json", "docs/audits/T7.38/field.png", "https://github.com/simaklaw/fitpulse-godot-animation-studio/actions/runs/50585266749"],
+      "limits": ["0 разворотов нормалей в rest не исключает пересечений в движении.", "Правая стопа на 10.83–16.19 мм выше диагностической плоскости.", "Поле задано в метрах для конкретной исходной Meshy.", "Оба донора — одно тело, не два профиля forma."],
+      "next_action": ""
+    },
+    {
+      "id": "T7.39", "title": "QA-позы независимого сгибания пальцев", "status": "rejected",
+      "pr": 77, "commit": "a501ab9", "dependencies": ["T7.38"],
+      "evidence": ["https://github.com/simaklaw/fitpulse-godot-animation-studio/actions/runs/50588323517"],
+      "limits": ["ОТВЕРГНУТ как доказательство: углы задавались вручную, только левая кисть одного донора, включён концевой узел, исключены межпальцевые рёбра, расстояние мерялось между вершинами, а не поверхностями.", "CI упал на сравнении пикселей PNG; причина не локализована.", "Не повторять этот подход; правильная проверка — T7.41."],
+      "next_action": "Оставить PR открытым как историю, базу от него не брать."
+    },
+    {
+      "id": "T7.40", "title": "Комплект передачи и самопроверка", "status": "running",
+      "pr": null, "commit": null, "dependencies": ["T7.38"],
+      "evidence": ["docs/handoff/START_HERE_RU.md", "docs/handoff/handoff_state.json", "animation-pipeline/tools/handoff_check.py"],
+      "limits": ["Алгоритмы деформации не меняются на этом этапе."],
+      "next_action": "Завершить тесты handoff_check, чистую проверку и открыть Draft PR поверх ветки T7.38."
+    },
+    {
+      "id": "T7.41", "title": "Независимость пяти пальцев без синтетического движения", "status": "pending",
+      "pr": null, "commit": null, "dependencies": ["T7.40"],
+      "evidence": [],
+      "limits": ["Динамика пальцев во времени заблокирована: нет разрешённого mocap с изменяющимися каналами фаланг. Статика и изоляция весов проверяются независимо."],
+      "next_action": "Обе руки, оба донора: области пальцев из геометрии; разделять 3 фаланги и концевой узел; все межпальцевые рёбра и шов; пересечения треугольник-треугольник; локализовать недетерминизм PNG из T7.39 без ослабления сравнений."
+    },
+    {
+      "id": "T7.42", "title": "Опора и асимметрия правой стопы", "status": "pending",
+      "pr": null, "commit": null, "dependencies": ["T7.41"],
+      "evidence": [],
+      "limits": ["Не подгонять пол по кадрам и не двигать поверхность ради красивой цифры."],
+      "next_action": "Палитра->узел строго через skin.joints; раздельный вклад формы, bind и весов; менять одну локализованную причину; все 68 отсчётов 004 на одной фиксированной плоскости."
+    },
+    {
+      "id": "T7.43", "title": "Экспортируемая копия и реальный импорт", "status": "pending",
+      "pr": null, "commit": null, "dependencies": ["T7.42"],
+      "evidence": [],
+      "limits": ["Промежуточные GLB — только R2, не в git.", "Текущий Godot smoke в CI экспериментальную сетку не импортирует."],
+      "next_action": "Согласованные TRS/skin/IBM/нормали/UV/материалы/шов; round-trip матриц; Blender 5.0.1 и Godot 4.7.x; сравнение деформированных вершин с эталоном."
+    },
+    {
+      "id": "T7.44", "title": "Пилот pushup по контракту forma", "status": "pending",
+      "pr": null, "commit": null, "dependencies": ["T7.43"],
+      "evidence": [],
+      "limits": ["Только pushup -> push up (ID 10/59). 016 не является pullup.", "Нужны два настоящих профиля, логику forma не трогать.", "human_approved ставит только владелец."],
+      "next_action": "Сверить контракт на актуальном SHA forma; MP4+PNG по существующим путям, SHA-256, 12 кадров, цикл, проверка на Android; публикация только после визуального одобрения владельца."
+    }
+  ],
+  "rejected_tools": [
+    {"name": "voyager-so/physika", "reason": "Rigid-body физика Blender, нет рига/скиннинга; не решает задачу кистей."},
+    {"name": "chekusu/yomado", "reason": "Только macOS; окружение проекта — Android."},
+    {"name": "MaxLiu22/Motion2MixamoRig", "reason": "NOTICE: GVHMR и SMPL-X non-commercial; генерация движения запрещена правилом 1 AGENTS.md."},
+    {"name": "wrong-nebula/sculta", "reason": "Риг/скиннинг отсутствуют в ядре (ROADMAP). Используются только методики clearance/section как образец для T7.41."},
+    {"name": "wheresryan22/anatomy", "reason": "SVG-объяснения, не анатомия тела; скилл Claude Code не исполняется в DSH. Используются только принципы подписанных схем."},
+    {"name": "EL4CTEO/rust-blender-mcp", "reason": "Нужен настольный Blender; на телефоне недоступен. Переоценка только на T7.43 отдельным решением владельца."},
+    {"name": "Список X из 16 репозиториев (Hunyuan3D, TRELLIS, UniRig, MDM и др.)", "reason": "Генерация мешей/движения и авто-ребind запрещены правилами проекта; остальное вне конвейера Godot->forma."},
+    {"name": "Adjustable Mannequin / Male 02 (PR #65/#66)", "reason": "30 костей пальцев подтверждены аудитом, но лицензия не подтверждена; в приложение не переносить."},
+    {"name": "Graphify-Labs/graphify", "reason": "Не отклонён и не принят: требуется измеряемый спайк против context-mode (см. START_HERE_RU.md). Решение фиксируется цифрами, а не мнением."}
+  ],
+  "unverified_inputs": [
+    {"name": "Assets human.zip", "size_bytes": 883143989, "sha256_prefix": "ca96f292", "reason": "В текущей среде нет читаемого пути к файлу; содержимое не проверено и не тождественно PR #65."}
+  ],
+  "stop_rules": [
+    "После 2 неудачных исправлений одного дефекта — СТОП и вопрос владельцу.",
+    "Не ослаблять тесты и не перегенерировать эталоны ради зелёного CI.",
+    "Не менять production GLB и не коммитить лицензионные исходники.",
+    "Одна задача = одна ветка = один Draft PR; без merge и push в main."
+  ]
+}
