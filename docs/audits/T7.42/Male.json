@@ -1,0 +1,76 @@
+{
+ "summary": {
+  "donor": "Male",
+  "findings": [
+   "Left: bind->fitted stretch 1.4834, fitted->posed stretch 3.6068",
+   "Right: bind->fitted stretch 1.5351, fitted->posed stretch 3.5505"
+  ]
+ },
+ "detail": {
+  "donor": "Male",
+  "hands": {
+   "Left": {
+    "max_edge_stretch_bind_to_fitted": 1.4834,
+    "max_edge_stretch_fitted_to_posed": 3.6068,
+    "digits": {
+     "thumb": {
+      "vertices": 270,
+      "travel_mm_p50": 117.61,
+      "travel_mm_max": 157.02
+     },
+     "index": {
+      "vertices": 179,
+      "travel_mm_p50": 204.35,
+      "travel_mm_max": 239.29
+     },
+     "middle": {
+      "vertices": 181,
+      "travel_mm_p50": 205.67,
+      "travel_mm_max": 250.71
+     },
+     "ring": {
+      "vertices": 169,
+      "travel_mm_p50": 198.91,
+      "travel_mm_max": 241.17
+     },
+     "pinky": {
+      "vertices": 190,
+      "travel_mm_p50": 173.51,
+      "travel_mm_max": 208.78
+     }
+    }
+   },
+   "Right": {
+    "max_edge_stretch_bind_to_fitted": 1.5351,
+    "max_edge_stretch_fitted_to_posed": 3.5505,
+    "digits": {
+     "thumb": {
+      "vertices": 270,
+      "travel_mm_p50": 117.47,
+      "travel_mm_max": 156.51
+     },
+     "index": {
+      "vertices": 179,
+      "travel_mm_p50": 204.35,
+      "travel_mm_max": 239.29
+     },
+     "middle": {
+      "vertices": 181,
+      "travel_mm_p50": 205.67,
+      "travel_mm_max": 250.71
+     },
+     "ring": {
+      "vertices": 169,
+      "travel_mm_p50": 198.91,
+      "travel_mm_max": 241.17
+     },
+     "pinky": {
+      "vertices": 190,
+      "travel_mm_p50": 173.51,
+      "travel_mm_max": 208.78
+     }
+    }
+   }
+  }
+ }
+}
