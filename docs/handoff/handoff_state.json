@@ -210,13 +210,15 @@
     "docs/audits/T7.43/Male.json",
     "docs/audits/T7.43/Female.json",
     "docs/audits/T7.43/export_report.json",
-    "docs/audits/T7.43/workflow/import-graft-glb.yml"
+    "docs/audits/T7.43/workflow/import-graft-glb.yml",
+    "docs/audits/T7.43/export_audit.json"
    ],
    "limits": [
     "Stage 1 rebind rejected with proof (defect is donor hand shape; Male geometry needs owner decision)",
     "Stage 2: Female GLB serialized outside repo (sha256 c0a85e7d..., 11295700 bytes), round-trip verified; canonical float formatting makes builds byte-stable between Python 3.11/3.14",
     "Stage 3: Blender 5.0.1/Godot 4.7 import + optional R2 publish workflow template prepared; gh secret list is empty and the agent token lacks workflow scope, so the owner must copy the template into .github/workflows and optionally add R2 secrets",
-    "Hand ships flat material + corner UV; production photo texture is not embedded"
+    "Hand ships flat material + corner UV; production photo texture is not embedded",
+    "Exported-GLB digit audit passes on serialized bytes (0 intersections, all phalanges drive, bind pose); temporal finger motion still blocked by single-key mocap"
    ],
    "next_action": "Owner: copy docs/audits/T7.43/workflow/import-graft-glb.yml to .github/workflows/, optionally add R2 secrets, run Import Grafted Hand GLB; agent then verifies artefact reports before T7.44"
   },
