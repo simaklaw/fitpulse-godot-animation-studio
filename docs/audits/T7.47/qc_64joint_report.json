@@ -1,0 +1,390 @@
+{
+ "schema": "T7.47 64-joint QC v1",
+ "production_glb_sha256": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+ "bone_map": "animation-pipeline/reports/meshy_64joint_bone_map.json",
+ "bind_glb_sha256": "c0a85e7daf1778eabe80d00fb2810350864f8f40904d6e8a9f8827c7382829d3",
+ "verdict": "PASS",
+ "bind_female_64joint": {
+  "verdict": "PASS",
+  "bytes": 11295700,
+  "gates": [
+   {
+    "name": "skins==1",
+    "pass": true,
+    "value": 1
+   },
+   {
+    "name": "joints==64",
+    "pass": true,
+    "value": 64
+   },
+   {
+    "name": "joint_names==bone_map",
+    "pass": true,
+    "value": []
+   },
+   {
+    "name": "bind_closure<1e-4",
+    "pass": true,
+    "value": 4.66e-07
+   },
+   {
+    "name": "rest_hips_y_[0.6,1.2]m",
+    "pass": true,
+    "value": 0.9294
+   },
+   {
+    "name": "animations==0",
+    "pass": true,
+    "value": 0
+   }
+  ],
+  "clips": {}
+ },
+ "exercises_female_64joint": {
+  "verdict": "PASS",
+  "bytes": 35793840,
+  "gates": [
+   {
+    "name": "skins==1",
+    "pass": true,
+    "value": 1
+   },
+   {
+    "name": "joints==64",
+    "pass": true,
+    "value": 64
+   },
+   {
+    "name": "joint_names==bone_map",
+    "pass": true,
+    "value": []
+   },
+   {
+    "name": "bind_closure<1e-4",
+    "pass": true,
+    "value": 3e-06
+   },
+   {
+    "name": "rest_hips_y_[0.6,1.2]m",
+    "pass": true,
+    "value": 0.9294
+   },
+   {
+    "name": "animations==4",
+    "pass": true,
+    "value": 4
+   }
+  ],
+  "clips": {
+   "Приседания (001 Squats)": {
+    "verdict": "PASS",
+    "gates": [
+     {
+      "name": "no_running_clip",
+      "pass": true,
+      "value": "Приседания (001 Squats)"
+     },
+     {
+      "name": "rot==all_64_joints",
+      "pass": true,
+      "value": 64
+     },
+     {
+      "name": "trans_only_Hips",
+      "pass": true,
+      "value": [
+       "Hips"
+      ]
+     },
+     {
+      "name": "no_scale_channels",
+      "pass": true,
+      "value": 0
+     },
+     {
+      "name": "finite_keys",
+      "pass": true,
+      "value": true
+     },
+     {
+      "name": "unit_quaternions",
+      "pass": true,
+      "value": true
+     },
+     {
+      "name": "quat_hemisphere_continuous",
+      "pass": true,
+      "value": 0.9969
+     },
+     {
+      "name": "hips_min_y_in_envelope",
+      "pass": true,
+      "value": 0.4413
+     },
+     {
+      "name": "hips_max_y_in_envelope",
+      "pass": true,
+      "value": 0.9126
+     },
+     {
+      "name": "hips_amp_in_envelope",
+      "pass": true,
+      "value": 0.4713
+     },
+     {
+      "name": "hips_max_step<0.30m",
+      "pass": true,
+      "value": 0.0383
+     },
+     {
+      "name": "loop_seam_pos<5mm",
+      "pass": true,
+      "value": 0.0
+     }
+    ],
+    "metrics": {
+     "duration_s": 1.5833,
+     "loop_seam_rot_deg": 0.04,
+     "loop_seam_pos_mm": 0.0,
+     "min_quat_dot": 0.9969,
+     "hips_y_min_m": 0.4413,
+     "hips_y_max_m": 0.9126,
+     "hips_amp_m": 0.4713,
+     "hips_max_step_m": 0.0383
+    }
+   },
+   "Отжимания (004 Push-ups)": {
+    "verdict": "PASS",
+    "gates": [
+     {
+      "name": "no_running_clip",
+      "pass": true,
+      "value": "Отжимания (004 Push-ups)"
+     },
+     {
+      "name": "rot==all_64_joints",
+      "pass": true,
+      "value": 64
+     },
+     {
+      "name": "trans_only_Hips",
+      "pass": true,
+      "value": [
+       "Hips"
+      ]
+     },
+     {
+      "name": "no_scale_channels",
+      "pass": true,
+      "value": 0
+     },
+     {
+      "name": "finite_keys",
+      "pass": true,
+      "value": true
+     },
+     {
+      "name": "unit_quaternions",
+      "pass": true,
+      "value": true
+     },
+     {
+      "name": "quat_hemisphere_continuous",
+      "pass": true,
+      "value": 0.999
+     },
+     {
+      "name": "hips_min_y_in_envelope",
+      "pass": true,
+      "value": 0.1193
+     },
+     {
+      "name": "hips_max_y_in_envelope",
+      "pass": true,
+      "value": 0.4411
+     },
+     {
+      "name": "hips_amp_in_envelope",
+      "pass": true,
+      "value": 0.3217
+     },
+     {
+      "name": "hips_max_step<0.30m",
+      "pass": true,
+      "value": 0.0148
+     },
+     {
+      "name": "loop_seam_pos<5mm",
+      "pass": true,
+      "value": 0.0
+     }
+    ],
+    "metrics": {
+     "duration_s": 2.2333,
+     "loop_seam_rot_deg": 0.041,
+     "loop_seam_pos_mm": 0.0,
+     "min_quat_dot": 0.999,
+     "hips_y_min_m": 0.1193,
+     "hips_y_max_m": 0.4411,
+     "hips_amp_m": 0.3217,
+     "hips_max_step_m": 0.0148
+    }
+   },
+   "Наклоны/скручивания стоя (044 Oblique Twists)": {
+    "verdict": "PASS",
+    "gates": [
+     {
+      "name": "no_running_clip",
+      "pass": true,
+      "value": "Наклоны/скручивания стоя (044 Oblique Twists)"
+     },
+     {
+      "name": "rot==all_64_joints",
+      "pass": true,
+      "value": 64
+     },
+     {
+      "name": "trans_only_Hips",
+      "pass": true,
+      "value": [
+       "Hips"
+      ]
+     },
+     {
+      "name": "no_scale_channels",
+      "pass": true,
+      "value": 0
+     },
+     {
+      "name": "finite_keys",
+      "pass": true,
+      "value": true
+     },
+     {
+      "name": "unit_quaternions",
+      "pass": true,
+      "value": true
+     },
+     {
+      "name": "quat_hemisphere_continuous",
+      "pass": true,
+      "value": 0.9964
+     },
+     {
+      "name": "hips_min_y_in_envelope",
+      "pass": true,
+      "value": 0.9256
+     },
+     {
+      "name": "hips_max_y_in_envelope",
+      "pass": true,
+      "value": 0.9294
+     },
+     {
+      "name": "hips_amp_in_envelope",
+      "pass": true,
+      "value": 0.0039
+     },
+     {
+      "name": "hips_max_step<0.30m",
+      "pass": true,
+      "value": 0.0055
+     },
+     {
+      "name": "loop_seam_pos<5mm",
+      "pass": true,
+      "value": 0.0
+     }
+    ],
+    "metrics": {
+     "duration_s": 3.45,
+     "loop_seam_rot_deg": 5.895,
+     "loop_seam_pos_mm": 0.0,
+     "min_quat_dot": 0.9964,
+     "hips_y_min_m": 0.9256,
+     "hips_y_max_m": 0.9294,
+     "hips_amp_m": 0.0039,
+     "hips_max_step_m": 0.0055
+    }
+   },
+   "Подъёмы ног на турнике (016 Half Leg Raises)": {
+    "verdict": "PASS",
+    "gates": [
+     {
+      "name": "no_running_clip",
+      "pass": true,
+      "value": "Подъёмы ног на турнике (016 Half Leg Raises)"
+     },
+     {
+      "name": "rot==all_64_joints",
+      "pass": true,
+      "value": 64
+     },
+     {
+      "name": "trans_only_Hips",
+      "pass": true,
+      "value": [
+       "Hips"
+      ]
+     },
+     {
+      "name": "no_scale_channels",
+      "pass": true,
+      "value": 0
+     },
+     {
+      "name": "finite_keys",
+      "pass": true,
+      "value": true
+     },
+     {
+      "name": "unit_quaternions",
+      "pass": true,
+      "value": true
+     },
+     {
+      "name": "quat_hemisphere_continuous",
+      "pass": true,
+      "value": 0.9995
+     },
+     {
+      "name": "hips_min_y_in_envelope",
+      "pass": true,
+      "value": 1.0459
+     },
+     {
+      "name": "hips_max_y_in_envelope",
+      "pass": true,
+      "value": 1.0893
+     },
+     {
+      "name": "hips_amp_in_envelope",
+      "pass": true,
+      "value": 0.0434
+     },
+     {
+      "name": "hips_max_step<0.30m",
+      "pass": true,
+      "value": 0.0022
+     },
+     {
+      "name": "loop_seam_pos<5mm",
+      "pass": true,
+      "value": 0.0
+     }
+    ],
+    "metrics": {
+     "duration_s": 3.0667,
+     "loop_seam_rot_deg": 0.039,
+     "loop_seam_pos_mm": 0.0,
+     "min_quat_dot": 0.9995,
+     "hips_y_min_m": 1.0459,
+     "hips_y_max_m": 1.0893,
+     "hips_amp_m": 0.0434,
+     "hips_max_step_m": 0.0022
+    }
+   }
+  }
+ }
+}

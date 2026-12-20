@@ -141,9 +141,9 @@
   {
    "id": "T7.40",
    "title": "Комплект передачи и самопроверка",
-   "status": "running",
-   "pr": null,
-   "commit": null,
+   "status": "verified",
+   "pr": 78,
+   "commit": "fbb4ba6",
    "dependencies": [
     "T7.38"
    ],
@@ -155,14 +155,14 @@
    "limits": [
     "Алгоритмы деформации не меняются на этом этапе."
    ],
-   "next_action": "Завершить тесты handoff_check, чистую проверку и открыть Draft PR поверх ветки T7.38."
+   "next_action": ""
   },
   {
    "id": "T7.41",
    "title": "Независимость пяти пальцев без синтетического движения",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 79,
+   "commit": "f6e7e56",
    "dependencies": [
     "T7.40"
    ],
@@ -175,14 +175,14 @@
     "Local hand_review replay collapses metacarpal translations (54 ring-pinky intersections) - diagnostic only",
     "Temporal finger articulation stays blocked: 117 phalanx tracks single-key"
    ],
-   "next_action": "Обе руки, оба донора: области пальцев из геометрии; разделять 3 фаланги и концевой узел; все межпальцевые рёбра и шов; пересечения треугольник-треугольник; локализовать недетерминизм PNG из T7.39 без ослабления сравнений."
+   "next_action": ""
   },
   {
    "id": "T7.42",
    "title": "Опора и асимметрия правой стопы",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 80,
+   "commit": "d57b040",
    "dependencies": [
     "T7.41"
    ],
@@ -195,14 +195,14 @@
     "Male scale .90 experiment rejected: bind clearance +12% but posed intersections 24->77/80",
     "No second rigged Meshy body: meshy_textured.glb has skins=0, 464k tris; real forma profiles need an owner auto-rigged body"
    ],
-   "next_action": "Палитра->узел строго через skin.joints; раздельный вклад формы, bind и весов; менять одну локализованную причину; все 68 отсчётов 004 на одной фиксированной плоскости."
+   "next_action": ""
   },
   {
    "id": "T7.43",
    "title": "Экспортируемая копия и реальный импорт",
-   "status": "running",
-   "pr": null,
-   "commit": null,
+   "status": "verified",
+   "pr": 84,
+   "commit": "3ab8359",
    "dependencies": [
     "T7.42"
    ],
@@ -210,8 +210,9 @@
     "docs/audits/T7.43/Male.json",
     "docs/audits/T7.43/Female.json",
     "docs/audits/T7.43/export_report.json",
+    "docs/audits/T7.43/export_audit.json",
     "docs/audits/T7.43/workflow/import-graft-glb.yml",
-    "docs/audits/T7.43/export_audit.json"
+    "https://github.com/simaklaw/fitpulse-godot-animation-studio/actions/runs/50600864150"
    ],
    "limits": [
     "Stage 1 rebind rejected with proof (defect is donor hand shape; Male geometry needs owner decision)",
@@ -220,7 +221,7 @@
     "Hand ships flat material + corner UV; production photo texture is not embedded",
     "Exported-GLB digit audit passes on serialized bytes (0 intersections, all phalanges drive, bind pose); temporal finger motion still blocked by single-key mocap"
    ],
-   "next_action": "Owner: copy docs/audits/T7.43/workflow/import-graft-glb.yml to .github/workflows/, optionally add R2 secrets, run Import Grafted Hand GLB; agent then verifies artefact reports before T7.44"
+   "next_action": "Optional R2 publish once R2 secrets are added to GitHub repository."
   },
   {
    "id": "T7.44",
@@ -229,7 +230,9 @@
    "pr": null,
    "commit": null,
    "dependencies": [
-    "T7.43"
+    "T7.43",
+    "T7.46",
+    "T7.47"
    ],
    "evidence": [],
    "limits": [
@@ -242,7 +245,7 @@
   {
    "id": "T7.45",
    "title": "HTML 3D Viewer настоящей Meshy и экспериментальной Female GLB",
-   "status": "running",
+   "status": "verified",
    "evidence": [
     "docs/viewer/index.html",
     "animation-pipeline/tools/build_exercise_preview_glb.py",
@@ -256,9 +259,9 @@
     "All 117 phalanx tracks in the 4 captured clips are single-key; dynamic finger curl needs mocap with multi-key phalanx tracks",
     "GitHub Pages needs owner activation (/docs); public loading of experimental/exercise GLB needs R2 HTTPS URL"
    ],
-   "next_action": "Owner inspects real exercises in http://127.0.0.1:3456/docs/viewer/ (clean mobile UI, 4 real exercises + 5-finger hands) and gives visual feedback",
-   "pr": null,
-   "commit": null,
+   "next_action": "Await owner visual review in http://127.0.0.1:3456/docs/viewer/ and optional GitHub Pages enable.",
+   "pr": 87,
+   "commit": "8de429d",
    "dependencies": [
     "T7.43"
    ]
@@ -266,9 +269,9 @@
   {
    "id": "T7.46",
    "title": "Мульти-упражненческий аудит кистей (все 4 клипа) и матрица контракта forma",
-   "status": "running",
-   "pr": null,
-   "commit": null,
+   "status": "verified",
+   "pr": 88,
+   "commit": "c374b2c",
    "dependencies": [
     "T7.45"
    ],
@@ -284,7 +287,29 @@
     "forma contract verified at 2ca7bd55: only pushup (ID 10/59) has male/female profile slots; squat is fallback-only; 016 is not pullup; 044 has no slot",
     "T7.44 forma pilot remains blocked on second rigged Meshy body, Male hand geometry decision, and owner visual review in HTML viewer"
    ],
-   "next_action": "Await owner visual review of T7.45 HTML viewer + decisions on second rigged Meshy body, Male/curled-grip finger geometry, and R2 secrets"
+   "next_action": ""
+  },
+  {
+   "id": "T7.47",
+   "title": "Карта 64 костей и независимый бинарный QC 64-суставных GLB",
+   "status": "verified",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.46"
+   ],
+   "evidence": [
+    "animation-pipeline/reports/meshy_64joint_bone_map.json",
+    "animation-pipeline/tools/qc_64joint_retarget.py",
+    "animation-pipeline/tests/test_qc_64joint_retarget.py",
+    "docs/audits/T7.47/qc_64joint_report.json",
+    "docs/audits/T7.47/REPORT_RU.md"
+   ],
+   "limits": [
+    "Binary QC PASS proves skeleton/channel/kinematic integrity of 64-joint bind + 4-exercise GLBs; does not override T7.41/T7.46 hand-intersection limits (Male all clips, Female curled grips in 001/016) or single-key phalanx tracks.",
+    "Animated GLB stays outside git (built in memory/tmp only)."
+   ],
+   "next_action": "Proceed to T7.44 once owner supplies visual review, second rigged Meshy body, finger geometry choice, and R2 secrets."
   }
  ],
  "rejected_tools": [

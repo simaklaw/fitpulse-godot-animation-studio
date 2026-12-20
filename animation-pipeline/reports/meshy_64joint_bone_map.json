@@ -1,0 +1,360 @@
+{
+  "task": "T7.47-64joint-bone-map-qc",
+  "source_character": "characters/meshy/meshy_rigged.glb",
+  "source_glb_sha256": "4523b5f9f568148f5f14b14d293d9b23130dd046f0a0263b2bb3d5fc52b71aab",
+  "donor_hands": "characters/quaternius/Superhero_Female_FullBody.gltf (CC0)",
+  "target_skeleton_style": "UE (SportDemoAnimPack Godot 4.7 .scn)",
+  "notes": [
+    "Расширение T2.3 meshy_bone_map.json с 24 до 64 суставов за счёт 40 костей кистей (5 пальцев x 4 сегмента x 2 руки).",
+    "Spine02 = нижняя кость позвоночника (ue spine_02), Spine01 = spine_04, Spine = spine_05 — как в валидированном FixedRig/FieldRig.",
+    "Корень Armature имеет scale 0.01; переносится rotation на все 64 сустава + translation только на Hips; scale-каналов нет.",
+    "Узлы *_04_leaf_{l,r} взвешены на кончиках пальцев и наследуют жёсткую трансформацию дистальной фаланги 03.",
+    "Клип running из исходной Meshy в экспортированных GLB отсутствует.",
+    "Все 117 фаланговых треков в 4 текущих .scn захватах одноключевые; динамическая артикуляция пальцев во времени ждёт многоключевой mocap."
+  ],
+  "bone_map": [
+    {
+      "meshy": "Hips",
+      "ue": "pelvis",
+      "chain": "root"
+    },
+    {
+      "meshy": "Spine02",
+      "ue": "spine_02",
+      "chain": "spine"
+    },
+    {
+      "meshy": "Spine01",
+      "ue": "spine_04",
+      "chain": "spine"
+    },
+    {
+      "meshy": "Spine",
+      "ue": "spine_05",
+      "chain": "spine"
+    },
+    {
+      "meshy": "neck",
+      "ue": "neck_01",
+      "chain": "spine"
+    },
+    {
+      "meshy": "Head",
+      "ue": "head",
+      "chain": "spine"
+    },
+    {
+      "meshy": "head_end",
+      "ue": null,
+      "chain": "spine",
+      "role": "rigid_child"
+    },
+    {
+      "meshy": "headfront",
+      "ue": null,
+      "chain": "spine",
+      "role": "rigid_child"
+    },
+    {
+      "meshy": "LeftShoulder",
+      "ue": "clavicle_l",
+      "chain": "arm_l"
+    },
+    {
+      "meshy": "LeftArm",
+      "ue": "upperarm_l",
+      "chain": "arm_l"
+    },
+    {
+      "meshy": "LeftForeArm",
+      "ue": "lowerarm_l",
+      "chain": "arm_l"
+    },
+    {
+      "meshy": "LeftHand",
+      "ue": "hand_l",
+      "chain": "arm_l"
+    },
+    {
+      "meshy": "RightShoulder",
+      "ue": "clavicle_r",
+      "chain": "arm_r"
+    },
+    {
+      "meshy": "RightArm",
+      "ue": "upperarm_r",
+      "chain": "arm_r"
+    },
+    {
+      "meshy": "RightForeArm",
+      "ue": "lowerarm_r",
+      "chain": "arm_r"
+    },
+    {
+      "meshy": "RightHand",
+      "ue": "hand_r",
+      "chain": "arm_r"
+    },
+    {
+      "meshy": "LeftUpLeg",
+      "ue": "thigh_l",
+      "chain": "leg_l"
+    },
+    {
+      "meshy": "LeftLeg",
+      "ue": "calf_l",
+      "chain": "leg_l"
+    },
+    {
+      "meshy": "LeftFoot",
+      "ue": "foot_l",
+      "chain": "leg_l"
+    },
+    {
+      "meshy": "LeftToeBase",
+      "ue": "ball_l",
+      "chain": "leg_l"
+    },
+    {
+      "meshy": "RightUpLeg",
+      "ue": "thigh_r",
+      "chain": "leg_r"
+    },
+    {
+      "meshy": "RightLeg",
+      "ue": "calf_r",
+      "chain": "leg_r"
+    },
+    {
+      "meshy": "RightFoot",
+      "ue": "foot_r",
+      "chain": "leg_r"
+    },
+    {
+      "meshy": "RightToeBase",
+      "ue": "ball_r",
+      "chain": "leg_r"
+    },
+    {
+      "meshy": "thumb_01_l",
+      "ue": "thumb_01_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "thumb_02_l",
+      "ue": "thumb_02_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "thumb_03_l",
+      "ue": "thumb_03_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "thumb_04_leaf_l",
+      "ue": null,
+      "chain": "hand_l",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "index_01_l",
+      "ue": "index_01_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "index_02_l",
+      "ue": "index_02_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "index_03_l",
+      "ue": "index_03_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "index_04_leaf_l",
+      "ue": null,
+      "chain": "hand_l",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "middle_01_l",
+      "ue": "middle_01_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "middle_02_l",
+      "ue": "middle_02_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "middle_03_l",
+      "ue": "middle_03_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "middle_04_leaf_l",
+      "ue": null,
+      "chain": "hand_l",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "ring_01_l",
+      "ue": "ring_01_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "ring_02_l",
+      "ue": "ring_02_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "ring_03_l",
+      "ue": "ring_03_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "ring_04_leaf_l",
+      "ue": null,
+      "chain": "hand_l",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "pinky_01_l",
+      "ue": "pinky_01_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "pinky_02_l",
+      "ue": "pinky_02_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "pinky_03_l",
+      "ue": "pinky_03_l",
+      "chain": "hand_l"
+    },
+    {
+      "meshy": "pinky_04_leaf_l",
+      "ue": null,
+      "chain": "hand_l",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "thumb_01_r",
+      "ue": "thumb_01_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "thumb_02_r",
+      "ue": "thumb_02_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "thumb_03_r",
+      "ue": "thumb_03_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "thumb_04_leaf_r",
+      "ue": null,
+      "chain": "hand_r",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "index_01_r",
+      "ue": "index_01_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "index_02_r",
+      "ue": "index_02_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "index_03_r",
+      "ue": "index_03_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "index_04_leaf_r",
+      "ue": null,
+      "chain": "hand_r",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "middle_01_r",
+      "ue": "middle_01_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "middle_02_r",
+      "ue": "middle_02_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "middle_03_r",
+      "ue": "middle_03_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "middle_04_leaf_r",
+      "ue": null,
+      "chain": "hand_r",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "ring_01_r",
+      "ue": "ring_01_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "ring_02_r",
+      "ue": "ring_02_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "ring_03_r",
+      "ue": "ring_03_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "ring_04_leaf_r",
+      "ue": null,
+      "chain": "hand_r",
+      "role": "weighted_distal_leaf"
+    },
+    {
+      "meshy": "pinky_01_r",
+      "ue": "pinky_01_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "pinky_02_r",
+      "ue": "pinky_02_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "pinky_03_r",
+      "ue": "pinky_03_r",
+      "chain": "hand_r"
+    },
+    {
+      "meshy": "pinky_04_leaf_r",
+      "ue": null,
+      "chain": "hand_r",
+      "role": "weighted_distal_leaf"
+    }
+  ],
+  "verdict": "GO_CONDITIONAL",
+  "go_scope": [
+    "004_Push_ups (Female open palm)",
+    "044_Standing_Oblique_Twists (Female open palm)"
+  ],
+  "conditions": [
+    "Визуальная приёмка владельцем в HTML Viewer (T7.45); human_approved ставит только владелец.",
+    "Второе ригнутое тело Meshy для второго профиля forma (T7.44).",
+    "Другая геометрия пальцев для Male (все 4 клипа) и для сжатых хватов Female (001 Squats Right fist, 016 Half Leg Raises bar grip).",
+    "Публикация промежуточных GLB в Cloudflare R2 (не в Git)."
+  ]
+}
