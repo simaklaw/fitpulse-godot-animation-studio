@@ -10,7 +10,7 @@
  "hand_triangles": 3529,
  "joints": 64,
  "bytes": 42091876,
- "sha256": "4269ff50ec19d7c37ea089dcac2904221b00f1e15409a02585a586d78582d58d",
+ "sha256": "d399aeca5ebb8641200fed96439d62b7bbf6dd953461cae3c4226566330a3dc5",
  "clip_count": 18,
  "clips": [
   {
@@ -29,6 +29,7 @@
     0.503,
     0.974
    ],
+   "hand_pose_source": "captured_004_open_palm_symmetric",
    "grounding": {
     "per_frame_ref_mm": [
      -71.24,
@@ -54,6 +55,7 @@
     0.142,
     0.464
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -24.4,
@@ -79,6 +81,7 @@
     0.994,
     0.997
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -71.51,
@@ -104,6 +107,7 @@
     1.048,
     1.701
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "mode": "none",
     "lift_mm": 0.0
@@ -125,6 +129,7 @@
     1.046,
     1.09
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "mode": "none",
     "lift_mm": 0.0
@@ -146,6 +151,7 @@
     1.207,
     1.705
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "mode": "none",
     "lift_mm": 0.0
@@ -167,6 +173,7 @@
     1.13,
     1.133
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "mode": "none",
     "lift_mm": 0.0
@@ -188,6 +195,7 @@
     0.721,
     1.113
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "mode": "none",
     "lift_mm": 0.0
@@ -209,6 +217,7 @@
     0.809,
     1.052
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "mode": "none",
     "lift_mm": 0.0
@@ -230,6 +239,7 @@
     0.468,
     0.972
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -71.08,
@@ -255,6 +265,7 @@
     0.727,
     0.989
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -70.6,
@@ -280,6 +291,7 @@
     0.578,
     0.578
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -60.02,
@@ -305,6 +317,7 @@
     0.893,
     0.909
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -69.07,
@@ -330,6 +343,7 @@
     0.868,
     0.868
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -65.55,
@@ -355,6 +369,7 @@
     0.417,
     0.987
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -70.43,
@@ -380,6 +395,7 @@
     0.931,
     0.995
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -70.21,
@@ -405,6 +421,7 @@
     0.938,
     0.964
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -73.53,
@@ -430,6 +447,7 @@
     0.465,
     0.969
    ],
+   "hand_pose_source": "native",
    "grounding": {
     "per_frame_ref_mm": [
      -69.73,

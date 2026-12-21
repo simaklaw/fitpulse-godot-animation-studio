@@ -46,6 +46,10 @@ class FbxAll18Tests(unittest.TestCase):
         # No licensed FBX or intermediate GLB committed under repo
         self.assertEqual(list(ROOT.rglob("*.FBX")), [])
         self.assertEqual([p for p in ROOT.rglob("*.glb") if p.name.startswith("fitpulse_meshy_hands")], [])
+        squat = next(c for c in rep["clips"] if c["id"] == "001_Squats")
+        self.assertEqual(squat.get("hand_pose_source"), "captured_004_open_palm_symmetric")
+        cov = json.loads((ROOT / "docs/audits/T7.53/forma_motion_coverage.json").read_bytes())
+        self.assertEqual(len(cov["exercises"]), 12)
         self.assertEqual(hashlib.sha256((ROOT / "characters/meshy/meshy_rigged.glb").read_bytes()).hexdigest(), SHA)
 
 

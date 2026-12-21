@@ -25,6 +25,7 @@ from pathlib import Path
 
 import audit_raw_gltf_skin as raw
 from build_exercise_preview_glb import (
+    DIGITS,
     WRIST_CUT_CLEAN,
     LimbFitRig,
     _build_smooth_cuff,
@@ -255,6 +256,17 @@ def build_all18_glb(pack_dir: Path = DEFAULT_PACK, profile: str = "Female", fps:
     for clip_id, clip_label, fbx_name, ground_mode in ALL_18_CLIPS:
         fbx_path = pack_dir / fbx_name
         cap = capture_from_fbx(fbx_path)
+        # T7.53: owner flagged asymmetric hands in 001_Squats (source FBX has 0 thumb keys
+        # on left and curled fist on right). Reuse REAL captured symmetrical open-palm finger
+        # rotations from 004_Push_ups (same SKM_Quinn skeleton) — zero procedural angles.
+        hand_pose_source = 'native'
+        if clip_id == '001_Squats':
+            for b in [f'{d}_{s}_{sfx}' for sfx in ('l', 'r') for d in DIGITS for s in ('01', '02', '03')]:
+                if b in base_cap.rotations:
+                    cap.rotations[b] = list(base_cap.rotations[b])
+                elif b in cap.rotations:
+                    del cap.rotations[b]
+            hand_pose_source = 'captured_004_open_palm_symmetric'
         clip_rig = LimbFitRig(model, cap)
         clip_rig.fit_rest(cap)
         clip_rig.set_unified_bind(base_rig.bind, base_rig.ibm, base_rig.points, cap)
@@ -338,6 +350,7 @@ def build_all18_glb(pack_dir: Path = DEFAULT_PACK, profile: str = "Female", fps:
             "loop_seam_pos_mm": round(seam_pos_mm, 2),
             "loop_seam_rot_deg": round(seam_rot_deg, 2),
             "hips_y_m": [round(min(hips_ys), 3), round(max(hips_ys), 3)],
+            "hand_pose_source": hand_pose_source,
             "grounding": ground_info,
         })
         print(f"  baked {clip_id:32s} {len(times):3d}f err={max_fk_err:.2e} minDot={min_q_dot:.4f} seam={seam_rot_deg:4.1f}° lift={ground_info['lift_mm']:+5.1f}mm", flush=True)

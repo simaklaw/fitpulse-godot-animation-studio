@@ -1,0 +1,79 @@
+{
+  "schema": "T7.53 forma 12-exercise motion coverage v1",
+  "forma_commit": "2ca7bd5514f706725e60b974082c1c05349affdb",
+  "policy": "AGENTS.md #1 forbids procedural/code-authored keyframes; real mocap/AnimStack only.",
+  "exercises": [
+    {
+      "key": "pushup",
+      "canonical_term": "push up",
+      "status": "captured_ready_female_open_palm",
+      "source": "SportDemoAnimPack AS_Calisthenics_004_Push_ups.FBX (+ CC0 opengym3d Pushup)"
+    },
+    {
+      "key": "squat",
+      "canonical_term": "squat",
+      "status": "captured_ready_female_symmetric_hands",
+      "source": "SportDemoAnimPack AS_Calisthenics_001_Squats.FBX (hands from captured 004 open-palm, CLEAN(0))"
+    },
+    {
+      "key": "pullup",
+      "canonical_term": "pull ups",
+      "status": "closest_captured_chin_ups",
+      "source": "SportDemoAnimPack AS_PullUpBar_004_Chin_Ups.FBX (reverse-grip chin-up; verify grip acceptability)"
+    },
+    {
+      "key": "chair-dip",
+      "canonical_term": "chair dip",
+      "status": "closest_captured_dip_bars",
+      "source": "SportDemoAnimPack AS_DipBars_011_Deep_Bars.FBX (dip bars, needs bench prop/variant check)"
+    },
+    {
+      "key": "row-band",
+      "canonical_term": "band row",
+      "status": "needs_mocap",
+      "source": "SportDemoAnimPack has dumbbell/barbell bent-over rows (008/041/024), not standing band row"
+    },
+    {
+      "key": "lunge",
+      "canonical_term": "lunges",
+      "status": "needs_mocap",
+      "source": "Not in SportDemoAnimPack or opengym3d CC0"
+    },
+    {
+      "key": "plank",
+      "canonical_term": "plank",
+      "status": "needs_mocap",
+      "source": "Not in SportDemoAnimPack or opengym3d CC0"
+    },
+    {
+      "key": "dead-bug",
+      "canonical_term": "dead bug",
+      "status": "needs_mocap",
+      "source": "Not in SportDemoAnimPack or opengym3d CC0"
+    },
+    {
+      "key": "glute-bridge",
+      "canonical_term": "glute bridge",
+      "status": "needs_mocap",
+      "source": "Not in SportDemoAnimPack or opengym3d CC0"
+    },
+    {
+      "key": "hip-thrust",
+      "canonical_term": "hip thrust",
+      "status": "needs_mocap",
+      "source": "Not in SportDemoAnimPack or opengym3d CC0"
+    },
+    {
+      "key": "shoulder-press",
+      "canonical_term": "shoulder press",
+      "status": "needs_mocap",
+      "source": "Not in SportDemoAnimPack or opengym3d CC0"
+    },
+    {
+      "key": "side-plank",
+      "canonical_term": "side plank",
+      "status": "needs_mocap",
+      "source": "Not in SportDemoAnimPack or opengym3d CC0"
+    }
+  ]
+}
