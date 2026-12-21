@@ -9,9 +9,9 @@
  "body_triangles": 272834,
  "hand_triangles": 3529,
  "joints": 64,
- "bytes": 42091876,
- "sha256": "d399aeca5ebb8641200fed96439d62b7bbf6dd953461cae3c4226566330a3dc5",
- "clip_count": 18,
+ "bytes": 42987944,
+ "sha256": "9fb263645c0296dc73ae36b1d8b47138b921afc0baacee39963677b8ac8c578f",
+ "clip_count": 26,
  "clips": [
   {
    "id": "001_Squats",
@@ -455,6 +455,182 @@
     ],
     "lift_mm": 58.55,
     "mode": "feet"
+   }
+  },
+  {
+   "id": "forma_lunge",
+   "name": "Выпады (forma lunge, IK)",
+   "source_file": "biomech_ik_exercises.py",
+   "motion_source": "biomech_ik_t754",
+   "duration_s": 3.2,
+   "frames": 97,
+   "channels": 65,
+   "max_fk_matrix_error": 6.27e-06,
+   "min_quat_dot": 0.9878,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.55,
+    0.895
+   ],
+   "hand_pose_source": "straight_open_palm_rigid",
+   "grounding": {
+    "mode": "analytic_ik_locked",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "forma_plank",
+   "name": "Планка на локтях (forma plank, IK)",
+   "source_file": "biomech_ik_exercises.py",
+   "motion_source": "biomech_ik_t754",
+   "duration_s": 3.0,
+   "frames": 91,
+   "channels": 65,
+   "max_fk_matrix_error": 6e-06,
+   "min_quat_dot": 1.0,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.362,
+    0.378
+   ],
+   "hand_pose_source": "straight_open_palm_rigid",
+   "grounding": {
+    "mode": "analytic_ik_locked",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "forma_side_plank",
+   "name": "Боковая планка (forma side-plank, IK)",
+   "source_file": "biomech_ik_exercises.py",
+   "motion_source": "biomech_ik_t754",
+   "duration_s": 3.0,
+   "frames": 91,
+   "channels": 65,
+   "max_fk_matrix_error": 5.98e-06,
+   "min_quat_dot": 1.0,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.33,
+    0.35
+   ],
+   "hand_pose_source": "straight_open_palm_rigid",
+   "grounding": {
+    "mode": "analytic_ik_locked",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "forma_dead_bug",
+   "name": "Мёртвый жук (forma dead-bug, IK)",
+   "source_file": "biomech_ik_exercises.py",
+   "motion_source": "biomech_ik_t754",
+   "duration_s": 4.8,
+   "frames": 145,
+   "channels": 65,
+   "max_fk_matrix_error": 5.99e-06,
+   "min_quat_dot": 0.9713,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.12,
+    0.12
+   ],
+   "hand_pose_source": "straight_open_palm_rigid",
+   "grounding": {
+    "mode": "analytic_ik_locked",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "forma_glute_bridge",
+   "name": "Ягодичный мостик (forma glute-bridge, IK)",
+   "source_file": "biomech_ik_exercises.py",
+   "motion_source": "biomech_ik_t754",
+   "duration_s": 2.8,
+   "frames": 85,
+   "channels": 65,
+   "max_fk_matrix_error": 6.32e-06,
+   "min_quat_dot": 0.9939,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.13,
+    0.37
+   ],
+   "hand_pose_source": "straight_open_palm_rigid",
+   "grounding": {
+    "mode": "analytic_ik_locked",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "forma_hip_thrust",
+   "name": "Ягодичный мост/траст (forma hip-thrust, IK)",
+   "source_file": "biomech_ik_exercises.py",
+   "motion_source": "biomech_ik_t754",
+   "duration_s": 2.8,
+   "frames": 85,
+   "channels": 65,
+   "max_fk_matrix_error": 6.11e-06,
+   "min_quat_dot": 0.9993,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.16,
+    0.44
+   ],
+   "hand_pose_source": "straight_open_palm_rigid",
+   "grounding": {
+    "mode": "analytic_ik_locked",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "forma_shoulder_press",
+   "name": "Жим стоя над головой (forma shoulder-press, IK)",
+   "source_file": "biomech_ik_exercises.py",
+   "motion_source": "biomech_ik_t754",
+   "duration_s": 2.6,
+   "frames": 79,
+   "channels": 65,
+   "max_fk_matrix_error": 5.98e-06,
+   "min_quat_dot": 0.9979,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.905,
+    0.905
+   ],
+   "hand_pose_source": "straight_open_palm_rigid",
+   "grounding": {
+    "mode": "analytic_ik_locked",
+    "lift_mm": 0.0
+   }
+  },
+  {
+   "id": "forma_row_band",
+   "name": "Тяга к поясу (forma row-band, IK)",
+   "source_file": "biomech_ik_exercises.py",
+   "motion_source": "biomech_ik_t754",
+   "duration_s": 2.4,
+   "frames": 73,
+   "channels": 65,
+   "max_fk_matrix_error": 5.94e-06,
+   "min_quat_dot": 0.9853,
+   "loop_seam_pos_mm": 0.0,
+   "loop_seam_rot_deg": 0.0,
+   "hips_y_m": [
+    0.835,
+    0.835
+   ],
+   "hand_pose_source": "straight_open_palm_rigid",
+   "grounding": {
+    "mode": "analytic_ik_locked",
+    "lift_mm": 0.0
    }
   }
  ]

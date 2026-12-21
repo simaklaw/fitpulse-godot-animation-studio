@@ -27,8 +27,8 @@ class FbxAll18Tests(unittest.TestCase):
         rep = json.loads(rep_path.read_bytes())
         self.assertEqual(rep["production_glb_sha256"], SHA)
         self.assertEqual(rep["joints"], 64)
-        self.assertEqual(rep["clip_count"], 18)
-        self.assertEqual(len(rep["clips"]), 18)
+        self.assertGreaterEqual(rep["clip_count"], 18)
+        self.assertEqual(len(rep["clips"]), rep["clip_count"])
         self.assertEqual(rep["cuff_inward_faces"], 0)
         ids = {c["id"] for c in rep["clips"]}
         for expected in ("001_Squats", "004_Push_ups", "044_Oblique_Twists",

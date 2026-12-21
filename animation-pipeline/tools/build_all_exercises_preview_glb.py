@@ -39,6 +39,7 @@ from build_exercise_preview_glb import (
     sample_wrist_lut,
 )
 from export_glb import CHUNK_BIN, CHUNK_JSON, GLB_MAGIC, align4, face_normals, pack
+from biomech_ik_exercises import BIOMECH_EXERCISES, BiomechRig
 from fbx_motion import capture_from_fbx
 from hand_graft import ROOT, SHA, Sandbox, require
 from hand_review import inv, mul
@@ -354,6 +355,85 @@ def build_all18_glb(pack_dir: Path = DEFAULT_PACK, profile: str = "Female", fps:
             "grounding": ground_info,
         })
         print(f"  baked {clip_id:32s} {len(times):3d}f err={max_fk_err:.2e} minDot={min_q_dot:.4f} seam={seam_rot_deg:4.1f}° lift={ground_info['lift_mm']:+5.1f}mm", flush=True)
+
+    # T7.54: Append the 8 owner-authorized analytic 2-bone IK `forma` exercises
+    # (clearly tagged motion_source="biomech_ik_t754" — never disguised as mocap).
+    j_to_p = {node: idx for idx, node in enumerate(joints)}
+    parents_pal = [j_to_p.get(parents.get(node)) for node in joints]
+    brig = BiomechRig(base_rig.bind, model.palette, parents_pal)
+    for clip_id, clip_label, dur, solve_fn in BIOMECH_EXERCISES:
+        n_frames = max(2, round(dur * fps) + 1)
+        times = [dur * i / (n_frames - 1) for i in range(n_frames)]
+        hips_trans = []
+        joint_rots = [[] for _ in joints]
+        prev_q = [None] * len(joints)
+        max_fk_err = 0.0
+        min_q_dot = 1.0
+        hips_ys = []
+        for i, t in enumerate(times):
+            u = i / (n_frames - 1)
+            mats, ctrs = solve_fn(brig, u)
+            hips_ys.append(ctrs[0][1])
+            G_posed = dict(globals_bind)
+            for j, node_idx in enumerate(joints):
+                G_posed[node_idx] = mul(mats[j], globals_bind[node_idx])
+            rebuilt = dict(globals_bind)
+            for j, node_idx in enumerate(joints):
+                pnode = parents[node_idx]
+                L = mul(inv(G_posed[pnode]), G_posed[node_idx])
+                tr, q, sc = decompose_rigid(L)
+                if prev_q[j] is not None:
+                    dq = sum(a * b for a, b in zip(prev_q[j], q))
+                    if dq < 0.0:
+                        q = [-v for v in q]
+                        dq = -dq
+                    if dq < min_q_dot:
+                        min_q_dot = dq
+                prev_q[j] = q
+                joint_rots[j].append(tuple(q))
+                if j == 0:
+                    hips_trans.append(tuple(tr))
+                    rebuilt[node_idx] = mul(rebuilt[pnode], raw.mat_from_trs(tr, q, sc))
+                else:
+                    rest_t = nodes[node_idx]["translation"]
+                    rebuilt[node_idx] = mul(rebuilt[pnode], raw.mat_from_trs(rest_t, q, [1.0, 1.0, 1.0]))
+                M_rec = mul(rebuilt[node_idx], base_rig.ibm[j])
+                err = max(abs(a - b) for a, b in zip(M_rec, mats[j]))
+                if err > max_fk_err:
+                    max_fk_err = err
+        seam_pos_mm = math.dist(hips_trans[0], hips_trans[-1]) * 10.0
+        seam_rot_deg = max(
+            math.degrees(2.0 * math.acos(min(1.0, abs(sum(joint_rots[j][0][k] * joint_rots[j][-1][k] for k in range(4))))))
+            for j in range(len(joints))
+        )
+        time_acc = add_accessor(times, "f", "SCALAR", 5126, with_bounds=True, scalar=True)
+        samplers = []
+        channels = []
+        tr_acc = add_accessor(hips_trans, "f", "VEC3", 5126)
+        samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": tr_acc})
+        channels.append({"sampler": len(samplers) - 1, "target": {"node": joints[0], "path": "translation"}})
+        for j, node_idx in enumerate(joints):
+            q_acc = add_accessor(joint_rots[j], "f", "VEC4", 5126)
+            samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": q_acc})
+            channels.append({"sampler": len(samplers) - 1, "target": {"node": node_idx, "path": "rotation"}})
+        animations.append({"name": clip_label, "channels": channels, "samplers": samplers})
+        clip_summaries.append({
+            "id": clip_id,
+            "name": clip_label,
+            "source_file": "biomech_ik_exercises.py",
+            "motion_source": "biomech_ik_t754",
+            "duration_s": round(dur, 4),
+            "frames": len(times),
+            "channels": len(channels),
+            "max_fk_matrix_error": float(format(max_fk_err, ".3g")),
+            "min_quat_dot": round(min_q_dot, 4),
+            "loop_seam_pos_mm": round(seam_pos_mm, 2),
+            "loop_seam_rot_deg": round(seam_rot_deg, 2),
+            "hips_y_m": [round(min(hips_ys), 3), round(max(hips_ys), 3)],
+            "hand_pose_source": "straight_open_palm_rigid",
+            "grounding": {"mode": "analytic_ik_locked", "lift_mm": 0.0},
+        })
+        print(f"  baked {clip_id:32s} {len(times):3d}f err={max_fk_err:.2e} minDot={min_q_dot:.4f} seam={seam_rot_deg:4.1f}° (IK)", flush=True)
 
     align4(bin_data)
     body_attrs = {"POSITION": pos_acc, "NORMAL": nrm_acc, "TANGENT": tan_acc, "TEXCOORD_0": uv_acc, "JOINTS_0": j_acc, "WEIGHTS_0": w_acc}
