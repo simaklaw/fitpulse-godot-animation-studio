@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from biomech_ik_exercises import (BIOMECH_EXERCISES, BiomechRig, rot_from_to,
-                                  rot_to_quat, solve_two_bone_ik, vdist if False else vlen, vsub)
+                                  rot_to_quat, solve_two_bone_ik, vlen, vsub)
 from hand_graft import ROOT, SHA
 
 
