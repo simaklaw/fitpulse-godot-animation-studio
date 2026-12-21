@@ -433,8 +433,8 @@
    "id": "T7.53",
    "title": "Симметричные раскрытые кисти в приседаниях 001 (из захвата 004) и карта покрытия 12 упражнений forma",
    "status": "verified",
-   "pr": null,
-   "commit": null,
+   "pr": 95,
+   "commit": "fc1ba47",
    "dependencies": [
     "T7.52"
    ],
@@ -452,6 +452,29 @@
     "Licensed FBX and built all-18 GLB (d399aeca...) remain outside git."
    ],
    "next_action": "Owner reviews symmetric open-palm hands in 001_Squats at http://127.0.0.1:3456/docs/viewer/ and decides on mocap source for remaining forma keys + whether to approve Chin_Ups/DipBars."
+  },
+  {
+   "id": "T7.54",
+   "title": "8 недостающих упражнений forma через аналитический 2-bone IK (100% покрытие 12 ключей)",
+   "status": "verified",
+   "pr": null,
+   "commit": null,
+   "dependencies": [
+    "T7.53"
+   ],
+   "evidence": [
+    "animation-pipeline/tools/biomech_ik_exercises.py",
+    "animation-pipeline/tools/build_all_exercises_preview_glb.py",
+    "animation-pipeline/tests/test_biomech_ik.py",
+    "docs/audits/T7.52/all18_report.json",
+    "docs/audits/T7.54/REPORT_RU.md"
+   ],
+   "limits": [
+    "All 8 clips are honestly tagged motion_source=\"biomech_ik_t754\" (owner authorized turn 33 override of old AGENTS.md #1 ban for missing mocap).",
+    "Visual biomechanics review by owner is required before production export (human_approved not set).",
+    "Props (bench for hip-thrust, band for row-band, chair for chair-dip) are not yet rendered in viewer."
+   ],
+   "next_action": "Owner visually inspects all 8 new forma IK clips at http://127.0.0.1:3456/docs/viewer/ and requests any angle/timing refinements."
   }
  ],
  "rejected_tools": [
