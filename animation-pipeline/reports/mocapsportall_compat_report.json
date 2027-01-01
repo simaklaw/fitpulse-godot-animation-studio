@@ -1,0 +1,1192 @@
+{
+ "task": "T7.2",
+ "total": 91,
+ "summary": {
+  "compatible": 91
+ },
+ "files": [
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Air Squat Bent Arms.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 1.86666666666667,
+    "hips_pos_keys": 50
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Air Squat.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 1.86666666666667,
+    "hips_pos_keys": 50
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Back Squat.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 2.26666666666667,
+    "hips_pos_keys": 65
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Bicycle Crunch.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 1.1,
+    "hips_pos_keys": 34
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Burpee End.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 2.43333333333333,
+    "hips_pos_keys": 71
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Burpee Start.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 1.66666666666667,
+    "hips_pos_keys": 50
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Burpee.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 3.13333333333333,
+    "hips_pos_keys": 92
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Circle Crunch (1).fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 2.33333333333333,
+    "hips_pos_keys": 67
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Circle Crunch.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 2.33333333333333,
+    "hips_pos_keys": 67
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/End Bicycle Sit Up.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 4.6,
+    "hips_pos_keys": 124
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/End Plank.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 3.8,
+    "hips_pos_keys": 106
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Idle To Push Up (1).fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 2.6,
+    "hips_pos_keys": 75
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Idle To Push Up.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 2.6,
+    "hips_pos_keys": 75
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Jump Push Up.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 1.16666666666667,
+    "hips_pos_keys": 35
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Jumping Jacks.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 1.06666666666667,
+    "hips_pos_keys": 31
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Plank.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 3.0,
+    "hips_pos_keys": 14
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Push Up To Idle (1).fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 3.1,
+    "hips_pos_keys": 88
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Push Up To Idle.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 3.1,
+    "hips_pos_keys": 88
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Quick Steps.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 7.33333333333333,
+    "hips_pos_keys": 207
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Situps.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 2.23333333333333,
+    "hips_pos_keys": 62
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Start Bicycle Sit Up.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 6.16666666666667,
+    "hips_pos_keys": 165
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Start Jumping Jacks.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 0.83333333333333,
+    "hips_pos_keys": 26
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Start Plank (1).fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 4.9,
+    "hips_pos_keys": 142
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Start Plank.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 4.9,
+    "hips_pos_keys": 142
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-a-mixamo/Stop Jumping Jacks.fbx",
+   "rig": "mixamo",
+   "bones": 65,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "mixamo_com",
+    "len_s": 1.06666666666667,
+    "hips_pos_keys": 32
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/01_Box_Step_Up_And_Down_01.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 48.65,
+    "hips_pos_keys": 2597
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/02_Box_Step_Up_And_Down_02.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 60.3666679634188,
+    "hips_pos_keys": 3281
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/03_Box_Step_Up_And_Down_03.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 70.7166666666667,
+    "hips_pos_keys": 3848
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/04_Box_Step_Up_And_Down_04.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 64.7666679634188,
+    "hips_pos_keys": 3429
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/05_Forward_Backward_Run.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 24.7166666666667,
+    "hips_pos_keys": 1381
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/06_Jumping_Jacks.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 13.6666669855284,
+    "hips_pos_keys": 799
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/07_Standing_Jump.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 18.0,
+    "hips_pos_keys": 1046
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/08_Stretching_01.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 21.6333339781586,
+    "hips_pos_keys": 990
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/09_Stretching_02.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 23.3,
+    "hips_pos_keys": 758
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/10_Stretching_03.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 31.35,
+    "hips_pos_keys": 956
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/11_Stretching_04.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 26.8166666666667,
+    "hips_pos_keys": 892
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/12_Weighted_Forward_Lunge.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 54.4166679634188,
+    "hips_pos_keys": 2760
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/13_Dumbbell_Squat.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 65.5166679634188,
+    "hips_pos_keys": 2900
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/14_Calf_Raise.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 43.85,
+    "hips_pos_keys": 1538
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/15_Barbell_Upright_Row.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 42.5333333333333,
+    "hips_pos_keys": 1342
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/16_Barbell_Curl.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 46.0666679634188,
+    "hips_pos_keys": 1339
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/17_Dumbbell_Curl_Rotation.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 47.8833333333333,
+    "hips_pos_keys": 1066
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/18_Dumbbell_Lateral_Raise.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 43.0833333333333,
+    "hips_pos_keys": 1703
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/19_Seated_Row.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 45.8166679634188,
+    "hips_pos_keys": 897
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/20_Pec_Deck.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 54.3833333333333,
+    "hips_pos_keys": 560
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/21_Bench_Press.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 46.5,
+    "hips_pos_keys": 127
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/rokoko-default/22_Biceps_Pose.fbx",
+   "rig": "rokoko",
+   "bones": 76,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 11.7166669855284,
+    "hips_pos_keys": 599
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/01_Box_Step_Up_And_Down_01_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 48.65,
+    "hips_pos_keys": 2601
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/02_Box_Step_Up_And_Down_02_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 60.3666679634188,
+    "hips_pos_keys": 3283
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/03_Box_Step_Up_And_Down_03_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 70.7166666666667,
+    "hips_pos_keys": 3853
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/04_Box_Step_Up_And_Down_04_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 64.7666679634188,
+    "hips_pos_keys": 3434
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/05_Forward_Backward_Run_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 24.7166666666667,
+    "hips_pos_keys": 1381
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/06_Jumping_Jacks_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 13.6666669855284,
+    "hips_pos_keys": 799
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/07_Standing_Jump_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 18.0,
+    "hips_pos_keys": 1050
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/08_Stretching_01_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 21.6333339781586,
+    "hips_pos_keys": 995
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/09_Stretching_02_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 23.3,
+    "hips_pos_keys": 762
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/10_Stretching_03_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 31.35,
+    "hips_pos_keys": 961
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/11_Stretching_04_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 26.8166666666667,
+    "hips_pos_keys": 898
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/12_Weighted_Forward_Lunge_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 54.4166679634188,
+    "hips_pos_keys": 2768
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/13_Dumbbell_Squat_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 65.5166679634188,
+    "hips_pos_keys": 2912
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/14_Calf_Raise_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 43.85,
+    "hips_pos_keys": 1550
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/15_Barbell_Upright_Row_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 42.5333333333333,
+    "hips_pos_keys": 1354
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/16_Barbell_Curl_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 46.0666679634188,
+    "hips_pos_keys": 1353
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/17_Dumbbell_Curl_Rotation_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 47.8833333333333,
+    "hips_pos_keys": 1077
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/18_Dumbbell_Lateral_Raise_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 43.0833333333333,
+    "hips_pos_keys": 1720
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/19_Seated_Row_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 45.8166679634188,
+    "hips_pos_keys": 907
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/20_Pec_Deck_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 54.3833333333333,
+    "hips_pos_keys": 570
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/21_Bench_Press_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 46.5,
+    "hips_pos_keys": 131
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/ue5/22_Biceps_Pose_ue5.fbx",
+   "rig": "ue5",
+   "bones": 80,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 11.7166669855284,
+    "hips_pos_keys": 604
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/01_Box_Step_Up_And_Down_01_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 48.65,
+    "hips_pos_keys": 2597
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/02_Box_Step_Up_And_Down_02_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 60.3666679634188,
+    "hips_pos_keys": 3281
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/03_Box_Step_Up_And_Down_03_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 70.7166666666667,
+    "hips_pos_keys": 3848
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/04_Box_Step_Up_And_Down_04_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 64.7666679634188,
+    "hips_pos_keys": 3429
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/05_Forward_Backward_Run_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 24.7166666666667,
+    "hips_pos_keys": 1381
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/06_Jumping_Jacks_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 13.6666669855284,
+    "hips_pos_keys": 799
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/07_Standing_Jump_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 18.0,
+    "hips_pos_keys": 1046
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/08_Stretching_01_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 21.6333339781586,
+    "hips_pos_keys": 990
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/09_Stretching_02_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 23.3,
+    "hips_pos_keys": 758
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/10_Stretching_03_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 31.35,
+    "hips_pos_keys": 956
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/11_Stretching_04_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 26.8166666666667,
+    "hips_pos_keys": 891
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/12_Weighted_Forward_Lunge_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 54.4166679634188,
+    "hips_pos_keys": 2760
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/13_Dumbbell_Squat_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 65.5166679634188,
+    "hips_pos_keys": 2901
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/14_Calf_Raise_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 43.85,
+    "hips_pos_keys": 1538
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/15_Barbell_Upright_Row_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 42.5333333333333,
+    "hips_pos_keys": 1341
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/16_Barbell_Curl_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 46.0666679634188,
+    "hips_pos_keys": 1339
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/17_Dumbbell_Curl_Rotation_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 47.8833333333333,
+    "hips_pos_keys": 1066
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/18_Dumbbell_Lateral_Raise_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 43.0833333333333,
+    "hips_pos_keys": 1703
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/19_Seated_Row_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 45.8166679634188,
+    "hips_pos_keys": 897
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/20_Pec_Deck_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 54.3833333333333,
+    "hips_pos_keys": 560
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/21_Bench_Press_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 46.5,
+    "hips_pos_keys": 127
+   },
+   "status": "compatible"
+  },
+  {
+   "file": "source/mocap-sportall/pack-b-rokoko/iclone/22_Biceps_Pose_iclone.fbx",
+   "rig": "iclone",
+   "bones": 66,
+   "bone_coverage_pct": 100.0,
+   "missing_bones": [],
+   "best_clip": {
+    "name": "clip",
+    "len_s": 11.7166669855284,
+    "hips_pos_keys": 599
+   },
+   "status": "compatible"
+  }
+ ]
+}

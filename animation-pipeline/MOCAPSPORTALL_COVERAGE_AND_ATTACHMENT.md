@@ -1,0 +1,78 @@
+# Mocapsportall (91 FBX): покрытие Forma + прикрепление к Meshy/Godot (T7.2)
+
+Дата: 2027-01-01. Задача совместимости: GitHub issue #99. Ретаргет-скрипт:
+`animation-pipeline/tools/retarget_mocapsportall_godot.gd`, карты костей:
+`animation-pipeline/reports/bone_maps/meshy_map_{mixamo,rokoko,ue5}.json`,
+аудит: `animation-pipeline/scripts/audit_mocapsportall_compat.py` →
+`animation-pipeline/reports/mocapsportall_compat_report.json`.
+
+## 1. Совместимость с Godot-моделью Meshy (автопроверка по 91 файлу)
+
+**Итог: 91/91 compatible.** Каждый FBX импортируется в Godot 4.7 headless,
+имеет скелет (Mixamo 65 костей, Rokoko 76, UE5 80, iClone — Mixamo-совместимые имена),
+клип с анимированным POS-треком таза и **100% покрытие** из 22 целевых костей Meshy
+по своей карте рига. Пальцы/twist отсутствуют у Meshy осознанно (не блокер).
+
+Пробный ретаргет на `characters/meshy/meshy_rigged.glb` (гейты T3.1 НЕ ослаблены):
+
+| Клип | Рига | Вердикт гейтов | GLB |
+|---|---|---|---|
+| Air Squat (`mixamo_com`) | mixamo | **PASS** (все 8) | `out/retarget-trial/air_squat_mixamo.glb` |
+| Dumbbell Squat 13 | rokoko | **PASS** (все 8) | `out/retarget-trial/dumbbell_squat_rokoko.glb` |
+| Weighted Forward Lunge 12 | rokoko | **PASS** (все 8) | `out/retarget-trial/forward_lunge_rokoko.glb` |
+| Dumbbell Squat 13 | ue5 | FAIL: высота таза (Z-up источник, remap оси не сошёлся со знаком) | — |
+| Bench Press 21 | rokoko | FAIL: max step 0.81м (лежачая поза, таз далеко от rest) | — |
+| Plank | mixamo | FAIL: hips max/amplitude (лежачая поза, гейты стоячих поз неприменимы) | — |
+
+Вывод: **прикрепление работает для стоячих упражнений** (присед, выпад — ключевые).
+UE5-рига не нужна (тот же присед проходит на Rokoko). Лежачие/висячие позы требуют
+отдельного набора гейтов (hips-height относительно позы, а не standing rest) — это
+следующая задача, пороги существующего валидатора не трогаем (AGENTS.md §3).
+
+Найденный и исправленный баг исходного `retarget_meshy.gd`: коэффициент масштаба
+считался из локальных rest-высот (Meshy в см под scale 0.01 давал k≈9294); в новом
+скрипте k считается из мировых высот таза + world-scale скелетов.
+
+## 2. Покрытие упражнений Forma
+
+Канон Forma — 229 stable ID (66 плановых + 163 импортированных,
+`EXERCISE_ANIMATION_COVERAGE.json` в forma). 91 FBX = **38 уникальных движений**
+(пак A 16 + пак B 22; пак B дублируется в 3 ригах).
+
+### Точное совпадение по движению (можно прикреплять после ревью владельца)
+- Приседания: Air Squat, Air Squat Bent Arms, Dumbbell Squat → план #13/#58, lib-bodyweight-squat, lib-goblet-squat (семейство)
+- Выпады вперёд: Weighted Forward Lunge → #14/#62, #3/#30 (с гантелями), lib-dumbbell-lunges
+- Зашагивания: Box Step Up 01–04 → #57
+- Подъёмы на носки стоя: Calf Raise 14 → #36, lib-standing-calf-raises, lib-standing-barbell-calf-raise
+- Жим штанги лёжа: Bench Press 21 → #4/#25, lib-barbell-bench-press family
+- Сгибания со штангой: Barbell Curl 16 → #44/#9; Dumbbell Curl Rotation 17 → #64, lib-dumbbell-bicep-curl (вариант)
+- Махи в стороны: Dumbbell Lateral Raise 18 → #41/#27, lib-side-lateral-raise
+- Тяга горизонтального блока: Seated Row 19 → #33, lib-seated-cable-rows
+- Тяга к подбородку: Barbell Upright Row 15 → lib-upright-barbell-row
+- Скручивания/пресс: Situps, Bicycle Crunch, Circle Crunch → #53 (семейство), lib-air-bike
+- Планка: Plank → #15/#61, lib-plank (только сам клип; гейты стоячей позы не проходят — нужен лежачий профиль)
+- Burpee, Jumping Jacks, Standing Jump → lib-burpee/jumping-jacks/standing-long-jump family, разминка
+- Stretching 08–11 → mobility/warmup (требуется визуальная идентификация каждого)
+
+### Частично / только семейство (НЕ засчитывать без ручного ревью)
+Back Squat (нет штанги в кадре — проверить руки), Jump Push Up (плио-вариант),
+Quick Steps / Forward-Backward Run (кардио-филлер), Pec Deck (нет прямого упражнения),
+Push Up переходы Idle↔Push Up (петли отжимания в паке нет — закрыта существующим push_up студии).
+
+### Не покрыто вообще (нужны ещё паки)
+Подтягивания #11/#50 (есть только старый pull-up студии), становая/румынская тяга и тяга
+штанги в наклоне #2/#29/#37/#7, тяга верхнего блока #8, жим над головой #19/#40/#5,
+трицепс (французский жим/разгибания) #46/#47/#6, ягодичный мостик #20/#21/#60,
+мёртвый жук #16, боковая планка #17, жим ногами #35, сгибания ног лёжа #39,
+разведения на заднюю дельту #38, подъём перед собой #42, шраги #43,
+болгарские/обратные выпады #51/#52, все machine-упражнения библиотеки.
+
+**Итог: НЕТ, 91 анимация НЕ покрывает все упражнения Forma.** Точное покрытие —
+примерно 18–22 плановых ID из 66 и ~15–20 из 163 импортированных; по семействам
+движений — около 40–50% плановых. Это базовый слой, а не полное закрытие.
+
+## 3. Что дальше
+1. Визуальное ревью владельцем трёх PASS-GLB (рендер-превью — следующий шаг T7.2).
+2. Лежачий профиль гейтов для bench/plank/crunches.
+3. Децимация Meshy 295k → ~25k tris перед массовым рендером; женский профиль модели.
+4. Дополнительные паки под дыры выше (hinge, vertical pull/push, triceps, bridge/core).

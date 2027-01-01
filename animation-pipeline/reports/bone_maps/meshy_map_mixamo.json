@@ -1,0 +1,117 @@
+{
+ "task": "T7.2",
+ "rig": "mixamo",
+ "target_skeleton": "meshy_rigged.glb",
+ "bone_map": [
+  {
+   "meshy": "Hips",
+   "ue": "mixamorig_Hips",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "Spine02",
+   "ue": "mixamorig_Spine",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "Spine01",
+   "ue": "mixamorig_Spine1",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "Spine",
+   "ue": "mixamorig_Spine2",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "neck",
+   "ue": "mixamorig_Neck",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "Head",
+   "ue": "mixamorig_Head",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftShoulder",
+   "ue": "mixamorig_LeftShoulder",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftArm",
+   "ue": "mixamorig_LeftArm",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftForeArm",
+   "ue": "mixamorig_LeftForeArm",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftHand",
+   "ue": "mixamorig_LeftHand",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightShoulder",
+   "ue": "mixamorig_RightShoulder",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightArm",
+   "ue": "mixamorig_RightArm",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightForeArm",
+   "ue": "mixamorig_RightForeArm",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightHand",
+   "ue": "mixamorig_RightHand",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftUpLeg",
+   "ue": "mixamorig_LeftUpLeg",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftLeg",
+   "ue": "mixamorig_LeftLeg",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftFoot",
+   "ue": "mixamorig_LeftFoot",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftToeBase",
+   "ue": "mixamorig_LeftToeBase",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightUpLeg",
+   "ue": "mixamorig_RightUpLeg",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightLeg",
+   "ue": "mixamorig_RightLeg",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightFoot",
+   "ue": "mixamorig_RightFoot",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightToeBase",
+   "ue": "mixamorig_RightToeBase",
+   "chain": "mocapsportall"
+  }
+ ]
+}

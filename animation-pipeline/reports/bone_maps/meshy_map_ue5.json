@@ -1,0 +1,117 @@
+{
+ "task": "T7.2",
+ "rig": "ue5",
+ "target_skeleton": "meshy_rigged.glb",
+ "bone_map": [
+  {
+   "meshy": "Hips",
+   "ue": "pelvis",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "Spine02",
+   "ue": "spine_01",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "Spine01",
+   "ue": "spine_02",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "Spine",
+   "ue": "spine_03",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "neck",
+   "ue": "neck_01",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "Head",
+   "ue": "head",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftShoulder",
+   "ue": "clavicle_l",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftArm",
+   "ue": "upperarm_l",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftForeArm",
+   "ue": "lowerarm_l",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftHand",
+   "ue": "hand_l",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightShoulder",
+   "ue": "clavicle_r",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightArm",
+   "ue": "upperarm_r",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightForeArm",
+   "ue": "lowerarm_r",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightHand",
+   "ue": "hand_r",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftUpLeg",
+   "ue": "thigh_l",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftLeg",
+   "ue": "calf_l",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftFoot",
+   "ue": "foot_l",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "LeftToeBase",
+   "ue": "ball_l",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightUpLeg",
+   "ue": "thigh_r",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightLeg",
+   "ue": "calf_r",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightFoot",
+   "ue": "foot_r",
+   "chain": "mocapsportall"
+  },
+  {
+   "meshy": "RightToeBase",
+   "ue": "ball_r",
+   "chain": "mocapsportall"
+  }
+ ]
+}
