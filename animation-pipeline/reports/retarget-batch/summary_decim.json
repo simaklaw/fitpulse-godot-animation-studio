@@ -1,0 +1,282 @@
+[
+  {
+    "slug": "box_step_up_01",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/01_Box_Step_Up_And_Down_01.fbx",
+    "rig": "rokoko",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/box_step_up_01_decim.glb"
+  },
+  {
+    "slug": "box_step_up_02",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/02_Box_Step_Up_And_Down_02.fbx",
+    "rig": "rokoko",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/box_step_up_02_decim.glb"
+  },
+  {
+    "slug": "box_step_up_03",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/03_Box_Step_Up_And_Down_03.fbx",
+    "rig": "rokoko",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/box_step_up_03_decim.glb"
+  },
+  {
+    "slug": "box_step_up_04",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/04_Box_Step_Up_And_Down_04.fbx",
+    "rig": "rokoko",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/box_step_up_04_decim.glb"
+  },
+  {
+    "slug": "jumping_jacks_rokoko",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/06_Jumping_Jacks.fbx",
+    "rig": "rokoko",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/jumping_jacks_rokoko_decim.glb"
+  },
+  {
+    "slug": "standing_jump",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/07_Standing_Jump.fbx",
+    "rig": "rokoko",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/standing_jump_decim.glb"
+  },
+  {
+    "slug": "calf_raise",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/14_Calf_Raise.fbx",
+    "rig": "rokoko",
+    "profile": "elevated",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/calf_raise_decim.glb"
+  },
+  {
+    "slug": "barbell_upright_row",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/15_Barbell_Upright_Row.fbx",
+    "rig": "rokoko",
+    "profile": "isolation",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/barbell_upright_row_decim.glb"
+  },
+  {
+    "slug": "barbell_curl",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/16_Barbell_Curl.fbx",
+    "rig": "rokoko",
+    "profile": "isolation",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/barbell_curl_decim.glb"
+  },
+  {
+    "slug": "dumbbell_curl_rotation",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/17_Dumbbell_Curl_Rotation.fbx",
+    "rig": "rokoko",
+    "profile": "isolation",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/dumbbell_curl_rotation_decim.glb"
+  },
+  {
+    "slug": "dumbbell_lateral_raise",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/18_Dumbbell_Lateral_Raise.fbx",
+    "rig": "rokoko",
+    "profile": "isolation",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/dumbbell_lateral_raise_decim.glb"
+  },
+  {
+    "slug": "seated_row",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/19_Seated_Row.fbx",
+    "rig": "rokoko",
+    "profile": "seated",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/seated_row_decim.glb"
+  },
+  {
+    "slug": "pec_deck",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/20_Pec_Deck.fbx",
+    "rig": "rokoko",
+    "profile": "seated",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/pec_deck_decim.glb"
+  },
+  {
+    "slug": "bench_press_lying",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/21_Bench_Press.fbx",
+    "rig": "rokoko",
+    "profile": "lying",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/bench_press_lying_decim.glb"
+  },
+  {
+    "slug": "stretching_01",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/08_Stretching_01.fbx",
+    "rig": "rokoko",
+    "profile": "mobility",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/stretching_01_decim.glb"
+  },
+  {
+    "slug": "stretching_02",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/09_Stretching_02.fbx",
+    "rig": "rokoko",
+    "profile": "mobility",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/stretching_02_decim.glb"
+  },
+  {
+    "slug": "stretching_03",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/10_Stretching_03.fbx",
+    "rig": "rokoko",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/stretching_03_decim.glb"
+  },
+  {
+    "slug": "stretching_04",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/11_Stretching_04.fbx",
+    "rig": "rokoko",
+    "profile": "mobility",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/stretching_04_decim.glb"
+  },
+  {
+    "slug": "air_squat",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Air Squat.fbx",
+    "rig": "mixamo",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/air_squat_decim.glb"
+  },
+  {
+    "slug": "air_squat_bent_arms",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Air Squat Bent Arms.fbx",
+    "rig": "mixamo",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/air_squat_bent_arms_decim.glb"
+  },
+  {
+    "slug": "back_squat",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Back Squat.fbx",
+    "rig": "mixamo",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/back_squat_decim.glb"
+  },
+  {
+    "slug": "bicycle_crunch",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Bicycle Crunch.fbx",
+    "rig": "mixamo",
+    "profile": "lying",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/bicycle_crunch_decim.glb"
+  },
+  {
+    "slug": "situps",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Situps.fbx",
+    "rig": "mixamo",
+    "profile": "lying",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/situps_decim.glb"
+  },
+  {
+    "slug": "circle_crunch",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Circle Crunch.fbx",
+    "rig": "mixamo",
+    "profile": "lying",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/circle_crunch_decim.glb"
+  },
+  {
+    "slug": "plank_lying",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Plank.fbx",
+    "rig": "mixamo",
+    "profile": "lying",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/plank_lying_decim.glb"
+  },
+  {
+    "slug": "burpee",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Burpee.fbx",
+    "rig": "mixamo",
+    "profile": "burpee",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/burpee_decim.glb"
+  },
+  {
+    "slug": "jumping_jacks_mixamo",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Jumping Jacks.fbx",
+    "rig": "mixamo",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/jumping_jacks_mixamo_decim.glb"
+  },
+  {
+    "slug": "quick_steps",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Quick Steps.fbx",
+    "rig": "mixamo",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "out/decimation/meshy_rigged_island.glb",
+    "glb": "out/retarget-batch/quick_steps_decim.glb"
+  }
+]

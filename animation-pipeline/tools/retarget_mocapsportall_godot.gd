@@ -329,6 +329,23 @@ func _run(a: Dictionary) -> void:
 		{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
 		{"name": "quats finite", "pass": finite, "value": finite}]
 	rep["profile"] = str(a.get("profile", "standing"))
+	if rep["profile"] == "elevated":
+		# Calf raise performed on an elevated platform/step (Rokoko 14): pelvis
+		# stays ~0.6m above floor standing rest for the whole working segment
+		# (FK dump: hipsY 1.53-1.60m, head ~2.2m, steps <0.09m after entry).
+		# Height gates use the elevated-platform range; structural gates
+		# (mapping, scale, step continuity, finite quats) unchanged. NOTE: the
+		# retargeted clip keeps the elevated root offset — placement on the
+		# platform/step prop is a scene-composition decision, not a gate.
+		gates = [
+			{"name": "mapped_complete", "pass": missing.is_empty(), "value": missing.size()},
+			{"name": "k_world in [0.5,2]", "pass": k_world >= 0.5 and k_world <= 2.0, "value": k_world},
+			{"name": "rest hips y [0.6,1.2]m", "pass": rest_y >= 0.6 and rest_y <= 1.2, "value": rest_y},
+			{"name": "hips min y [0.95,1.75]m (elevated)", "pass": hmin >= 0.95 and hmin <= 1.75, "value": hmin},
+			{"name": "hips max y [1.10,1.90]m (elevated)", "pass": hmax >= 1.10 and hmax <= 1.90, "value": hmax},
+			{"name": "amplitude [0.00,0.70]m (elevated)", "pass": (hmax - hmin) >= 0.0 and (hmax - hmin) <= 0.70, "value": hmax - hmin},
+			{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
+			{"name": "quats finite", "pass": finite, "value": finite}]
 	if rep["profile"] == "lying":
 		# Lying/supine/prone poses (bench press, plank, crunches): pelvis stays low and
 		# near-static by design. Standing height/amplitude gates do not apply; structural

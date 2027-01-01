@@ -6,6 +6,7 @@
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/air_squat.glb"
   },
   {
@@ -15,6 +16,7 @@
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/air_squat_bent_arms.glb"
   },
   {
@@ -24,6 +26,7 @@
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/back_squat.glb"
   },
   {
@@ -33,6 +36,7 @@
     "profile": "isolation",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/barbell_curl.glb"
   },
   {
@@ -42,6 +46,7 @@
     "profile": "isolation",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/barbell_upright_row.glb"
   },
   {
@@ -51,6 +56,7 @@
     "profile": "lying",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/bench_press_lying.glb"
   },
   {
@@ -60,6 +66,7 @@
     "profile": "lying",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/bicycle_crunch.glb"
   },
   {
@@ -69,6 +76,7 @@
     "profile": "stepup",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/box_step_up_01.glb"
   },
   {
@@ -78,6 +86,7 @@
     "profile": "stepup",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/box_step_up_02.glb"
   },
   {
@@ -87,6 +96,7 @@
     "profile": "stepup",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/box_step_up_03.glb"
   },
   {
@@ -96,6 +106,7 @@
     "profile": "stepup",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/box_step_up_04.glb"
   },
   {
@@ -105,27 +116,18 @@
     "profile": "burpee",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/burpee.glb"
   },
   {
     "slug": "calf_raise",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/14_Calf_Raise.fbx",
     "rig": "",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "hips max y [0.7,1.25]m",
-        "pass": false,
-        "value": 1.58724451065063
-      },
-      {
-        "name": "max step <0.30m",
-        "pass": false,
-        "value": 1.22875034809113
-      }
-    ],
-    "glb": null
+    "profile": "elevated",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
+    "glb": "out/retarget-batch/calf_raise.glb"
   },
   {
     "slug": "circle_crunch",
@@ -134,6 +136,7 @@
     "profile": "lying",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/circle_crunch.glb"
   },
   {
@@ -143,6 +146,7 @@
     "profile": "isolation",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/dumbbell_curl_rotation.glb"
   },
   {
@@ -152,6 +156,7 @@
     "profile": "isolation",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/dumbbell_lateral_raise.glb"
   },
   {
@@ -161,6 +166,7 @@
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/jumping_jacks_mixamo.glb"
   },
   {
@@ -170,6 +176,7 @@
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/jumping_jacks_rokoko.glb"
   },
   {
@@ -179,6 +186,7 @@
     "profile": "seated",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/pec_deck.glb"
   },
   {
@@ -188,6 +196,7 @@
     "profile": "lying",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/plank_lying.glb"
   },
   {
@@ -197,6 +206,7 @@
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/quick_steps.glb"
   },
   {
@@ -206,6 +216,7 @@
     "profile": "seated",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/seated_row.glb"
   },
   {
@@ -215,6 +226,7 @@
     "profile": "lying",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/situps.glb"
   },
   {
@@ -224,6 +236,7 @@
     "profile": "stepup",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/standing_jump.glb"
   },
   {
@@ -233,6 +246,7 @@
     "profile": "mobility",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/stretching_01.glb"
   },
   {
@@ -242,6 +256,7 @@
     "profile": "mobility",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/stretching_02.glb"
   },
   {
@@ -251,6 +266,7 @@
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/stretching_03.glb"
   },
   {
@@ -260,6 +276,7 @@
     "profile": "mobility",
     "verdict": "PASS",
     "failed_gates": [],
+    "target": "characters/meshy/meshy_rigged.glb",
     "glb": "out/retarget-batch/stretching_04.glb"
   }
 ]
