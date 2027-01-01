@@ -1,97 +1,116 @@
 [
   {
+    "slug": "air_squat",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Air Squat.fbx",
+    "rig": "",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/air_squat.glb"
+  },
+  {
+    "slug": "air_squat_bent_arms",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Air Squat Bent Arms.fbx",
+    "rig": "",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/air_squat_bent_arms.glb"
+  },
+  {
+    "slug": "back_squat",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Back Squat.fbx",
+    "rig": "",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/back_squat.glb"
+  },
+  {
+    "slug": "barbell_curl",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/16_Barbell_Curl.fbx",
+    "rig": "",
+    "profile": "isolation",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/barbell_curl.glb"
+  },
+  {
+    "slug": "barbell_upright_row",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/15_Barbell_Upright_Row.fbx",
+    "rig": "",
+    "profile": "isolation",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/barbell_upright_row.glb"
+  },
+  {
+    "slug": "bench_press_lying",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/21_Bench_Press.fbx",
+    "rig": "",
+    "profile": "lying",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/bench_press_lying.glb"
+  },
+  {
+    "slug": "bicycle_crunch",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Bicycle Crunch.fbx",
+    "rig": "",
+    "profile": "lying",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/bicycle_crunch.glb"
+  },
+  {
     "slug": "box_step_up_01",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/01_Box_Step_Up_And_Down_01.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "hips max y [0.7,1.25]m",
-        "pass": false,
-        "value": 1.39485454559326
-      }
-    ],
-    "glb": null
+    "rig": "",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/box_step_up_01.glb"
   },
   {
     "slug": "box_step_up_02",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/02_Box_Step_Up_And_Down_02.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "hips max y [0.7,1.25]m",
-        "pass": false,
-        "value": 1.33047878742218
-      }
-    ],
-    "glb": null
+    "rig": "",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/box_step_up_02.glb"
   },
   {
     "slug": "box_step_up_03",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/03_Box_Step_Up_And_Down_03.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "hips max y [0.7,1.25]m",
-        "pass": false,
-        "value": 1.319828748703
-      }
-    ],
-    "glb": null
+    "rig": "",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/box_step_up_03.glb"
   },
   {
     "slug": "box_step_up_04",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/04_Box_Step_Up_And_Down_04.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "hips max y [0.7,1.25]m",
-        "pass": false,
-        "value": 1.35445618629456
-      },
-      {
-        "name": "max step <0.30m",
-        "pass": false,
-        "value": 0.582473993301392
-      }
-    ],
-    "glb": null
-  },
-  {
-    "slug": "jumping_jacks_rokoko",
-    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/06_Jumping_Jacks.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
+    "rig": "",
+    "profile": "stepup",
     "verdict": "PASS",
     "failed_gates": [],
-    "glb": "out/retarget-batch/jumping_jacks_rokoko.glb"
+    "glb": "out/retarget-batch/box_step_up_04.glb"
   },
   {
-    "slug": "standing_jump",
-    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/07_Standing_Jump.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "hips max y [0.7,1.25]m",
-        "pass": false,
-        "value": 1.27723956108093
-      }
-    ],
-    "glb": null
+    "slug": "burpee",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Burpee.fbx",
+    "rig": "",
+    "profile": "burpee",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/burpee.glb"
   },
   {
     "slug": "calf_raise",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/14_Calf_Raise.fbx",
-    "rig": "rokoko",
+    "rig": "",
     "profile": "standing",
     "verdict": "FAIL",
     "failed_gates": [
@@ -109,28 +128,19 @@
     "glb": null
   },
   {
-    "slug": "barbell_upright_row",
-    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/15_Barbell_Upright_Row.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
+    "slug": "circle_crunch",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Circle Crunch.fbx",
+    "rig": "",
+    "profile": "lying",
     "verdict": "PASS",
     "failed_gates": [],
-    "glb": "out/retarget-batch/barbell_upright_row.glb"
-  },
-  {
-    "slug": "barbell_curl",
-    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/16_Barbell_Curl.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/barbell_curl.glb"
+    "glb": "out/retarget-batch/circle_crunch.glb"
   },
   {
     "slug": "dumbbell_curl_rotation",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/17_Dumbbell_Curl_Rotation.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
+    "rig": "",
+    "profile": "isolation",
     "verdict": "PASS",
     "failed_gates": [],
     "glb": "out/retarget-batch/dumbbell_curl_rotation.glb"
@@ -138,73 +148,106 @@
   {
     "slug": "dumbbell_lateral_raise",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/18_Dumbbell_Lateral_Raise.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
+    "rig": "",
+    "profile": "isolation",
     "verdict": "PASS",
     "failed_gates": [],
     "glb": "out/retarget-batch/dumbbell_lateral_raise.glb"
   },
   {
-    "slug": "seated_row",
-    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/19_Seated_Row.fbx",
-    "rig": "rokoko",
+    "slug": "jumping_jacks_mixamo",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Jumping Jacks.fbx",
+    "rig": "",
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
-    "glb": "out/retarget-batch/seated_row.glb"
+    "glb": "out/retarget-batch/jumping_jacks_mixamo.glb"
+  },
+  {
+    "slug": "jumping_jacks_rokoko",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/06_Jumping_Jacks.fbx",
+    "rig": "",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/jumping_jacks_rokoko.glb"
   },
   {
     "slug": "pec_deck",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/20_Pec_Deck.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
+    "rig": "",
+    "profile": "seated",
     "verdict": "PASS",
     "failed_gates": [],
     "glb": "out/retarget-batch/pec_deck.glb"
   },
   {
-    "slug": "bench_press_lying",
-    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/21_Bench_Press.fbx",
-    "rig": "rokoko",
+    "slug": "plank_lying",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Plank.fbx",
+    "rig": "",
     "profile": "lying",
     "verdict": "PASS",
     "failed_gates": [],
-    "glb": "out/retarget-batch/bench_press_lying.glb"
+    "glb": "out/retarget-batch/plank_lying.glb"
+  },
+  {
+    "slug": "quick_steps",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Quick Steps.fbx",
+    "rig": "",
+    "profile": "standing",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/quick_steps.glb"
+  },
+  {
+    "slug": "seated_row",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/19_Seated_Row.fbx",
+    "rig": "",
+    "profile": "seated",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/seated_row.glb"
+  },
+  {
+    "slug": "situps",
+    "fbx": "source/mocap-sportall/pack-a-mixamo/Situps.fbx",
+    "rig": "",
+    "profile": "lying",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/situps.glb"
+  },
+  {
+    "slug": "standing_jump",
+    "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/07_Standing_Jump.fbx",
+    "rig": "",
+    "profile": "stepup",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/standing_jump.glb"
   },
   {
     "slug": "stretching_01",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/08_Stretching_01.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "amplitude [0.10,0.70]m",
-        "pass": false,
-        "value": 0.0314205884933472
-      }
-    ],
-    "glb": null
+    "rig": "",
+    "profile": "mobility",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/stretching_01.glb"
   },
   {
     "slug": "stretching_02",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/09_Stretching_02.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "amplitude [0.10,0.70]m",
-        "pass": false,
-        "value": 0.0254236459732056
-      }
-    ],
-    "glb": null
+    "rig": "",
+    "profile": "mobility",
+    "verdict": "PASS",
+    "failed_gates": [],
+    "glb": "out/retarget-batch/stretching_02.glb"
   },
   {
     "slug": "stretching_03",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/10_Stretching_03.fbx",
-    "rig": "rokoko",
+    "rig": "",
     "profile": "standing",
     "verdict": "PASS",
     "failed_gates": [],
@@ -213,117 +256,10 @@
   {
     "slug": "stretching_04",
     "fbx": "source/mocap-sportall/pack-b-rokoko/rokoko-default/11_Stretching_04.fbx",
-    "rig": "rokoko",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "amplitude [0.10,0.70]m",
-        "pass": false,
-        "value": 0.0815712809562683
-      }
-    ],
-    "glb": null
-  },
-  {
-    "slug": "air_squat",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Air Squat.fbx",
-    "rig": "mixamo",
-    "profile": "standing",
+    "rig": "",
+    "profile": "mobility",
     "verdict": "PASS",
     "failed_gates": [],
-    "glb": "out/retarget-batch/air_squat.glb"
-  },
-  {
-    "slug": "air_squat_bent_arms",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Air Squat Bent Arms.fbx",
-    "rig": "mixamo",
-    "profile": "standing",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/air_squat_bent_arms.glb"
-  },
-  {
-    "slug": "back_squat",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Back Squat.fbx",
-    "rig": "mixamo",
-    "profile": "standing",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/back_squat.glb"
-  },
-  {
-    "slug": "bicycle_crunch",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Bicycle Crunch.fbx",
-    "rig": "mixamo",
-    "profile": "lying",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/bicycle_crunch.glb"
-  },
-  {
-    "slug": "situps",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Situps.fbx",
-    "rig": "mixamo",
-    "profile": "lying",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/situps.glb"
-  },
-  {
-    "slug": "circle_crunch",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Circle Crunch.fbx",
-    "rig": "mixamo",
-    "profile": "lying",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/circle_crunch.glb"
-  },
-  {
-    "slug": "plank_lying",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Plank.fbx",
-    "rig": "mixamo",
-    "profile": "lying",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/plank_lying.glb"
-  },
-  {
-    "slug": "burpee",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Burpee.fbx",
-    "rig": "mixamo",
-    "profile": "standing",
-    "verdict": "FAIL",
-    "failed_gates": [
-      {
-        "name": "hips min y [0.25,0.95]m",
-        "pass": false,
-        "value": 0.113740995526314
-      },
-      {
-        "name": "amplitude [0.10,0.70]m",
-        "pass": false,
-        "value": 1.05363731086254
-      }
-    ],
-    "glb": null
-  },
-  {
-    "slug": "jumping_jacks_mixamo",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Jumping Jacks.fbx",
-    "rig": "mixamo",
-    "profile": "standing",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/jumping_jacks_mixamo.glb"
-  },
-  {
-    "slug": "quick_steps",
-    "fbx": "source/mocap-sportall/pack-a-mixamo/Quick Steps.fbx",
-    "rig": "mixamo",
-    "profile": "standing",
-    "verdict": "PASS",
-    "failed_gates": [],
-    "glb": "out/retarget-batch/quick_steps.glb"
+    "glb": "out/retarget-batch/stretching_04.glb"
   }
 ]

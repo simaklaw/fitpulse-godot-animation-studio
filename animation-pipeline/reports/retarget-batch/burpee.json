@@ -21,8 +21,8 @@
 			"value": 0.929439902305603
 		},
 		{
-			"name": "hips min y [0.25,0.95]m",
-			"pass": false,
+			"name": "hips min y [0.05,0.95]m (burpee)",
+			"pass": true,
 			"value": 0.113740995526314
 		},
 		{
@@ -31,8 +31,8 @@
 			"value": 1.16737830638885
 		},
 		{
-			"name": "amplitude [0.10,0.70]m",
-			"pass": false,
+			"name": "amplitude [0.10,1.30]m (burpee)",
+			"pass": true,
 			"value": 1.05363731086254
 		},
 		{
@@ -49,7 +49,7 @@
 	"mapped": 22,
 	"missing": [],
 	"pack": "res://source/mocap-sportall/pack-a-mixamo/Burpee.fbx",
-	"profile": "standing",
+	"profile": "burpee",
 	"skeleton_world_scales": {
 		"dst": 0.0173205081373453,
 		"src": 1.73205077648163
@@ -59,5 +59,5 @@
 	"task": "T7.2",
 	"unit_scale_k": 89.1336418390393,
 	"unit_scale_k_world": 0.891336437561234,
-	"verdict": "FAIL"
+	"verdict": "PASS"
 }

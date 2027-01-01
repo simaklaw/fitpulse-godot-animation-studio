@@ -26,8 +26,8 @@
 			"value": 0.710252285003662
 		},
 		{
-			"name": "hips max y [0.7,1.25]m",
-			"pass": false,
+			"name": "hips max y [0.7,1.60]m (stepup)",
+			"pass": true,
 			"value": 1.35445618629456
 		},
 		{
@@ -37,8 +37,8 @@
 		},
 		{
 			"name": "max step <0.30m",
-			"pass": false,
-			"value": 0.582473993301392
+			"pass": true,
+			"value": 0.0520978979766369
 		},
 		{
 			"name": "quats finite",
@@ -49,7 +49,7 @@
 	"mapped": 22,
 	"missing": [],
 	"pack": "res://source/mocap-sportall/pack-b-rokoko/rokoko-default/04_Box_Step_Up_And_Down_04.fbx",
-	"profile": "standing",
+	"profile": "stepup",
 	"skeleton_world_scales": {
 		"dst": 0.0173205081373453,
 		"src": 1.73205077648163
@@ -57,7 +57,12 @@
 	"src_world_y": 0.940000176429749,
 	"target": "characters/meshy/meshy_rigged.glb",
 	"task": "T7.2",
+	"trim": {
+		"end_s": 58.0,
+		"source_length": 64.7666679634188,
+		"start_s": 6.0
+	},
 	"unit_scale_k": 98.8765646667617,
 	"unit_scale_k_world": 0.988765667933963,
-	"verdict": "FAIL"
+	"verdict": "PASS"
 }

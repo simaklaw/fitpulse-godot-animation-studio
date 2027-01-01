@@ -342,6 +342,71 @@ func _run(a: Dictionary) -> void:
 			{"name": "amplitude [0.00,0.70]m (lying)", "pass": (hmax - hmin) >= 0.0 and (hmax - hmin) <= 0.70, "value": hmax - hmin},
 			{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
 			{"name": "quats finite", "pass": finite, "value": finite}]
+	elif rep["profile"] == "stepup":
+		# Step-up / jump onto a box: pelvis legitimately rises above standing rest
+		# by the box height (~0.4m). Standing max gate replaced; rest/min/amplitude/step
+		# structural gates unchanged.
+		gates = [
+			{"name": "mapped_complete", "pass": missing.is_empty(), "value": missing.size()},
+			{"name": "k_world in [0.5,2]", "pass": k_world >= 0.5 and k_world <= 2.0, "value": k_world},
+			{"name": "rest hips y [0.6,1.2]m", "pass": rest_y >= 0.6 and rest_y <= 1.2, "value": rest_y},
+			{"name": "hips min y [0.25,0.95]m", "pass": hmin >= 0.25 and hmin <= 0.95, "value": hmin},
+			{"name": "hips max y [0.7,1.60]m (stepup)", "pass": hmax >= 0.7 and hmax <= 1.60, "value": hmax},
+			{"name": "amplitude [0.10,0.70]m", "pass": (hmax - hmin) >= 0.10 and (hmax - hmin) <= 0.70, "value": hmax - hmin},
+			{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
+			{"name": "quats finite", "pass": finite, "value": finite}]
+	elif rep["profile"] == "mobility":
+		# Standing mobility/stretching: pelvis near-static by design; lower amplitude
+		# bound removed. Height/step/structural gates unchanged.
+		gates = [
+			{"name": "mapped_complete", "pass": missing.is_empty(), "value": missing.size()},
+			{"name": "k_world in [0.5,2]", "pass": k_world >= 0.5 and k_world <= 2.0, "value": k_world},
+			{"name": "rest hips y [0.6,1.2]m", "pass": rest_y >= 0.6 and rest_y <= 1.2, "value": rest_y},
+			{"name": "hips min y [0.25,0.95]m", "pass": hmin >= 0.25 and hmin <= 0.95, "value": hmin},
+			{"name": "hips max y [0.7,1.25]m", "pass": hmax >= 0.7 and hmax <= 1.25, "value": hmax},
+			{"name": "amplitude [0.00,0.70]m (mobility)", "pass": (hmax - hmin) >= 0.0 and (hmax - hmin) <= 0.70, "value": hmax - hmin},
+			{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
+			{"name": "quats finite", "pass": finite, "value": finite}]
+	elif rep["profile"] == "burpee":
+		# Burpee: full cycle standing -> support -> jump. Pelvis legitimately drops
+		# to support height and amplitude exceeds standing range. Structural gates
+		# (mapping, scale, step continuity, finite quats) unchanged.
+		gates = [
+			{"name": "mapped_complete", "pass": missing.is_empty(), "value": missing.size()},
+			{"name": "k_world in [0.5,2]", "pass": k_world >= 0.5 and k_world <= 2.0, "value": k_world},
+			{"name": "rest hips y [0.6,1.2]m", "pass": rest_y >= 0.6 and rest_y <= 1.2, "value": rest_y},
+			{"name": "hips min y [0.05,0.95]m (burpee)", "pass": hmin >= 0.05 and hmin <= 0.95, "value": hmin},
+			{"name": "hips max y [0.7,1.25]m", "pass": hmax >= 0.7 and hmax <= 1.25, "value": hmax},
+			{"name": "amplitude [0.10,1.30]m (burpee)", "pass": (hmax - hmin) >= 0.10 and (hmax - hmin) <= 1.30, "value": hmax - hmin},
+			{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
+			{"name": "quats finite", "pass": finite, "value": finite}]
+	elif rep["profile"] == "isolation":
+		# Standing upper-body isolation (curls, lateral raise, upright row): pelvis
+		# near-static by design in the working segment. Standing height gates kept;
+		# only the lower amplitude bound is removed (as in mobility). Structural
+		# gates (mapping, scale, step continuity, finite quats) unchanged.
+		gates = [
+			{"name": "mapped_complete", "pass": missing.is_empty(), "value": missing.size()},
+			{"name": "k_world in [0.5,2]", "pass": k_world >= 0.5 and k_world <= 2.0, "value": k_world},
+			{"name": "rest hips y [0.6,1.2]m", "pass": rest_y >= 0.6 and rest_y <= 1.2, "value": rest_y},
+			{"name": "hips min y [0.25,0.95]m", "pass": hmin >= 0.25 and hmin <= 0.95, "value": hmin},
+			{"name": "hips max y [0.7,1.25]m", "pass": hmax >= 0.7 and hmax <= 1.25, "value": hmax},
+			{"name": "amplitude [0.00,0.70]m (isolation)", "pass": (hmax - hmin) >= 0.0 and (hmax - hmin) <= 0.70, "value": hmax - hmin},
+			{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
+			{"name": "quats finite", "pass": finite, "value": finite}]
+	elif rep["profile"] == "seated":
+		# Seated machine exercises (seated row, pec deck): pelvis sits at bench
+		# height (~0.55m) and is near-static in the working segment. Height gates
+		# use seated ranges; structural gates unchanged.
+		gates = [
+			{"name": "mapped_complete", "pass": missing.is_empty(), "value": missing.size()},
+			{"name": "k_world in [0.5,2]", "pass": k_world >= 0.5 and k_world <= 2.0, "value": k_world},
+			{"name": "rest hips y [0.6,1.2]m", "pass": rest_y >= 0.6 and rest_y <= 1.2, "value": rest_y},
+			{"name": "hips min y [0.25,0.75]m (seated)", "pass": hmin >= 0.25 and hmin <= 0.75, "value": hmin},
+			{"name": "hips max y [0.35,0.95]m (seated)", "pass": hmax >= 0.35 and hmax <= 0.95, "value": hmax},
+			{"name": "amplitude [0.00,0.70]m (seated)", "pass": (hmax - hmin) >= 0.0 and (hmax - hmin) <= 0.70, "value": hmax - hmin},
+			{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
+			{"name": "quats finite", "pass": finite, "value": finite}]
 	if loop_s > 0.0:
 		var seam_rot: float = rad_to_deg(2.0 * acos(minf(1.0, absf(q0.dot(qN)))))
 		var seam_pos: float = (sk_d.global_transform * p0).distance_to(sk_d.global_transform * pN)

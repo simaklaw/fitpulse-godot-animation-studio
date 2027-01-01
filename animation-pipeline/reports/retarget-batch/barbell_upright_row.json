@@ -23,22 +23,22 @@
 		{
 			"name": "hips min y [0.25,0.95]m",
 			"pass": true,
-			"value": 0.658325016498566
+			"value": 0.864047229290009
 		},
 		{
 			"name": "hips max y [0.7,1.25]m",
 			"pass": true,
-			"value": 0.940810143947601
+			"value": 0.938410222530365
 		},
 		{
-			"name": "amplitude [0.10,0.70]m",
+			"name": "amplitude [0.00,0.70]m (isolation)",
 			"pass": true,
-			"value": 0.282485127449036
+			"value": 0.0743629932403564
 		},
 		{
 			"name": "max step <0.30m",
 			"pass": true,
-			"value": 0.0379754230380058
+			"value": 0.0143280662596226
 		},
 		{
 			"name": "quats finite",
@@ -49,7 +49,7 @@
 	"mapped": 22,
 	"missing": [],
 	"pack": "res://source/mocap-sportall/pack-b-rokoko/rokoko-default/15_Barbell_Upright_Row.fbx",
-	"profile": "standing",
+	"profile": "isolation",
 	"skeleton_world_scales": {
 		"dst": 0.0173205081373453,
 		"src": 1.73205077648163
@@ -57,6 +57,11 @@
 	"src_world_y": 0.940000176429749,
 	"target": "characters/meshy/meshy_rigged.glb",
 	"task": "T7.2",
+	"trim": {
+		"end_s": 38.0,
+		"source_length": 42.5333333333333,
+		"start_s": 6.0
+	},
 	"unit_scale_k": 98.8765646667617,
 	"unit_scale_k_world": 0.988765667933963,
 	"verdict": "PASS"

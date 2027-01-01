@@ -108,3 +108,44 @@ Push Up переходы Idle↔Push Up (петли отжимания в пак
 2. Лежачий профиль гейтов для bench/plank/crunches.
 3. Децимация Meshy 295k → ~25k tris перед массовым рендером; женский профиль модели.
 4. Дополнительные паки под дыры выше (hinge, vertical pull/push, triceps, bridge/core).
+
+## 3. Продолжение (2027-01-01 вечер): профили гейтов, тримы, децимация
+
+Добавлены позиционные профили в `retarget_mocapsportall_godot.gd` (структурные гейты —
+mapping_complete, k_world∈[0.5,2], rest hips [0.6,1.2]м, max step <0.30м, finite quats —
+не изменены ни в одном профиле; меняются только диапазоны высоты/амплитуды таза под позу):
+`stepup` (hips max 1.60м), `mobility` (amplitude ≥0), `burpee` (min 0.05м, amplitude ≤1.30м),
+`isolation` (стоячие высоты + amplitude ≥0 для упражнений с неподвижным тазом),
+`seated` (hips 0.25–0.75м / max 0.35–0.95м).
+
+Триммы рабочего отрезка выбраны по FK-дампам (`animation-pipeline/tools/dump_motion_fk.gd` →
+`animation-pipeline/reports/motion-dump/*_fk.txt`): длинные Rokoko-клипы содержат
+подход/отход к упражнению (~0–5с и последние ~4с). Рабочие отрезки: barbell_curl 6–41с,
+dumbbell_lateral_raise 6–39с, barbell_upright_row 6–38с, dumbbell_curl_rotation 7–45с,
+seated_row 4–43с, pec_deck 5–52с, box_step_up_04 6–58с, bench_press от 5с.
+
+**Итог массового ретаргета: 27/28 PASS** (`animation-pipeline/reports/retarget-batch/summary.json`).
+PASS: все stepup (box_step_up_01–04, standing_jump), mobility (stretching_01/02/04),
+burpee, isolation (curl, upright_row, lateral_raise, curl_rotation), seated
+(seated_row, pec_deck), lying (bench_press, bicycle_crunch, situps, circle_crunch,
+plank), standing (squats, jumping_jacks×2, quick_steps, stretching_03).
+Единственный FAIL: `calf_raise` — таз 1.30–1.59м весь клип (упражнение выполняется
+на возвышении; max step 1.23м в начале). Не форсится: нужен отдельный профиль/решение
+владельца после визуальной идентификации клипа.
+
+Превью обрезанных клипов отрендерены в `out/preview/<slug>/` + контактные листы
+`out/preview/*_contact.png` для ревью владельца (`human_approved` не выставлялся).
+
+### Децимация Meshy 295334 → ~38k треугольников (UV-seam-aware)
+
+Глобальная децимация рвёт текстуру: UV-атлас Meshy фрагментирован (~1429 островов),
+схлопывание через швы даёт «трещины» (проверено рендерами `out/preview/decim25k*`).
+Решение: `animation-pipeline/scripts/decimate_meshy_island.py` — детект UV-островов,
+децимация каждого острова отдельно (`fast_simplification`, preserve_border, пропорц.
+размеру), барицентрический перенос UV внутри острова; сборка GLB с сохранением
+скина/анимаций/материалов/текстур: `animation-pipeline/scripts/build_decimated_meshy_glb.py`.
+Результат `out/decimation/meshy_rigged_island.glb`: 36828 вершин / 38478 треугольников,
+текстура чистая (рендер `out/preview/decim_island/still_0.png` vs оригинал
+`out/preview/orig_check/still_0.png`). Оригинал `characters/meshy/meshy_rigged.glb`
+в репозитории НЕ перезаписывался — замена на децимированную версию требует решения владельца
+(и выбора хранения: Git LFS vs R2, см. docs/R2_SETUP.md).

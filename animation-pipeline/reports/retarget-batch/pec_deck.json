@@ -21,24 +21,24 @@
 			"value": 0.929439902305603
 		},
 		{
-			"name": "hips min y [0.25,0.95]m",
+			"name": "hips min y [0.25,0.75]m (seated)",
 			"pass": true,
-			"value": 0.560280978679657
+			"value": 0.568376183509827
 		},
 		{
-			"name": "hips max y [0.7,1.25]m",
+			"name": "hips max y [0.35,0.95]m (seated)",
 			"pass": true,
-			"value": 0.929439723491669
+			"value": 0.585129976272583
 		},
 		{
-			"name": "amplitude [0.10,0.70]m",
+			"name": "amplitude [0.00,0.70]m (seated)",
 			"pass": true,
-			"value": 0.369158744812012
+			"value": 0.0167537927627563
 		},
 		{
 			"name": "max step <0.30m",
 			"pass": true,
-			"value": 0.0226900484412909
+			"value": 0.00783492438495159
 		},
 		{
 			"name": "quats finite",
@@ -49,7 +49,7 @@
 	"mapped": 22,
 	"missing": [],
 	"pack": "res://source/mocap-sportall/pack-b-rokoko/rokoko-default/20_Pec_Deck.fbx",
-	"profile": "standing",
+	"profile": "seated",
 	"skeleton_world_scales": {
 		"dst": 0.0173205081373453,
 		"src": 1.73205077648163
@@ -57,6 +57,11 @@
 	"src_world_y": 0.940000176429749,
 	"target": "characters/meshy/meshy_rigged.glb",
 	"task": "T7.2",
+	"trim": {
+		"end_s": 52.0,
+		"source_length": 54.3833333333333,
+		"start_s": 5.0
+	},
 	"unit_scale_k": 98.8765646667617,
 	"unit_scale_k_world": 0.988765667933963,
 	"verdict": "PASS"
