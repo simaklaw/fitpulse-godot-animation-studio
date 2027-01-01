@@ -3,5 +3,5 @@
 /downloaded/
 /output/
 
-# Licensed mocap source FBX (AGENTS.md rule 5) - never commit. Keep locally / R2 fitpulse-studio-raw.
-/source/
+# NOTE (2027-01-01, owner override): /source/mocap-sportall/ с лицензионными FBX Mocapsportall
+# добавлен в репозиторий по прямому приказу владельца - правило 5 AGENTS.md для этого пака отменено.

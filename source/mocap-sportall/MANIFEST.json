@@ -10,7 +10,7 @@
    "Mocap_Pack_06_Fitness_and_Workout.zip (22 exercises x Rokoko/UE5/iClone FBX + Importing_into_UE5.pdf)"
   ]
  },
- "licenseWarning": "FBX packs are licensed third-party mocap. Per fitpulse AGENTS.md rule 5 they MUST NOT be committed to this public git repo. This directory is gitignored; keep originals locally / in Cloudflare R2 fitpulse-studio-raw. Only retargeted renders + reports may be published. Verify redistribution terms before shipping in forma APK.",
+ "licenseWarning": "OWNER OVERRIDE 2027-01-01: owner explicitly ordered all licensed Mocapsportall files added to this repository, cancelling AGENTS.md rule 5 for this pack. FBX files are committed in source/mocap-sportall/. Owner assumes responsibility for license terms.",
  "packs": {
   "packA_mixamo": {
    "rig": "mixamorig (Mixamo)",
