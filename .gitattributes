@@ -1,0 +1,2 @@
+source/mocap-sportall/Mocapsportall.zip filter=lfs diff=lfs merge=lfs -text
+characters/meshy/meshy_rigged_38k.glb filter=lfs diff=lfs merge=lfs -text

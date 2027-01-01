@@ -1,0 +1,51 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+FILE res://source/mocap-sportall/pack-b-rokoko/rokoko-default/15_Barbell_Upright_Row.fbx hips=Hips lw=41 rw=13 head=8
+ ANIM clip len=42.5333333333333
+  T   0.00 hipsY=0.940 x=-0.40 z=-0.42 step=0.000 wristY=(1.43,1.43) headY=1.62
+  T   1.00 hipsY=0.915 x=-0.35 z=-0.51 step=0.105 wristY=(0.86,0.88) headY=1.58
+  T   2.00 hipsY=0.902 x=-0.43 z=-0.22 step=0.294 wristY=(0.83,0.80) headY=1.47
+  T   3.00 hipsY=0.700 x=-0.46 z=-0.25 step=0.206 wristY=(0.32,0.32) headY=0.84
+  T   4.00 hipsY=0.689 x=-0.43 z=-0.25 step=0.032 wristY=(0.30,0.30) headY=0.81
+  T   5.00 hipsY=0.850 x=-0.36 z=-0.22 step=0.176 wristY=(0.67,0.65) headY=1.25
+  T   6.00 hipsY=0.949 x=-0.40 z=-0.26 step=0.111 wristY=(0.91,0.89) headY=1.55
+  T   7.00 hipsY=0.928 x=-0.37 z=-0.29 step=0.044 wristY=(0.88,0.89) headY=1.55
+  T   8.00 hipsY=0.924 x=-0.36 z=-0.31 step=0.024 wristY=(0.87,0.90) headY=1.54
+  T   9.00 hipsY=0.916 x=-0.34 z=-0.35 step=0.048 wristY=(0.86,0.88) headY=1.53
+  T  10.00 hipsY=0.928 x=-0.35 z=-0.26 step=0.095 wristY=(0.90,0.91) headY=1.58
+  T  11.00 hipsY=0.936 x=-0.39 z=-0.27 step=0.045 wristY=(0.91,0.90) headY=1.61
+  T  12.00 hipsY=0.918 x=-0.37 z=-0.29 step=0.038 wristY=(0.88,0.88) headY=1.58
+  T  13.00 hipsY=0.930 x=-0.36 z=-0.29 step=0.017 wristY=(1.11,1.12) headY=1.60
+  T  14.00 hipsY=0.936 x=-0.34 z=-0.30 step=0.017 wristY=(1.16,1.20) headY=1.61
+  T  15.00 hipsY=0.934 x=-0.34 z=-0.28 step=0.013 wristY=(0.88,0.89) headY=1.60
+  T  16.00 hipsY=0.902 x=-0.36 z=-0.31 step=0.046 wristY=(1.07,1.10) headY=1.57
+  T  17.00 hipsY=0.895 x=-0.36 z=-0.30 step=0.011 wristY=(1.18,1.21) headY=1.57
+  T  18.00 hipsY=0.916 x=-0.35 z=-0.29 step=0.025 wristY=(0.89,0.90) headY=1.59
+  T  19.00 hipsY=0.929 x=-0.34 z=-0.29 step=0.014 wristY=(1.16,1.21) headY=1.60
+  T  20.00 hipsY=0.929 x=-0.34 z=-0.29 step=0.003 wristY=(1.16,1.20) headY=1.61
+  T  21.00 hipsY=0.925 x=-0.34 z=-0.29 step=0.005 wristY=(0.90,0.91) headY=1.60
+  T  22.00 hipsY=0.924 x=-0.34 z=-0.29 step=0.007 wristY=(1.10,1.15) headY=1.60
+  T  23.00 hipsY=0.926 x=-0.34 z=-0.29 step=0.004 wristY=(1.23,1.26) headY=1.60
+  T  24.00 hipsY=0.927 x=-0.34 z=-0.29 step=0.004 wristY=(0.89,0.91) headY=1.60
+  T  25.00 hipsY=0.925 x=-0.34 z=-0.29 step=0.002 wristY=(1.13,1.18) headY=1.60
+  T  26.00 hipsY=0.923 x=-0.33 z=-0.27 step=0.027 wristY=(1.23,1.27) headY=1.60
+  T  27.00 hipsY=0.926 x=-0.33 z=-0.28 step=0.015 wristY=(0.89,0.90) headY=1.60
+  T  28.00 hipsY=0.927 x=-0.33 z=-0.27 step=0.014 wristY=(1.14,1.19) headY=1.60
+  T  29.00 hipsY=0.925 x=-0.32 z=-0.27 step=0.003 wristY=(1.24,1.28) headY=1.60
+  T  30.00 hipsY=0.924 x=-0.32 z=-0.27 step=0.004 wristY=(0.88,0.90) headY=1.60
+  T  31.00 hipsY=0.919 x=-0.32 z=-0.26 step=0.005 wristY=(0.94,0.98) headY=1.60
+  T  32.00 hipsY=0.925 x=-0.32 z=-0.27 step=0.008 wristY=(1.45,1.45) headY=1.60
+  T  33.00 hipsY=0.921 x=-0.32 z=-0.28 step=0.008 wristY=(0.97,0.99) headY=1.60
+  T  34.00 hipsY=0.900 x=-0.34 z=-0.29 step=0.031 wristY=(0.88,0.90) headY=1.57
+  T  35.00 hipsY=0.920 x=-0.32 z=-0.26 step=0.041 wristY=(1.45,1.44) headY=1.59
+  T  36.00 hipsY=0.915 x=-0.33 z=-0.28 step=0.024 wristY=(0.94,0.96) headY=1.59
+  T  37.00 hipsY=0.901 x=-0.34 z=-0.28 step=0.015 wristY=(0.94,0.96) headY=1.57
+  T  38.00 hipsY=0.912 x=-0.31 z=-0.24 step=0.052 wristY=(1.41,1.40) headY=1.59
+  T  39.00 hipsY=0.838 x=-0.38 z=-0.37 step=0.167 wristY=(0.64,0.63) headY=1.20
+  T  40.00 hipsY=0.679 x=-0.43 z=-0.42 step=0.176 wristY=(0.28,0.26) headY=0.80
+  T  41.00 hipsY=0.736 x=-0.41 z=-0.40 step=0.065 wristY=(0.36,0.33) headY=0.89
+  T  42.00 hipsY=0.929 x=-0.34 z=-0.24 step=0.262 wristY=(0.89,0.89) headY=1.60
+  T  42.53 hipsY=0.929 x=-0.32 z=-0.25 step=0.020 wristY=(0.88,0.90) headY=1.60

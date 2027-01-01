@@ -1,0 +1,63 @@
+{
+	"clip": {
+		"length_s": 60.3666679634188,
+		"name": "clip"
+	},
+	"dst_world_y": 0.929439902305603,
+	"gates": [
+		{
+			"name": "mapped_complete",
+			"pass": true,
+			"value": 0
+		},
+		{
+			"name": "k_world in [0.5,2]",
+			"pass": true,
+			"value": 0.988765667933963
+		},
+		{
+			"name": "rest hips y [0.6,1.2]m",
+			"pass": true,
+			"value": 0.929439902305603
+		},
+		{
+			"name": "hips min y [0.25,0.95]m",
+			"pass": true,
+			"value": 0.794132351875305
+		},
+		{
+			"name": "hips max y [0.7,1.60]m (stepup)",
+			"pass": true,
+			"value": 1.33047878742218
+		},
+		{
+			"name": "amplitude [0.10,0.70]m",
+			"pass": true,
+			"value": 0.536346435546875
+		},
+		{
+			"name": "max step <0.30m",
+			"pass": true,
+			"value": 0.0589593276381493
+		},
+		{
+			"name": "quats finite",
+			"pass": true,
+			"value": true
+		}
+	],
+	"mapped": 22,
+	"missing": [],
+	"pack": "res://source/mocap-sportall/pack-b-rokoko/rokoko-default/02_Box_Step_Up_And_Down_02.fbx",
+	"profile": "stepup",
+	"skeleton_world_scales": {
+		"dst": 0.0173205081373453,
+		"src": 1.73205077648163
+	},
+	"src_world_y": 0.940000176429749,
+	"target": "characters/meshy/meshy_rigged.glb",
+	"task": "T7.2",
+	"unit_scale_k": 98.8765646667617,
+	"unit_scale_k_world": 0.988765667933963,
+	"verdict": "PASS"
+}

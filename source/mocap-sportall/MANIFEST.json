@@ -1,0 +1,512 @@
+{
+ "schemaVersion": 1,
+ "intake": "T7.1 Mocapsportall",
+ "sourceArchive": {
+  "file": "Mocapsportall.zip",
+  "bytes": 278073665,
+  "sha256": "51960343f2e31f17bfa6dfa2946fd225679e3a5171809f88859747ed27adb867",
+  "contains": [
+   "mocap sport.zip (25 FBX, Mixamo rig)",
+   "Mocap_Pack_06_Fitness_and_Workout.zip (22 exercises x Rokoko/UE5/iClone FBX + Importing_into_UE5.pdf)"
+  ]
+ },
+ "licenseWarning": "OWNER OVERRIDE 2027-01-01: owner explicitly ordered all licensed Mocapsportall files added to this repository, cancelling AGENTS.md rule 5 for this pack. FBX files are committed in source/mocap-sportall/. Owner assumes responsibility for license terms.",
+ "packs": {
+  "packA_mixamo": {
+   "rig": "mixamorig (Mixamo)",
+   "uniqueExercises": 16,
+   "files": 25,
+   "note": "Includes transition clips (Idle To Push Up / Push Up To Idle / Start-Stop Jumping Jacks / Start-End Plank / Start-End Bicycle) and duplicates with (1) suffix (different hashes, keep both until visual check)."
+  },
+  "packB_rokoko": {
+   "rig": "Rokoko Default (Hips/Root) + UE5 (pelvis/spine_01..) + iClone (mixamorig)",
+   "uniqueExercises": 22,
+   "filesPerRig": 22,
+   "note": "Same 22 motions in 3 rigs. Prefer Rokoko_Default for retarget to Meshy (closest bone names Hips/Spine/LeftArm...); UE5 variant maps directly via meshy_bone_map.json (pelvis/spine)."
+  }
+ },
+ "files": [
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Air Squat Bent Arms.fbx",
+   "bytes": 1943424,
+   "sha256": "d0823d251fd0cd2f0b156bbf1531a81422178b3f36147eb0119fc1cda4a0b3a0"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Air Squat.fbx",
+   "bytes": 1943424,
+   "sha256": "2a21778a3b8bc1b3a2cbb8587bf6e70f444ab458180c2d4f7f93d34d993ab0d0"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Back Squat.fbx",
+   "bytes": 1963440,
+   "sha256": "811f467c1d8f34c1cb3e3cd6b5b4773865c6502547c74ff0992f7c3579185b01"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Bicycle Crunch.fbx",
+   "bytes": 1824880,
+   "sha256": "6937435514e3ed21e7d47a55b4ca14dd64240b5ae7834812e2415cbc6183b6fa"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Burpee End.fbx",
+   "bytes": 2013344,
+   "sha256": "9caf8b92859b652fbbda1c0810677ec2073058f8fce9650764d7399379b8ccf1"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Burpee Start.fbx",
+   "bytes": 1924784,
+   "sha256": "d648988b5ef096f53a91a031bbca434aa109b8cd3fec0488220700964583a064"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Burpee.fbx",
+   "bytes": 2091104,
+   "sha256": "b0d1c15d3d866c4f606eb5d0de31346b674e8d147ad930f50c6703babddf8009"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Circle Crunch (1).fbx",
+   "bytes": 1924784,
+   "sha256": "f8ec5edd430bbe0996dbcd9422e18cdad1ca37c9a42fcdc6b38b54e3c5dd5f70"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Circle Crunch.fbx",
+   "bytes": 1924784,
+   "sha256": "2898518244962cbca3a1388d2840c8a36181a90991b6f8e27475e7e647b44d60"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/End Bicycle Sit Up.fbx",
+   "bytes": 2146992,
+   "sha256": "f1aebf578690e168961b798ad7805f0302ea62e090cbccf11fe228c65fc80333"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/End Plank.fbx",
+   "bytes": 2166704,
+   "sha256": "4962faa594e0085269c3d59af1a205f7050380652fc0ecfbe045eb212bf6ae0d"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Idle To Push Up (1).fbx",
+   "bytes": 2030624,
+   "sha256": "5dc4151560bf9b3925acca4b5559a45894ece2c263ed70f32a733b7eb35246ec"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Idle To Push Up.fbx",
+   "bytes": 2030624,
+   "sha256": "6c322601e8748efc6d035983fc58461c972f7f914686a898fe2394b56e101ed0"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Jump Push Up.fbx",
+   "bytes": 1868080,
+   "sha256": "f4160fe395e88cc3bbfad566e080ade07fe4ff4de08b7aed1c0c8189fa0c47c5"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Jumping Jacks.fbx",
+   "bytes": 1856960,
+   "sha256": "e8eeca6782b80ab0218c3a8a94abb435b41ac176dd125d14d70befb1c5b7957a"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Plank.fbx",
+   "bytes": 2001456,
+   "sha256": "fbc08f028e696b1ddb14769ca07eeafc59acfd85d440d7281c69e64ab46457db"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Push Up To Idle (1).fbx",
+   "bytes": 2087328,
+   "sha256": "2668aecd9c9d3129a5ef632d34947464da44e835d07f873436d83285b17c305c"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Push Up To Idle.fbx",
+   "bytes": 2087328,
+   "sha256": "7a1c83a35f99aea8c1eb80fec80deace9fb23c754f9aed66d6c65b7bc5fabab4"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Quick Steps.fbx",
+   "bytes": 2386576,
+   "sha256": "437d42e8109ccfe1212009b42977a070f312c6aa0c104de3256ec03e7254ae27"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Situps.fbx",
+   "bytes": 1989040,
+   "sha256": "036a02d98178f2f8fdb836cbfcf233b42448eb54f34768711a1d9cef520bd608"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Start Bicycle Sit Up.fbx",
+   "bytes": 2287664,
+   "sha256": "ef766a11c04fc3a7cd6edbd7d795803f9e1258d46b9308d24ca15487aefa7f35"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Start Jumping Jacks.fbx",
+   "bytes": 1830288,
+   "sha256": "84f6e0ee8cf98502a711ebc2183c00105bd64f191377e4247905d760b193c040"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Start Plank (1).fbx",
+   "bytes": 2179616,
+   "sha256": "b3905dcac0010ec3e9efa18cf95a274aaa6b874b9ec9630ea766685cb17ef25f"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Start Plank.fbx",
+   "bytes": 2179616,
+   "sha256": "f6b9efe086f00d9c9559261ddcef9d9f8f6340c022776dfee267df402806b55d"
+  },
+  {
+   "path": "source/mocap-sportall/pack-a-mixamo/Stop Jumping Jacks.fbx",
+   "bytes": 1857280,
+   "sha256": "6180d4c875288baf30b96386ead64a0e39a6eb30e671cfb06f0e817b34af8db4"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/01_Box_Step_Up_And_Down_01_iclone.fbx",
+   "bytes": 10338800,
+   "sha256": "15724bb9e247e9ec83b0fb49704df496b70df8572adbf0e81a4de366373d7f80"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/02_Box_Step_Up_And_Down_02_iclone.fbx",
+   "bytes": 12325648,
+   "sha256": "2c06aa6fde85361deaf462febe2c7f1ac2dc58478a67bce0e79107a4ccb5e1c8"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/03_Box_Step_Up_And_Down_03_iclone.fbx",
+   "bytes": 14052960,
+   "sha256": "5a4360abda2d7c861e2140e9626b017d02e1e46adaf320da596ea51468e080ff"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/04_Box_Step_Up_And_Down_04_iclone.fbx",
+   "bytes": 13013328,
+   "sha256": "41c8704a79c270b7358d50220ea18feb1bc09c8be7b017d86ca4f0c8c5934505"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/05_Forward_Backward_Run_iclone.fbx",
+   "bytes": 6331984,
+   "sha256": "c6ca5f0756cdca5f9f3ea0d955b679dffdc7cf811bc845c276ac89a32705a4b5"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/06_Jumping_Jacks_iclone.fbx",
+   "bytes": 4486128,
+   "sha256": "02d96c0aa177b6ca88221cac9af1d3e75b7bf8c228dba12d2c045803cebf2186"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/07_Standing_Jump_iclone.fbx",
+   "bytes": 5209840,
+   "sha256": "edf6565faa6d8b1fa7cf37d049e81f4cd51c44a20ee64812c9cac07f05d0cefa"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/08_Stretching_01_iclone.fbx",
+   "bytes": 5812480,
+   "sha256": "39e562b3442b88fee5f0ae9ec66dd73b1b9a541875000e0ac54518d9a8fc3759"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/09_Stretching_02_iclone.fbx",
+   "bytes": 6076912,
+   "sha256": "a70fb0c46fe263349a29ad96e86ea1b0357347fa5ba9795409758dbde4fa227c"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/10_Stretching_03_iclone.fbx",
+   "bytes": 7433552,
+   "sha256": "eac1e5a2b7ebf5e470bf10a47ce9413312707879bc7cd3ed0e6c90ca15a5ee60"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/11_Stretching_04_iclone.fbx",
+   "bytes": 6672768,
+   "sha256": "1b3482e499e3e8c89023554806117632503748fbcb70819ae07d465e246e3bc7"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/12_Weighted_Forward_Lunge_iclone.fbx",
+   "bytes": 11293616,
+   "sha256": "6cbb441f071ed6bd95f936a1791cc2982e41bce9f2ab79a9255bb9e58e50c52b"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/13_Dumbbell_Squat_iclone.fbx",
+   "bytes": 13098576,
+   "sha256": "01627f7785103982b1161199ce51032c97a901a6a24d1ac3777eaa1a0bff6890"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/14_Calf_Raise_iclone.fbx",
+   "bytes": 9502208,
+   "sha256": "d233b74e7fbf02efc919b206c8da07fe07c74810d20a45c1423a7939d509662c"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/15_Barbell_Upright_Row_iclone.fbx",
+   "bytes": 9289184,
+   "sha256": "80c3a0bf2d4800f9b727f2502baa96936d268387849bf88cefe5332836cd6a63"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/16_Barbell_Curl_iclone.fbx",
+   "bytes": 9872800,
+   "sha256": "9c6fb0e3bb714864c61d2971093f45fa5d31bf549506f1a6cc33ca8047c3fe98"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/17_Dumbbell_Curl_Rotation_iclone.fbx",
+   "bytes": 10184560,
+   "sha256": "09017b8086864b63e3e3756b278ba6ce1f82cbb6a3c9bd79654948d3107b07c9"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/18_Dumbbell_Lateral_Raise_iclone.fbx",
+   "bytes": 9379792,
+   "sha256": "14c486157f28a7a389d83be968d19fe2b8c50f859878fec249f9d60880ea892d"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/19_Seated_Row_iclone.fbx",
+   "bytes": 9849968,
+   "sha256": "b796957a76ff7a646ecf0b094752dcbbf80d7be74547861c6e2e11258e6f84d3"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/20_Pec_Deck_iclone.fbx",
+   "bytes": 11265888,
+   "sha256": "1ab2f76e3a3c9affbc8663b96d8af037d970b84d418e88a3c035e0cbcc675ba2"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/21_Bench_Press_iclone.fbx",
+   "bytes": 9906720,
+   "sha256": "95af35b8cd1ef5952968aab1230e859e60e96d37a3d59cfa9a066458606055df"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/iclone/22_Biceps_Pose_iclone.fbx",
+   "bytes": 4150656,
+   "sha256": "382609f8c681668cef2833636959c2b1e7516ab4f59dabc3a141d26cd5558f37"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/01_Box_Step_Up_And_Down_01.fbx",
+   "bytes": 11923888,
+   "sha256": "a8c70430eef323bb1768a65884dfbe3e79b59874d35f65db84de023d7149a06b"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/02_Box_Step_Up_And_Down_02.fbx",
+   "bytes": 14122768,
+   "sha256": "042a253e36460e29bbf23cb02834b88b97b5f4871873d2b03886b212bca058b2"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/03_Box_Step_Up_And_Down_03.fbx",
+   "bytes": 16050896,
+   "sha256": "c3a612aa1b3e02469f72fd860a1e054dbe700466fa6d5aaffa1f5796cfde4f46"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/04_Box_Step_Up_And_Down_04.fbx",
+   "bytes": 14904320,
+   "sha256": "41e5093fef2a8d2faf01c25b62d17b8254deb822fb40e1467301084ac441b969"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/05_Forward_Backward_Run.fbx",
+   "bytes": 7481184,
+   "sha256": "4d81a78b18be658b4461e6f5cca076dff724dc9fdd92a3f1d31d120f7df3db30"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/06_Jumping_Jacks.fbx",
+   "bytes": 5429248,
+   "sha256": "fd995d19f587d53d59fdb339c60ec95b4fa402fe9bfea649342166a0646569d9"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/07_Standing_Jump.fbx",
+   "bytes": 6236400,
+   "sha256": "14ac0ba5f305a209b9943bdedf528b4ba595541fd143bfe9f7ab2ec2386b47a8"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/08_Stretching_01.fbx",
+   "bytes": 6908736,
+   "sha256": "0fa5f79d28139dfe10e8ad211d0dd5a89abec4dffa22076b834e711330761241"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/09_Stretching_02.fbx",
+   "bytes": 7191664,
+   "sha256": "9db17e70471b5b302ebc8b033566c98f02cf31cf9162ac7b754bcc4185c979b8"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/10_Stretching_03.fbx",
+   "bytes": 8699072,
+   "sha256": "b02dd31dd05421cc5924786c529cc948e1563068aa696de23a19ddf6ab91bf61"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/11_Stretching_04.fbx",
+   "bytes": 7847632,
+   "sha256": "25cd02f6b79c7e6e9aa625b42f3977e0c39bc05275e26f99276741e0c4dd29ad"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/12_Weighted_Forward_Lunge.fbx",
+   "bytes": 12998864,
+   "sha256": "37497b47022ecb34d5dd1fe9715467adcdad3ceae8c1047cc84170a0ffad00a7"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/13_Dumbbell_Squat.fbx",
+   "bytes": 15004912,
+   "sha256": "35b5bdfbb21c8db2c7dd17115a3aa753bb3d1e9a1f0cc64f125ba3050e350507"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/14_Calf_Raise.fbx",
+   "bytes": 11004192,
+   "sha256": "c7bb0c63888fb51f0cb898c54431cdf0b43d6fc13a1027d5d67dbd6f8e900c48"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/15_Barbell_Upright_Row.fbx",
+   "bytes": 10760496,
+   "sha256": "916b6c1df2d1accf4bce61e8eef4297754f7bd89bfe3a9607107669eee803fdd"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/16_Barbell_Curl.fbx",
+   "bytes": 11429136,
+   "sha256": "932ed5880e34b9b92f0c0856a3e5398ffc071981b0bd6eb350469c3daabf9c89"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/17_Dumbbell_Curl_Rotation.fbx",
+   "bytes": 11759632,
+   "sha256": "0dba11728cf6eaca92d0a4599b47ae52d68e3c8746f21e4b64f05ee8da27c0c7"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/18_Dumbbell_Lateral_Raise.fbx",
+   "bytes": 10852544,
+   "sha256": "6bf00f36327dc203e8fb9abccaaa55a14c1d203d97d698adeacfeb21d582ddbd"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/19_Seated_Row.fbx",
+   "bytes": 11389136,
+   "sha256": "2702bb88fda44fb422660ea9e318083fa520dbf91f1c36f5bcfc27522af2bd3e"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/20_Pec_Deck.fbx",
+   "bytes": 12968992,
+   "sha256": "8e7e1bedc55c23824455b42abdb8d408c785a7da486742c6b3f6009114566cea"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/21_Bench_Press.fbx",
+   "bytes": 11466816,
+   "sha256": "d9cb8ccf9109dfdbf38d6a53d80e541e1a579140fb31917b8f0ca1b93b9bcc57"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/rokoko-default/22_Biceps_Pose.fbx",
+   "bytes": 5055232,
+   "sha256": "0c3363d0bd67805c650164c591f25536a31fe6f00e3593d8b5fd49fd3aec5fac"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/01_Box_Step_Up_And_Down_01_ue5.fbx",
+   "bytes": 11967984,
+   "sha256": "d2a75388e4131acad955eae930fe66137f1939ef15fd9ec872bac28389faf25d"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/02_Box_Step_Up_And_Down_02_ue5.fbx",
+   "bytes": 14318656,
+   "sha256": "17d81776e35fdc969a8ea5d09864f96110acfcac77372cf9d08b9fb1514b0b5e"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/03_Box_Step_Up_And_Down_03_ue5.fbx",
+   "bytes": 16354880,
+   "sha256": "16fe349dc09bb4ee8029d1a02e443b25bc7039312a49863500168307cf9341ff"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/04_Box_Step_Up_And_Down_04_ue5.fbx",
+   "bytes": 15132048,
+   "sha256": "3270e9500c4ab684f90a0571fde3a01432cb98ffa778e995cf0095c5e7c2b2eb"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/05_Forward_Backward_Run_ue5.fbx",
+   "bytes": 7230048,
+   "sha256": "cdb8fd31eb6b150fa1b0ecba30b0cf1664c683c77cc6381794580fb9b9cb13df"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/06_Jumping_Jacks_ue5.fbx",
+   "bytes": 5042240,
+   "sha256": "03336a9ff43c971d6dfbd86baf05cec23bb2078049977dc07b1aae59a261ceed"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/07_Standing_Jump_ue5.fbx",
+   "bytes": 5900688,
+   "sha256": "1951dfbb5c56ac92b96adba52c39e1401f5c5b17c14129ddd0f2d5de17d8c7e4"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/08_Stretching_01_ue5.fbx",
+   "bytes": 6611248,
+   "sha256": "d7a5e82f65b435a81280340b97bb27dd0fded3153e1554a20b050f285bafed5b"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/09_Stretching_02_ue5.fbx",
+   "bytes": 6924096,
+   "sha256": "212cbb4716bba189bf98b50d7c3b96f581d6ff8829242816a57b74bcec1ddbeb"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/10_Stretching_03_ue5.fbx",
+   "bytes": 8527872,
+   "sha256": "39cc04adbdd5b662c331f6c7c5ea8a58f75ca4696969c2f63f8b6cf06cfa7433"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/11_Stretching_04_ue5.fbx",
+   "bytes": 7629936,
+   "sha256": "7f9976f6ac3b4a6ec325fd684415ec409062988063d7b6cedfc3c812c90497bb"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/12_Weighted_Forward_Lunge_ue5.fbx",
+   "bytes": 13083520,
+   "sha256": "f03d1fe7be6d32519c895892823903912d96bde97dc5b664df0490432472d68e"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/13_Dumbbell_Squat_ue5.fbx",
+   "bytes": 15208288,
+   "sha256": "39311a53792b74280f029a4d92d238cbd75516d1b7a978d53072868421b29dad"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/14_Calf_Raise_ue5.fbx",
+   "bytes": 10958512,
+   "sha256": "033d31b19d02cd1a54bbe8c2b16a1e0f7b65c568fa92f4289ef69f5e44d2c4a2"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/15_Barbell_Upright_Row_ue5.fbx",
+   "bytes": 10718784,
+   "sha256": "bec4836ff5bbb797b5c4fed645ed852dac3d606b448279f72852fc5a09dbe80f"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/16_Barbell_Curl_ue5.fbx",
+   "bytes": 11404304,
+   "sha256": "a026d5a3709b8c713fc0cad3e1e7c2f7e5be723fee248542b3188d8708031407"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/17_Dumbbell_Curl_Rotation_ue5.fbx",
+   "bytes": 11773840,
+   "sha256": "ba75b05a37c62bbfa4a65c9cb2713d994e9d0b9a66a15568789090825adbba78"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/18_Dumbbell_Lateral_Raise_ue5.fbx",
+   "bytes": 10828272,
+   "sha256": "c8001b02e2d40a15083a435568e7c5d5c6850f71597fa33f593352dcbee6170d"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/19_Seated_Row_ue5.fbx",
+   "bytes": 11384048,
+   "sha256": "24db53ef906d3360bb81e5f2ee5f4182561dd05acd7204c7097ea2ae4ab14594"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/20_Pec_Deck_ue5.fbx",
+   "bytes": 13031024,
+   "sha256": "5450a0fe14fdb6c2ee1e1c1cbf6039298eaedfc866163c130d01ba4a49c04382"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/21_Bench_Press_ue5.fbx",
+   "bytes": 11443248,
+   "sha256": "963a090f5de62d55c7dbe2a13a2fe94bd4ec8c4ca6051cec02674bbf43e2d103"
+  },
+  {
+   "path": "source/mocap-sportall/pack-b-rokoko/ue5/22_Biceps_Pose_ue5.fbx",
+   "bytes": 4643616,
+   "sha256": "27135959d3808485a4373e6b76abea1d5c46823e9cbb9e4e68b704243e0e470c"
+  }
+ ],
+ "meshyTarget": {
+  "file": "characters/meshy/meshy_rigged.glb",
+  "joints": 24,
+  "bones": [
+   "Hips",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "neck",
+   "Head",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase"
+  ],
+  "note": "No fingers/twist. Armature scale 0.01, bone translations in cm - normalize units in retarget (see reports/meshy_bone_map.json).",
+  "tris": 295334,
+  "needsDecimation": "to ~20-30k before mass render"
+ }
+}

@@ -1,0 +1,63 @@
+{
+	"clip": {
+		"length_s": 3.13333333333333,
+		"name": "mixamo_com"
+	},
+	"dst_world_y": 0.929439902305603,
+	"gates": [
+		{
+			"name": "mapped_complete",
+			"pass": true,
+			"value": 0
+		},
+		{
+			"name": "k_world in [0.5,2]",
+			"pass": true,
+			"value": 0.891336437561234
+		},
+		{
+			"name": "rest hips y [0.6,1.2]m",
+			"pass": true,
+			"value": 0.929439902305603
+		},
+		{
+			"name": "hips min y [0.05,0.95]m (burpee)",
+			"pass": true,
+			"value": 0.113740995526314
+		},
+		{
+			"name": "hips max y [0.7,1.25]m",
+			"pass": true,
+			"value": 1.16737830638885
+		},
+		{
+			"name": "amplitude [0.10,1.30]m (burpee)",
+			"pass": true,
+			"value": 1.05363731086254
+		},
+		{
+			"name": "max step <0.30m",
+			"pass": true,
+			"value": 0.0664728283882141
+		},
+		{
+			"name": "quats finite",
+			"pass": true,
+			"value": true
+		}
+	],
+	"mapped": 22,
+	"missing": [],
+	"pack": "res://source/mocap-sportall/pack-a-mixamo/Burpee.fbx",
+	"profile": "burpee",
+	"skeleton_world_scales": {
+		"dst": 0.0173205081373453,
+		"src": 1.73205077648163
+	},
+	"src_world_y": 1.04274868965149,
+	"target": "characters/meshy/meshy_rigged.glb",
+	"task": "T7.2",
+	"unit_scale_k": 89.1336418390393,
+	"unit_scale_k_world": 0.891336437561234,
+	"verdict": "PASS"
+}
