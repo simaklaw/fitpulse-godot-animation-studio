@@ -2,3 +2,6 @@
 # The publish workflows copy only verified videos, posters and manifests into assets/.
 /downloaded/
 /output/
+
+# Licensed mocap source FBX (AGENTS.md rule 5) - never commit. Keep locally / R2 fitpulse-studio-raw.
+/source/
