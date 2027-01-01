@@ -1,0 +1,63 @@
+{
+	"clip": {
+		"length_s": 13.6666669855284,
+		"name": "clip"
+	},
+	"dst_world_y": 0.929439902305603,
+	"gates": [
+		{
+			"name": "mapped_complete",
+			"pass": true,
+			"value": 0
+		},
+		{
+			"name": "k_world in [0.5,2]",
+			"pass": true,
+			"value": 0.988765667933963
+		},
+		{
+			"name": "rest hips y [0.6,1.2]m",
+			"pass": true,
+			"value": 0.929439902305603
+		},
+		{
+			"name": "hips min y [0.25,0.95]m",
+			"pass": true,
+			"value": 0.684955894947052
+		},
+		{
+			"name": "hips max y [0.7,1.25]m",
+			"pass": true,
+			"value": 1.01523780822754
+		},
+		{
+			"name": "amplitude [0.10,0.70]m",
+			"pass": true,
+			"value": 0.330281913280487
+		},
+		{
+			"name": "max step <0.30m",
+			"pass": true,
+			"value": 0.114133611321449
+		},
+		{
+			"name": "quats finite",
+			"pass": true,
+			"value": true
+		}
+	],
+	"mapped": 22,
+	"missing": [],
+	"pack": "res://source/mocap-sportall/pack-b-rokoko/rokoko-default/06_Jumping_Jacks.fbx",
+	"profile": "standing",
+	"skeleton_world_scales": {
+		"dst": 0.0173205081373453,
+		"src": 1.73205077648163
+	},
+	"src_world_y": 0.940000176429749,
+	"target": "characters/meshy/meshy_rigged.glb",
+	"task": "T7.2",
+	"unit_scale_k": 98.8765646667617,
+	"unit_scale_k_world": 0.988765667933963,
+	"verdict": "PASS"
+}

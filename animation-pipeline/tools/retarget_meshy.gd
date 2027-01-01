@@ -200,7 +200,7 @@ func _render(a: Dictionary) -> void:
 	var we := WorldEnvironment.new(); we.environment = env; vp.add_child(we)
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-45,-30,0); sun.light_energy = 1.5; vp.add_child(sun)
 	var cam := Camera3D.new(); cam.fov = 40
-	cam.position = Vector3(0,1.0,3.6); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
+	cam.look_at_from_position(Vector3(0,1.0,3.6),Vector3(0,0.9,0),Vector3.UP)
 	vp.add_child(cam); cam.current = true
 	var pl := _player(sc)
 	if pl == null: push_error("no player"); quit(1); return
@@ -220,11 +220,11 @@ func _render(a: Dictionary) -> void:
 			quit(1); return
 	for s in 4:
 		pl.seek(length*float(s)/4.0, true)
-		cam.position = Vector3(0,1.0,3.6); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
+		cam.look_at_from_position(Vector3(0,1.0,3.6),Vector3(0,0.9,0),Vector3.UP)
 		await process_frame; await RenderingServer.frame_post_draw
 		if not _save_visible_frame(vp, dir+"/still_%d.png"%s, "still_%d"%s):
 			quit(1); return
-		cam.position = Vector3(3.6,1.0,0); cam.look_at(Vector3(0,0.9,0),Vector3.UP)
+		cam.look_at_from_position(Vector3(3.6,1.0,0),Vector3(0,0.9,0),Vector3.UP)
 		await process_frame; await RenderingServer.frame_post_draw
 		if not _save_visible_frame(vp, dir+"/still_%d.png"%(s+4), "still_%d"%(s+4)):
 			quit(1); return

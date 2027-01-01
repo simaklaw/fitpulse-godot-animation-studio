@@ -229,6 +229,12 @@ func _run(a: Dictionary) -> void:
 	out.track_set_path(hpt, NodePath(sp + ":Hips"))
 	var t0: float = 0.0
 	var t1: float = anim.length
+	var trim_s: float = float(a.get("start-sec", "0"))
+	var trim_e: float = float(a.get("end-sec", "0"))
+	if trim_e <= 0.0:
+		trim_e = anim.length
+	if trim_s > 0.0 or trim_e < anim.length:
+		rep["trim"] = {"start_s": trim_s, "end_s": trim_e, "source_length": anim.length}
 	if loop_s > 0.0:
 		var m: int = maxi(8, int(round(anim.length * FPS)))
 		var ys: Array[float] = []
@@ -254,7 +260,7 @@ func _run(a: Dictionary) -> void:
 			t0 = float(mins[0]) / FPS
 			t1 = float(mins[1]) / FPS
 		rep["cycle"] = {"t0": t0, "t1": t1, "minima": mins.size(), "source_length": anim.length}
-	var n: int = int(round(loop_s * FPS)) if loop_s > 0.0 else maxi(2, int(round(anim.length * FPS)))
+	var n: int = int(round(loop_s * FPS)) if loop_s > 0.0 else maxi(2, int(round((trim_e - trim_s) * FPS)))
 	var q0 := Quaternion.IDENTITY
 	var qN := Quaternion.IDENTITY
 	var p0 := Vector3.ZERO
@@ -266,7 +272,7 @@ func _run(a: Dictionary) -> void:
 	var finite := true
 	var rest_y: float = dst_world_y
 	for f in (n + 1 if loop_s > 0.0 else n):
-		var t: float = (t0 + (float(f) / float(n)) * (t1 - t0)) if loop_s > 0.0 else float(f) / FPS
+		var t: float = (t0 + (float(f) / float(n)) * (t1 - t0)) if loop_s > 0.0 else trim_s + float(f) / FPS
 		var kt: float = float(f) / FPS
 		var g: Array[Transform3D] = []
 		g.resize(sk_s.get_bone_count())
@@ -322,6 +328,20 @@ func _run(a: Dictionary) -> void:
 		{"name": "amplitude [0.10,0.70]m", "pass": (hmax - hmin) >= 0.10 and (hmax - hmin) <= 0.70, "value": hmax - hmin},
 		{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
 		{"name": "quats finite", "pass": finite, "value": finite}]
+	rep["profile"] = str(a.get("profile", "standing"))
+	if rep["profile"] == "lying":
+		# Lying/supine/prone poses (bench press, plank, crunches): pelvis stays low and
+		# near-static by design. Standing height/amplitude gates do not apply; structural
+		# gates (mapping, scale, step continuity, finite quats) are unchanged.
+		gates = [
+			{"name": "mapped_complete", "pass": missing.is_empty(), "value": missing.size()},
+			{"name": "k_world in [0.5,2]", "pass": k_world >= 0.5 and k_world <= 2.0, "value": k_world},
+			{"name": "rest hips y [0.6,1.2]m", "pass": rest_y >= 0.6 and rest_y <= 1.2, "value": rest_y},
+			{"name": "hips min y [0.05,0.95]m (lying)", "pass": hmin >= 0.05 and hmin <= 0.95, "value": hmin},
+			{"name": "hips max y [0.10,1.25]m (lying)", "pass": hmax >= 0.10 and hmax <= 1.25, "value": hmax},
+			{"name": "amplitude [0.00,0.70]m (lying)", "pass": (hmax - hmin) >= 0.0 and (hmax - hmin) <= 0.70, "value": hmax - hmin},
+			{"name": "max step <0.30m", "pass": step < 0.30, "value": step},
+			{"name": "quats finite", "pass": finite, "value": finite}]
 	if loop_s > 0.0:
 		var seam_rot: float = rad_to_deg(2.0 * acos(minf(1.0, absf(q0.dot(qN)))))
 		var seam_pos: float = (sk_d.global_transform * p0).distance_to(sk_d.global_transform * pN)

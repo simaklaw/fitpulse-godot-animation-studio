@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""T7.2 mass retarget: unique Mocapsportall motions -> Meshy via Godot headless.
+
+One representative FBX per unique motion (Rokoko for Pack B, Mixamo for Pack A;
+UE5/iClone are duplicate rigs of the same motions and are skipped).
+Writes GLB + gate report per clip into out/retarget-batch/ and a summary JSON
+into animation-pipeline/reports/retarget-batch/summary.json.
+Gate profiles: standing (default) / lying for supine+prone clips.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TOOL = "animation-pipeline/tools/retarget_mocapsportall_godot.gd"
+TARGET = "characters/meshy/meshy_rigged.glb"
+MAPS = {
+    "rokoko": "animation-pipeline/reports/bone_maps/meshy_map_rokoko.json",
+    "mixamo": "animation-pipeline/reports/bone_maps/meshy_map_mixamo.json",
+}
+B = "source/mocap-sportall/pack-b-rokoko/rokoko-default"
+A = "source/mocap-sportall/pack-a-mixamo"
+
+# (slug, fbx, rig, clip filter, profile, extra args)
+JOBS = [
+    ("box_step_up_01", f"{B}/01_Box_Step_Up_And_Down_01.fbx", "rokoko", "clip", "standing", []),
+    ("box_step_up_02", f"{B}/02_Box_Step_Up_And_Down_02.fbx", "rokoko", "clip", "standing", []),
+    ("box_step_up_03", f"{B}/03_Box_Step_Up_And_Down_03.fbx", "rokoko", "clip", "standing", []),
+    ("box_step_up_04", f"{B}/04_Box_Step_Up_And_Down_04.fbx", "rokoko", "clip", "standing", []),
+    ("jumping_jacks_rokoko", f"{B}/06_Jumping_Jacks.fbx", "rokoko", "clip", "standing", []),
+    ("standing_jump", f"{B}/07_Standing_Jump.fbx", "rokoko", "clip", "standing", []),
+    ("calf_raise", f"{B}/14_Calf_Raise.fbx", "rokoko", "clip", "standing", []),
+    ("barbell_upright_row", f"{B}/15_Barbell_Upright_Row.fbx", "rokoko", "clip", "standing", []),
+    ("barbell_curl", f"{B}/16_Barbell_Curl.fbx", "rokoko", "clip", "standing", []),
+    ("dumbbell_curl_rotation", f"{B}/17_Dumbbell_Curl_Rotation.fbx", "rokoko", "clip", "standing", []),
+    ("dumbbell_lateral_raise", f"{B}/18_Dumbbell_Lateral_Raise.fbx", "rokoko", "clip", "standing", []),
+    ("seated_row", f"{B}/19_Seated_Row.fbx", "rokoko", "clip", "standing", []),
+    ("pec_deck", f"{B}/20_Pec_Deck.fbx", "rokoko", "clip", "standing", []),
+    ("bench_press_lying", f"{B}/21_Bench_Press.fbx", "rokoko", "clip", "lying", ["--start-sec", "5"]),
+    ("stretching_01", f"{B}/08_Stretching_01.fbx", "rokoko", "clip", "standing", []),
+    ("stretching_02", f"{B}/09_Stretching_02.fbx", "rokoko", "clip", "standing", []),
+    ("stretching_03", f"{B}/10_Stretching_03.fbx", "rokoko", "clip", "standing", []),
+    ("stretching_04", f"{B}/11_Stretching_04.fbx", "rokoko", "clip", "standing", []),
+    ("air_squat", f"{A}/Air Squat.fbx", "mixamo", "mixamo_com", "standing", []),
+    ("air_squat_bent_arms", f"{A}/Air Squat Bent Arms.fbx", "mixamo", "mixamo_com", "standing", []),
+    ("back_squat", f"{A}/Back Squat.fbx", "mixamo", "mixamo_com", "standing", []),
+    ("bicycle_crunch", f"{A}/Bicycle Crunch.fbx", "mixamo", "mixamo_com", "lying", []),
+    ("situps", f"{A}/Situps.fbx", "mixamo", "mixamo_com", "lying", []),
+    ("circle_crunch", f"{A}/Circle Crunch.fbx", "mixamo", "mixamo_com", "lying", []),
+    ("plank_lying", f"{A}/Plank.fbx", "mixamo", "mixamo_com", "lying", []),
+    ("burpee", f"{A}/Burpee.fbx", "mixamo", "mixamo_com", "standing", []),
+    ("jumping_jacks_mixamo", f"{A}/Jumping Jacks.fbx", "mixamo", "mixamo_com", "standing", []),
+    ("quick_steps", f"{A}/Quick Steps.fbx", "mixamo", "mixamo_com", "standing", []),
+]
+
+
+def main() -> int:
+    only = set(sys.argv[1:])
+    out_glb = ROOT / "out/retarget-batch"
+    out_rep = ROOT / "animation-pipeline/reports/retarget-batch"
+    out_glb.mkdir(parents=True, exist_ok=True)
+    out_rep.mkdir(parents=True, exist_ok=True)
+    summary = []
+    for slug, fbx, rig, clip, profile, extra in JOBS:
+        if only and slug not in only:
+            continue
+        args = [
+            "godot", "--headless", "--path", ".", "--script", TOOL, "--",
+            "--pack", f"res://{fbx}", "--anim-name", clip,
+            "--target", TARGET, "--map", MAPS[rig],
+            "--profile", profile,
+            "--out", f"out/retarget-batch/{slug}.glb",
+            "--report", f"animation-pipeline/reports/retarget-batch/{slug}.json",
+            *extra,
+        ]
+        print(f"== {slug} ({profile})", flush=True)
+        r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=600)
+        rep_path = out_rep / f"{slug}.json"
+        verdict, gates = "NO_REPORT", []
+        if rep_path.exists():
+            rep = json.loads(rep_path.read_text())
+            verdict = rep.get("verdict", "?")
+            gates = [g for g in rep.get("gates", []) if not g.get("pass")]
+        entry = {"slug": slug, "fbx": fbx, "rig": rig, "profile": profile,
+                 "verdict": verdict, "failed_gates": gates,
+                 "glb": f"out/retarget-batch/{slug}.glb" if verdict == "PASS" else None}
+        summary.append(entry)
+        print(f"   -> {verdict} failed={[g['name'] for g in gates]}", flush=True)
+        if r.returncode not in (0, 1):
+            print(r.stdout[-1500:], r.stderr[-1500:], flush=True)
+    (out_rep / "summary.json").write_text(json.dumps(summary, indent=2))
+    passed = sum(1 for s in summary if s["verdict"] == "PASS")
+    print(f"DONE {passed}/{len(summary)} PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

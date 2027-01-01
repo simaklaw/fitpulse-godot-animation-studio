@@ -29,6 +29,38 @@ UE5-рига не нужна (тот же присед проходит на Rok
 отдельного набора гейтов (hips-height относительно позы, а не standing rest) — это
 следующая задача, пороги существующего валидатора не трогаем (AGENTS.md §3).
 
+### Массовый ретаргет уникальных движений (2027-01-01, продолжение T7.2)
+
+Добавлен `--profile lying` в `retarget_mocapsportall_godot.gd`: для лежачих/упорных поз
+гейты высоты/амплитуды таза заменены лежачими диапазонами, структурные гейты
+(mapping, k_world, max step <0.30м, finite quats) — без изменений. Добавлен трим
+клипа `--start-sec/--end-sec` (монтаж, не ослабление гейтов): Bench Press 21 с
+тримом от 5с проходит все гейты (скачок 0.81м был в переходе на скамью в начале).
+
+Пакетный раннер: `animation-pipeline/scripts/audit_mocapsportall_compat.py` →
+`animation-pipeline/scripts/retarget_mocapsportall_batch.py` (28 уникальных движений,
+по одному представителю: Rokoko для пака B, Mixamo для пака A). Итог: **18/28 PASS**
+по всем гейтам, GLB по ~64МБ в `out/retarget-batch/` (локально, не в git), отчёты:
+`animation-pipeline/reports/retarget-batch/summary.json`.
+
+PASS: jumping_jacks (rokoko+mixamo), barbell_upright_row, barbell_curl,
+dumbbell_curl_rotation, dumbbell_lateral_raise, seated_row, pec_deck,
+bench_press_lying, stretching_03, air_squat, air_squat_bent_arms, back_squat,
+bicycle_crunch, situps, circle_crunch, plank_lying, quick_steps.
+
+FAIL (гейты не ослаблены, причины честные): box_step_up_01–04 (таз до 1.32–1.39м —
+подъём на ящик выше standing-гейта 1.25м; нужен профиль step-up), standing_jump
+(таз 1.28м в прыжке), calf_raise (max step 1.23м — переход позы в клипе, нужен трим),
+stretching_01/02/04 (амплитуда таза 0.03–0.08м — почти статичный таз, нужен
+профиль mobility), burpee (таз 0.11м внизу + амплитуда 1.05м — поза упора, нужен
+профиль burpee/трим).
+
+Визуальное ревью превью (контактные листы в `out/preview/`): Air Squat, Back Squat,
+Bench Press, Plank — позы корректны. Длинные Rokoko-клипы (curl/raise/row, 40–65с)
+содержат вход/выход в упражнение — перед финальным рендером нужен трим рабочего
+отрезка; mid-кадры вне рабочего отрезка показывают переходные позы. `human_approved`
+не выставлялся — только после ревью владельца.
+
 Найденный и исправленный баг исходного `retarget_meshy.gd`: коэффициент масштаба
 считался из локальных rest-высот (Meshy в см под scale 0.01 давал k≈9294); в новом
 скрипте k считается из мировых высот таза + world-scale скелетов.
